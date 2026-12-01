@@ -183,6 +183,12 @@
     border-radius: 6px;
 }
 
+.listThumbnail {
+    width: 32px;
+    height: 32px;
+    flex: none;
+}
+
 .tile .itemOpen {
     display: flex;
     flex-direction: column;

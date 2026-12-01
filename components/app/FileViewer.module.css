@@ -710,6 +710,12 @@
     border-radius: 8px;
 }
 
+.rawImage {
+    max-width: 92vw;
+    max-height: 82vh;
+    object-fit: contain;
+}
+
 @keyframes spin {
     0% {
         transform: rotate(0deg);
@@ -908,13 +914,6 @@
     }
 }
 
-.customVideoControlsVertical {
-    bottom: clamp(12px, 3vw, 20px);
-    transform: translateX(-50%) rotate(90deg);
-    transform-origin: center bottom;
-    max-width: 80vh;
-}
-
 .videoProgressContainer {
     display: flex;
     align-items: center;
@@ -1100,15 +1099,6 @@
     text-align: right;
 }
 
-.videoVertical {
-    transform: rotate(90deg);
-    width: clamp(300px, 100vh, 100vh) !important;
-    height: clamp(200px, 100vw, calc(100vw - 40px)) !important;
-    max-width: calc(100vh - 40px) !important;
-    max-height: calc(100vw - 80px) !important;
-    object-fit: contain;
-}
-
 @media (max-width: 768px) {
     .customVideoControls {
         bottom: 8px;
@@ -1132,15 +1122,6 @@
         transform: none;
     }
 
-    .customVideoControlsVertical {
-        bottom: 50%;
-        left: 15%;
-        right: auto;
-        transform: translateX(-50%) rotate(90deg);
-        transform-origin: center center;
-        min-width: clamp(240px, 60vw, 280px);
-        max-width: 70vh;
-    }
 
     .videoControlButtons {
         gap: 4px;

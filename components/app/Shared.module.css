@@ -306,6 +306,11 @@
     margin-inline: auto;
 }
 
+.sharedItemThumbnailList {
+    width: 32px;
+    height: 32px;
+}
+
 .itemTile .itemTitle {
     position: absolute;
     right: 0;

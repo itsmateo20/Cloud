@@ -27,7 +27,7 @@ export async function GET(req) {
 
         await fs.access(fullPath).catch(() => { throw new Error('NOT_FOUND'); });
         const videoExt = path.extname(fullPath).toLowerCase();
-        const allowed = ['.mp4', '.webm', '.mov', '.mkv', '.avi', '.wmv'];
+        const allowed = ['.mp4', '.webm', '.mov', '.mkv', '.avi', '.wmv', '.m4v', '.3gp', '.3g2', '.mpg', '.mpeg', '.mts', '.m2ts'];
         if (!allowed.includes(videoExt)) return NextResponse.json({ error: 'Unsupported video type' }, { status: 400 });
 
         const stat = await fs.stat(fullPath);

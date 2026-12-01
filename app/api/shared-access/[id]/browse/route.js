@@ -68,7 +68,7 @@ export async function GET(req, { params }) {
         });
 
         await prisma.folder.upsert({
-            where: { ownerId_path: { ownerId: share.ownerId, path: share.folderPath } },
+            where: { folder_ownerId_path: { ownerId: share.ownerId, path: share.folderPath } },
             update: {},
             create: { ownerId: share.ownerId, name: path.basename(share.folderPath), path: share.folderPath }
         }).catch(() => {});

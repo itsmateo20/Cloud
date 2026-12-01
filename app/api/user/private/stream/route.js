@@ -25,14 +25,33 @@ export async function GET(req) {
         const stat = await fs.stat(target);
         if (!stat.isFile()) return NextResponse.json({ success: false, code: "file_not_found" }, { status: 404 });
         const download = new URL(req.url).searchParams.get("download") === "1";
-        return new Response(Readable.toWeb(createReadStream(target)), {
-            headers: {
-                "Content-Type": getMimeType(path.basename(target)),
-                "Content-Length": String(stat.size),
-                "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${encodeURIComponent(path.basename(target))}"`,
-                "Cache-Control": "private, max-age=60",
-                "Accept-Ranges": "bytes"
+        const range = req.headers.get("range");
+        let start = 0;
+        let end = stat.size - 1;
+        let status = 200;
+        if (range) {
+            const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+            if (!match) {
+                return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${stat.size}` } });
             }
+            start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
+            end = match[1] && match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+            if (!stat.size || start >= stat.size || start > end) {
+                return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${stat.size}` } });
+            }
+            status = 206;
+        }
+        const headers = {
+            "Content-Type": getMimeType(path.basename(target)),
+            "Content-Length": String(end - start + 1),
+            "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${encodeURIComponent(path.basename(target))}"`,
+            "Cache-Control": "private, max-age=60",
+            "Accept-Ranges": "bytes"
+        };
+        if (status === 206) headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
+        return new Response(Readable.toWeb(createReadStream(target, status === 206 ? { start, end } : undefined)), {
+            status,
+            headers
         });
     } catch {
         return NextResponse.json({ success: false, code: "file_not_found" }, { status: 404 });

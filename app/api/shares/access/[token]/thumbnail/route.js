@@ -2,7 +2,10 @@
 
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
+import fsSync from "fs";
 import path from "path";
+import { Readable } from "stream";
+import { spawn } from "child_process";
 import sharp from "sharp";
 import { getSession } from "@/lib/session";
 import { canAccessShare, ensureShareTables, getShareByToken } from "@/lib/shares";
@@ -108,8 +111,52 @@ export async function GET(req, { params }) {
         }
 
         if (isVideo) {
-            return new NextResponse(placeholderSvg("VIDEO"), {
-                headers: { "Content-Type": "image/svg+xml", "Cache-Control": "private, max-age=120" }
+            const thumbnailsDir = path.join(userFolder, ".thumbnails");
+            const cacheFile = path.join(thumbnailsDir, `${normalizedItemPath}.video.${targetSize}.jpg`);
+            await fs.mkdir(path.dirname(cacheFile), { recursive: true });
+
+            let useCached = false;
+            if (fsSync.existsSync(cacheFile)) {
+                try {
+                    const cacheStat = await fs.stat(cacheFile);
+                    useCached = cacheStat.mtimeMs >= itemStat.mtimeMs;
+                } catch { }
+            }
+
+            if (!useCached) {
+                const tempFile = `${cacheFile}.tmp.jpg`;
+                await new Promise((resolve, reject) => {
+                    const proc = spawn("ffmpeg", [
+                        "-ss", "0.5",
+                        "-i", fullPath,
+                        "-frames:v", "1",
+                        "-vf", `scale=${targetSize}:-1:force_original_aspect_ratio=decrease`,
+                        "-q:v", "4",
+                        tempFile
+                    ], { stdio: "ignore" });
+                    proc.on("error", reject);
+                    proc.on("close", async (code) => {
+                        if (code !== 0) {
+                            reject(new Error("FFMPEG_FAILED"));
+                            return;
+                        }
+                        try {
+                            await fs.rename(tempFile, cacheFile);
+                            resolve();
+                        } catch (error) {
+                            reject(error);
+                        }
+                    });
+                });
+            }
+
+            const cacheStat = await fs.stat(cacheFile);
+            return new NextResponse(Readable.toWeb(fsSync.createReadStream(cacheFile)), {
+                headers: {
+                    "Content-Type": "image/jpeg",
+                    "Content-Length": String(cacheStat.size),
+                    "Cache-Control": "private, max-age=120"
+                }
             });
         }
 

@@ -22,6 +22,7 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
     const [createEmails, setCreateEmails] = useState("");
     const [createBusy, setCreateBusy] = useState(false);
     const [selectedItems, setSelectedItems] = useState([]);
+    const [leaveConfirm, setLeaveConfirm] = useState({ open: false, share: null, loading: false });
     const [nameModal, setNameModal] = useState({ open: false, mode: "create", type: "folder", item: null, value: "" });
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, items: [], loading: false });
     const uploadInputRef = useRef(null);
@@ -128,12 +129,17 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
         setBrowsePath("");
     };
 
-    const leaveShare = async (share) => {
+    const leaveShare = async () => {
+        const share = leaveConfirm.share;
+        if (!leaveConfirm.open || !share) return;
+        setLeaveConfirm((current) => ({ ...current, loading: true }));
         const response = await api.delete(`/api/shared-access/${share.id}`);
         if (!response?.success) {
+            setLeaveConfirm((current) => ({ ...current, loading: false }));
             toast?.addError(response?.message || "Failed to leave shared folder");
             return;
         }
+        setLeaveConfirm((current) => ({ ...current, open: false, loading: false }));
         toast?.addSuccess(share.isOwner ? "Shared folder removed" : "You left the shared folder");
         if (Number(selectedShareId) === Number(share.id)) {
             setSelectedShareId(null);
@@ -424,7 +430,7 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
                             <FolderUsers size={22} />
                             <span title={getShareLabel(share)}>{getShareLabel(share)}</span>
                         </button>
-                        <button type="button" className={styles.leaveButton} onClick={() => leaveShare(share)} title={share.isOwner ? "Delete share" : "Leave share"}>
+                        <button type="button" className={styles.leaveButton} onClick={() => setLeaveConfirm({ open: true, share, loading: false })} title={share.isOwner ? "Delete share" : "Leave share"}>
                             <LogOut size={15} />
                         </button>
                     </div>
@@ -564,6 +570,19 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
             )}
 
             <ConfirmModal
+                open={leaveConfirm.open}
+                title={leaveConfirm.share?.isOwner ? "Remove shared folder" : "Leave shared folder"}
+                message={leaveConfirm.share?.isOwner
+                    ? `Remove "${leaveConfirm.share?.name || "this shared folder"}" from shared access? Other members will lose access, but the folder and its contents will remain.`
+                    : `Are you sure you want to leave "${leaveConfirm.share?.name || "this shared folder"}"? You will lose access to its contents.`}
+                confirmLabel={leaveConfirm.share?.isOwner ? "Remove share" : "Leave share"}
+                destructive
+                isLoading={leaveConfirm.loading}
+                onCancel={() => setLeaveConfirm((current) => ({ ...current, open: false, loading: false }))}
+                onConfirm={leaveShare}
+            />
+
+            <ConfirmModal
                 open={deleteConfirm.open}
                 title={deleteConfirm.items.length === 1 ? "Delete item" : "Delete selected items"}
                 message={deleteConfirm.items.length === 1
@@ -594,21 +613,22 @@ function ItemActions({ item, onRename, onDelete, shareId }) {
 
 function ItemVisual({ item, shareId, size, variant }) {
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
-    const isImage = item.type === "file" && ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"]
-        .includes(item.name.split(".").pop()?.toLowerCase());
+    const extension = item.name.split(".").pop()?.toLowerCase();
+    const isImage = item.type === "file" && ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"].includes(extension);
+    const isVideo = item.type === "file" && ["mp4", "avi", "mov", "wmv", "webm", "mkv"].includes(extension);
 
     useEffect(() => {
         setThumbnailFailed(false);
     }, [item.path, shareId]);
 
     if (item.type === "folder") return <FolderClosed size={size} />;
-    if (variant !== "tile" || !isImage || thumbnailFailed) return <File size={size} />;
+    if ((!isImage && !isVideo) || thumbnailFailed) return <File size={size} />;
 
     return (
         <img
             src={withBasePath(`/api/shared-access/${shareId}/thumbnail?path=${encodeURIComponent(item.path)}&size=medium`)}
             alt=""
-            className={styles.tileThumbnail}
+            className={`${styles.tileThumbnail} ${variant === "tile" ? "" : styles.listThumbnail}`}
             loading="lazy"
             decoding="async"
             onError={() => setThumbnailFailed(true)}

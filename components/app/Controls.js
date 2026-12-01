@@ -50,9 +50,6 @@ const Controls = ({
     onViewChange,
     onRefresh,
     onShare,
-    downloadEnabledOverride = false,
-    navbarDisabled = false,
-    sharedAccessViewOnly = false,
     hideDetailsView = false,
     shareDisabled = false,
     favoriteDisabled = false,
@@ -124,7 +121,6 @@ const Controls = ({
     }, []);
 
     const hasSelection = selectedArray.length > 0;
-    const canDownload = hasSelection && (!disabled || downloadEnabledOverride);
     const isSpecialPath = currentPath === 'favorites';
 
     const sortOptions = [
@@ -134,12 +130,7 @@ const Controls = ({
         { value: 'size', label: 'Size', icon: <Ruler size={16} /> }
     ];
 
-    const sharedViewOptions = [
-        { value: 'grid', label: 'Grid', icon: <LayoutGrid size={16} /> },
-        { value: 'list', label: 'List', icon: <List size={16} /> }
-    ];
-
-    const viewOptions = sharedAccessViewOnly ? sharedViewOptions : [
+    const viewOptions = [
         { value: 'extraLargeIcons', label: 'Extra Large Icons', icon: <Image size={16} /> },
         { value: 'largeIcons', label: 'Large Icons', icon: <Square size={16} /> },
         { value: 'mediumIcons', label: 'Medium Icons', icon: <SquareDot size={16} /> },
@@ -150,11 +141,11 @@ const Controls = ({
     ].filter((option) => !hideDetailsView || option.value !== 'details');
 
     return (
-        <div className={`${styles.controls} ${navbarDisabled ? styles.disabled : ''}`}>
+        <div className={styles.controls}>
             <div className={styles.section}>
                 <div className={styles.dropdown} ref={newDropdownRef}>
                     {!privateMode && <button
-                        className={`${styles.button} ${styles.newButton} ${isSpecialPath || disabled ? styles.disabled : ''}`}
+                        className={`${styles.button} ${styles.newButton}`}
                         onClick={() => setShowNewDropdown(!showNewDropdown)}
                         disabled={isSpecialPath || disabled}
                         title="New"
@@ -201,7 +192,7 @@ const Controls = ({
 
                 <div className={styles.dropdown} ref={uploadDropdownRef}>
                     <button
-                        className={`${styles.button} ${isSpecialPath || disabled ? styles.disabled : ''}`}
+                        className={styles.button}
                         onClick={() => setShowUploadDropdown(!showUploadDropdown)}
                         disabled={isSpecialPath || disabled}
                         title="Upload"
@@ -270,16 +261,16 @@ const Controls = ({
                 </div>
                 <div className={styles.dropdown} ref={downloadDropdownRef}>
                     <button
-                        className={`${styles.button} ${downloadEnabledOverride ? styles.downloadOverride : ''} ${!canDownload ? styles.disabled : ''}`}
-                        onClick={() => canDownload && setShowDownloadDropdown(!showDownloadDropdown)}
-                        disabled={!canDownload}
+                        className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
+                        onClick={() => hasSelection && !disabled && setShowDownloadDropdown(!showDownloadDropdown)}
+                        disabled={!hasSelection || disabled}
                         title="Download"
                     >
                         <span className={styles.icon}><Download size={16} /></span>
                         <span className={styles.label}>Download</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    {showDownloadDropdown && canDownload && (
+                    {showDownloadDropdown && hasSelection && !disabled && (
                         <div className={styles.dropdownMenu}>
                             <button
                                 className={styles.dropdownItem}
@@ -310,7 +301,7 @@ const Controls = ({
 
             <div className={styles.section}>
                 <button
-                    className={`${styles.button} ${(!hasSelection || disabled) ? styles.disabled : ''}`}
+                    className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                     onClick={onDelete}
                     disabled={!hasSelection || isSpecialPath || disabled}
                     title={trashEnabled ? "Move to Bin" : "Delete"}
@@ -320,7 +311,7 @@ const Controls = ({
                 </button>
 
                 <button
-                    className={`${styles.button} ${(!hasSelection || disabled) ? styles.disabled : ''}`}
+                    className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                     onClick={onRename}
                     disabled={!hasSelection || selectedArray.length !== 1 || disabled}
                     title="Rename"
@@ -331,7 +322,7 @@ const Controls = ({
 
                 {!shareDisabled && (
                     <button
-                        className={`${styles.button} ${(!hasSelection || disabled) ? styles.disabled : ''}`}
+                        className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                         onClick={() => onShare?.(selectedArray)}
                         disabled={!hasSelection || disabled}
                         title="Share"
@@ -342,7 +333,7 @@ const Controls = ({
                 )}
 
                 <button
-                    className={`${styles.button} ${disabled ? styles.disabled : ''}`}
+                    className={styles.button}
                     onClick={onRefresh}
                     disabled={disabled}
                     title="Refresh"
@@ -357,7 +348,7 @@ const Controls = ({
             <div className={styles.section}>
                 <div className={styles.dropdown} ref={sortDropdownRef}>
                     <button
-                        className={`${styles.button} ${disabled ? styles.disabled : ''}`}
+                        className={styles.button}
                         onClick={() => !disabled && setShowSortDropdown(!showSortDropdown)}
                         disabled={disabled}
                         title="Sort"
@@ -388,7 +379,7 @@ const Controls = ({
 
                 <div className={styles.dropdown} ref={viewDropdownRef}>
                     <button
-                        className={`${styles.button} ${disabled ? styles.disabled : ''}`}
+                        className={styles.button}
                         onClick={() => !disabled && setShowViewDropdown(!showViewDropdown)}
                         disabled={disabled}
                         title="View"
@@ -423,7 +414,7 @@ const Controls = ({
             <div className={styles.section}>
                 <div className={styles.dropdown} ref={moreDropdownRef}>
                     <button
-                        className={`${styles.button} ${disabled ? styles.disabled : ''}`}
+                        className={styles.button}
                         onClick={() => !disabled && setShowMoreDropdown(!showMoreDropdown)}
                         disabled={disabled}
                         title="More"

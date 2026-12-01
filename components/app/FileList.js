@@ -4,6 +4,8 @@
 import React, { useRef, useState, useEffect, forwardRef, useImperativeHandle, useCallback, useMemo } from "react";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
+import { RAW_IMAGE_EXTENSIONS } from "@/lib/mimeTypes";
+import { rawImageDataToJpegBlob } from "@/utils/rawPreview";
 import { downloadFile, downloadFolder, downloadPrivateFile } from "@/utils/downloadUtils";
 import styles from "./FileList.module.css";
 import ShareManager from "./ShareManager";
@@ -90,27 +92,131 @@ const getThumbnailSizeParam = (resolution) => {
     }
 };
 
-const ThumbnailWithLoader = ({ src, alt, cacheRef, queue, currentPath }) => {
+const getRawStreamUrl = (file, currentPath) => {
+    if (!file || file.privateMode || file.trashId) return null;
+    const normalizedPath = String(file.path || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^uploads\/\d+\//, '');
+    const fullPath = normalizedPath || (currentPath === '/' ? `/${file.name}` : `${currentPath || ''}/${file.name}`);
+    return withBasePath(`/api/files/stream?path=${encodeURIComponent(fullPath)}`);
+};
+
+const getRawThumbnailCacheUrl = (file, currentPath, size) => {
+    if (!file || file.privateMode || file.trashId) return null;
+    const normalizedPath = String(file.path || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^uploads\/\d+\//, '');
+    const fullPath = normalizedPath || (currentPath === '/' ? `/${file.name}` : `${currentPath || ''}/${file.name}`);
+    return withBasePath(`/api/files/thumbnail?path=${encodeURIComponent(fullPath)}&size=${size}`);
+};
+
+const ThumbnailWithLoader = ({ src, alt, cacheRef, queue, currentPath, rawStreamUrl, rawCacheUrl }) => {
     const cacheKey = `${currentPath}||${src}`;
-    const [loaded, setLoaded] = useState(() => cacheRef?.current?.has(cacheKey));
+    const [loaded, setLoaded] = useState(() => !rawStreamUrl && cacheRef?.current?.has(cacheKey));
     const [inView, setInView] = useState(false);
     const [canStart, setCanStart] = useState(false);
+    const [rawPreviewUrl, setRawPreviewUrl] = useState(null);
     const [error, setError] = useState(false);
     const [retryCount, setRetryCount] = useState(0);
     const rootRef = useRef(null);
     const imgRef = useRef(null);
     const observerRef = useRef(null);
+    const rawPreviewUrlRef = useRef(null);
     const effectiveSrc = retryCount > 0 && src
         ? `${src}${src.includes('?') ? '&' : '?'}retry=${retryCount}`
         : src;
 
     useEffect(() => {
-        setLoaded(cacheRef?.current?.has(cacheKey));
+        setLoaded(rawStreamUrl
+            ? Boolean(rawPreviewUrlRef.current)
+            : Boolean(cacheRef?.current?.has(cacheKey)));
         setError(false);
-        setCanStart(false);
-        setInView(false);
         setRetryCount(0);
-    }, [cacheKey, cacheRef]);
+    }, [cacheKey, cacheRef, rawStreamUrl]);
+
+    useEffect(() => {
+        if (!canStart || !inView || !rawStreamUrl || !rawCacheUrl || rawPreviewUrlRef.current) return undefined;
+        let cancelled = false;
+        let decoder;
+        let fallbackThumbnail;
+        let previewUrl = null;
+        const controller = new AbortController();
+        const release = queue?.enqueue?.(async () => {
+            try {
+                if (cancelled) return;
+                const thumbnailResponse = await fetch(src, { signal: controller.signal });
+                if (!thumbnailResponse.ok) throw new Error('Failed to load RAW thumbnail');
+                const thumbnailBlob = await thumbnailResponse.blob();
+                const thumbnailIsReady = thumbnailResponse.headers.get('X-Raw-Thumbnail-Ready') === 'true'
+                    || thumbnailBlob.type === 'image/jpeg';
+                if (thumbnailIsReady) {
+                    if (cancelled) return;
+                    previewUrl = URL.createObjectURL(thumbnailBlob);
+                    rawPreviewUrlRef.current = previewUrl;
+                    setRawPreviewUrl(previewUrl);
+                    return;
+                }
+                fallbackThumbnail = thumbnailBlob;
+
+                const response = await fetch(rawStreamUrl, { signal: controller.signal });
+                if (!response.ok) throw new Error('Failed to load RAW file for thumbnail');
+                const fileData = await response.arrayBuffer();
+                if (cancelled) return;
+
+                const { default: LibRaw } = await import('libraw-wasm');
+                if (cancelled) return;
+                decoder = new LibRaw();
+                await decoder.open(new Uint8Array(fileData), { outputBps: 8, halfSize: true });
+                let preview;
+                const thumbnail = await decoder.thumbnailData();
+                if (thumbnail?.format === 'jpeg' && thumbnail.data?.length) {
+                    preview = new Blob([thumbnail.data], { type: 'image/jpeg' });
+                } else {
+                    preview = await rawImageDataToJpegBlob(await decoder.imageData());
+                }
+                if (cancelled) return;
+                if (!preview) throw new Error('Unable to decode RAW thumbnail');
+
+                previewUrl = URL.createObjectURL(preview);
+                rawPreviewUrlRef.current = previewUrl;
+                setRawPreviewUrl(previewUrl);
+
+                try {
+                    const cacheResponse = await fetch(rawCacheUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'image/jpeg' },
+                        body: preview,
+                        signal: controller.signal
+                    });
+                    if (!cacheResponse.ok) throw new Error('Failed to cache RAW thumbnail');
+                } catch (cacheError) {
+                    if (!cancelled && cacheError.name !== 'AbortError') {
+                        console.error('Failed to cache RAW thumbnail:', cacheError);
+                    }
+                }
+            } catch (thumbnailError) {
+                if (!cancelled && thumbnailError.name !== 'AbortError') {
+                    console.error('Failed to generate RAW file thumbnail:', thumbnailError);
+                    if (fallbackThumbnail) {
+                        previewUrl = URL.createObjectURL(fallbackThumbnail);
+                        rawPreviewUrlRef.current = previewUrl;
+                        setRawPreviewUrl(previewUrl);
+                    } else {
+                        setError(true);
+                        setLoaded(true);
+                    }
+                }
+            } finally {
+                decoder?.dispose();
+            }
+        });
+
+        return () => {
+            cancelled = true;
+            release?.();
+            if (!previewUrl) controller.abort();
+        };
+    }, [canStart, inView, src, rawStreamUrl, rawCacheUrl, queue]);
+
+    useEffect(() => () => {
+        if (rawPreviewUrlRef.current) URL.revokeObjectURL(rawPreviewUrlRef.current);
+    }, []);
 
     useEffect(() => {
         if (!rootRef.current) return;
@@ -143,13 +249,13 @@ const ThumbnailWithLoader = ({ src, alt, cacheRef, queue, currentPath }) => {
     }, []);
 
     useEffect(() => {
-        if (!src || loaded || !inView || error) return;
+        if (!src || (loaded && !rawStreamUrl) || !inView || error) return;
         let cancelled = false;
         const release = queue?.enqueue?.(async () => {
             if (!cancelled && inView) setCanStart(true);
         });
         return () => { cancelled = true; release?.(); };
-    }, [src, loaded, inView, queue, error]);
+    }, [src, loaded, rawStreamUrl, inView, queue, error]);
 
     const handleLoad = () => {
         if (cacheRef?.current && !cacheRef.current.has(cacheKey)) {
@@ -175,10 +281,10 @@ const ThumbnailWithLoader = ({ src, alt, cacheRef, queue, currentPath }) => {
     return (
         <div ref={rootRef} style={{ position: 'relative' }}>
             {!loaded && inView && <div className={styles.thumbLoader}><SoftLoading /></div>}
-            {(canStart || loaded) && !error && (
+            {(canStart || loaded) && !error && (!rawStreamUrl || rawPreviewUrl) && (
                 <img
                     ref={imgRef}
-                    src={effectiveSrc}
+                    src={rawPreviewUrl || effectiveSrc}
                     alt={alt}
                     className={styles.thumbnailImage}
                     loading="lazy"
@@ -210,6 +316,7 @@ const formatDate = (date) => {
 
 const getFileIcon = (filename, size = 16) => {
     const ext = filename.split('.').pop()?.toLowerCase();
+    if (RAW_IMAGE_EXTENSIONS.includes(ext)) return <Camera size={size} />;
     switch (ext) {
         case 'jpg':
         case 'jpeg':
@@ -218,6 +325,7 @@ const getFileIcon = (filename, size = 16) => {
         case 'bmp':
         case 'svg':
         case 'webp':
+        case 'avif':
             return <Image size={size} />;
         case 'pdf':
             return <FileText size={size} />;
@@ -249,26 +357,6 @@ const getFileIcon = (filename, size = 16) => {
         case 'aif':
         case 'aiff':
             return <Music size={size} />;
-        case 'nef':
-        case 'cr2':
-        case 'arw':
-        case 'dng':
-        case 'raf':
-        case 'rw2':
-        case 'orf':
-        case 'srw':
-        case 'pef':
-        case 'x3f':
-        case '3fr':
-        case 'erf':
-        case 'sr2':
-        case 'kdc':
-        case 'mef':
-        case 'mos':
-        case 'bay':
-        case 'rwl':
-        case 'raw':
-            return <Camera size={size} />;
         case 'mp4':
         case 'avi':
         case 'mkv':
@@ -319,11 +407,11 @@ const getFileIcon = (filename, size = 16) => {
 
 const getFileType = (filename) => {
     const ext = filename.split('.').pop()?.toLowerCase();
+    if (RAW_IMAGE_EXTENSIONS.includes(ext)) return 'Raw Image';
     const types = {
-        'jpg': 'Image', 'jpeg': 'Image', 'png': 'Image', 'gif': 'Image', 'bmp': 'Image', 'svg': 'Image', 'webp': 'Image',
-        'mp4': 'Video', 'webm': 'Video', 'ogg': 'Video', 'avi': 'Video', 'mov': 'Video', 'wmv': 'Video', 'flv': 'Video', 'mkv': 'Video',
+        'jpg': 'Image', 'jpeg': 'Image', 'png': 'Image', 'gif': 'Image', 'bmp': 'Image', 'svg': 'Image', 'webp': 'Image', 'avif': 'Image',
+        'mp4': 'Video', 'webm': 'Video', 'ogg': 'Video', 'avi': 'Video', 'mov': 'Video', 'wmv': 'Video', 'flv': 'Video', 'mkv': 'Video', 'm4v': 'Video', '3gp': 'Video', '3g2': 'Video', 'mpg': 'Video', 'mpeg': 'Video', 'mts': 'Video', 'm2ts': 'Video',
         'mp3': 'Audio', 'wav': 'Audio', 'flac': 'Audio', 'm4a': 'Audio', 'm4b': 'Audio', 'aac': 'Audio', 'acc': 'Audio', 'oga': 'Audio', 'opus': 'Audio', 'wma': 'Audio', 'aif': 'Audio', 'aiff': 'Audio',
-        'nef': 'Raw Image', 'cr2': 'Raw Image', 'arw': 'Raw Image', 'dng': 'Raw Image', 'raf': 'Raw Image', 'rw2': 'Raw Image', 'orf': 'Raw Image', 'srw': 'Raw Image', 'pef': 'Raw Image', 'x3f': 'Raw Image', '3fr': 'Raw Image', 'erf': 'Raw Image', 'sr2': 'Raw Image', 'kdc': 'Raw Image', 'mef': 'Raw Image', 'mos': 'Raw Image', 'bay': 'Raw Image', 'rwl': 'Raw Image', 'raw': 'Raw Image',
         'pdf': 'PDF Document', 'doc': 'Word Document', 'docx': 'Word Document', 'xls': 'Excel Spreadsheet', 'xlsx': 'Excel Spreadsheet',
         'ppt': 'PowerPoint', 'pptx': 'PowerPoint', 'txt': 'Text Document', 'rtf': 'Rich Text Document',
         'js': 'JavaScript', 'jsx': 'React JSX', 'ts': 'TypeScript', 'tsx': 'TypeScript JSX', 'html': 'HTML Document',
@@ -339,12 +427,14 @@ const getFileType = (filename) => {
 
 const isImage = (filename) => {
     const ext = filename.split('.').pop()?.toLowerCase();
-    return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'].includes(ext);
+    return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif'].includes(ext);
 };
+
+const isRawImage = (filename) => RAW_IMAGE_EXTENSIONS.includes(filename.split('.').pop()?.toLowerCase());
 
 const isVideo = (filename) => {
     const ext = filename.split('.').pop()?.toLowerCase();
-    return ['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext);
+    return ['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts'].includes(ext);
 };
 
 let getPreviewUrl = (file, currentPath) => null;
@@ -371,13 +461,19 @@ const FileList = forwardRef(({
 }, ref) => {
     const toast = (() => { try { return useToast(); } catch { return null; } })();
     const thumbnailSize = useMemo(() => getThumbnailSizeParam(thumbnailResolution), [thumbnailResolution]);
+    const [rawThumbnailRevision, setRawThumbnailRevision] = useState(0);
+    const handleRawThumbnailReady = useCallback(() => {
+        setRawThumbnailRevision((revision) => revision + 1);
+    }, []);
 
     const thumbnailCacheRef = useRef(new Map());
     const thumbnailQueueRef = useRef();
+    const rawThumbnailQueueRef = useRef();
 
     const optimalConcurrency = 6;
     if (!thumbnailQueueRef.current) thumbnailQueueRef.current = createConcurrencyQueue(optimalConcurrency);
     else if (thumbnailQueueRef.current.maxConcurrency !== optimalConcurrency) thumbnailQueueRef.current.setConcurrency(optimalConcurrency);
+    if (!rawThumbnailQueueRef.current) rawThumbnailQueueRef.current = createConcurrencyQueue(2);
 
     useEffect(() => {
         const cache = thumbnailCacheRef.current;
@@ -395,15 +491,15 @@ const FileList = forwardRef(({
     }, [currentPath]);
 
     getPreviewUrl = useCallback((file, path) => {
-        if (isImage(file.name)) {
+        if (isImage(file.name) || (isRawImage(file.name) && !file.privateMode)) {
             const normalizedPath = String(file?.path || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^uploads\/\d+\//, '');
             const fullPath = normalizedPath || (path === '/' ? `/${file.name}` : `${path || ''}/${file.name}`);
             const mod = file.modified || file.modifiedAt || file.updatedAt || file.createdAt || '';
             const v = mod ? new Date(mod).getTime() : '';
-            return withBasePath(`${file.privateMode ? '/api/user/private/stream' : '/api/files/thumbnail'}?path=${encodeURIComponent(fullPath)}${file.privateMode ? '' : `${v ? `&v=${v}` : ''}&size=${thumbnailSize}`}`);
+            return withBasePath(`${file.privateMode ? '/api/user/private/stream' : '/api/files/thumbnail'}?path=${encodeURIComponent(fullPath)}${file.privateMode ? '' : `${v ? `&v=${v}` : ''}&size=${thumbnailSize}${isRawImage(file.name) ? `&thumb=${rawThumbnailRevision}` : ''}`}`);
         }
         return null;
-    }, [thumbnailSize]);
+    }, [thumbnailSize, rawThumbnailRevision]);
     getVideoThumbnailUrl = useCallback((file, path) => {
         if (isVideo(file.name)) {
             const normalizedPath = String(file?.path || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^uploads\/\d+\//, '');
@@ -1789,15 +1885,15 @@ const FileList = forwardRef(({
     const isViewableFile = (filename) => {
         const ext = filename.split('.').pop()?.toLowerCase();
         const viewableExtensions = [
-            'jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp',
-            'mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv',
+            'jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif',
+            'mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts',
             'mp3', 'wav', 'flac', 'm4a', 'm4b', 'aac', 'acc', 'oga', 'opus', 'wma', 'aif', 'aiff',
-            'nef', 'cr2', 'arw', 'dng', 'raf', 'rw2', 'orf', 'srw', 'pef', 'x3f', '3fr', 'erf', 'sr2', 'kdc', 'mef', 'mos', 'bay', 'rwl', 'raw',
+            ...RAW_IMAGE_EXTENSIONS,
             'txt', 'md', 'json', 'xml', 'csv', 'log',
             'js', 'jsx', 'ts', 'tsx', 'html', 'htm', 'css', 'scss', 'sass',
             'py', 'java', 'c', 'cpp', 'h', 'cs', 'php', 'rb', 'go', 'rs',
             'swift', 'sql', 'sh', 'bash', 'ps1', 'yml', 'yaml', 'toml', 'ini', 'cfg',
-            'pdf'
+            'pdf', 'docx'
         ];
         return viewableExtensions.includes(ext);
     };
@@ -2569,8 +2665,8 @@ const FileList = forwardRef(({
                                     <>
                                         <div className={styles.iconVisualRegion}>
                                             <div className={styles.itemVisualWrapper}>
-                                                {isImage(file.name) ? (
-                                                    <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
+                                                {isImage(file.name) || (isRawImage(file.name) && !file.privateMode) ? (
+                                                    <ThumbnailWithLoader queue={isRawImage(file.name) ? rawThumbnailQueueRef.current : thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} rawStreamUrl={isRawImage(file.name) ? getRawStreamUrl(file, currentPath) : null} rawCacheUrl={isRawImage(file.name) ? getRawThumbnailCacheUrl(file, currentPath, thumbnailSize) : null} />
                                                 ) : isVideo(file.name) ? (
                                                     <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getVideoThumbnailUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
                                                 ) : (
@@ -2601,8 +2697,8 @@ const FileList = forwardRef(({
                                 ) : isTilesView ? (
                                     <>
                                         <div className={styles.thumbWrapper}>
-                                            {isImage(file.name) ? (
-                                                <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
+                                            {isImage(file.name) || (isRawImage(file.name) && !file.privateMode) ? (
+                                                <ThumbnailWithLoader queue={isRawImage(file.name) ? rawThumbnailQueueRef.current : thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} rawStreamUrl={isRawImage(file.name) ? getRawStreamUrl(file, currentPath) : null} rawCacheUrl={isRawImage(file.name) ? getRawThumbnailCacheUrl(file, currentPath, thumbnailSize) : null} />
                                             ) : isVideo(file.name) ? (
                                                 <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getVideoThumbnailUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
                                             ) : (
@@ -2662,10 +2758,10 @@ const FileList = forwardRef(({
                                             </div>
                                         </div>
                                         <div className={styles.gridFileContent}>
-                                            {(isImage(file.name) || isVideo(file.name)) ? (
+                                            {(isImage(file.name) || (isRawImage(file.name) && !file.privateMode) || isVideo(file.name)) ? (
                                                 <div className={styles.itemPreview}>
-                                                    {isImage(file.name) ? (
-                                                        <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
+                                                    {isImage(file.name) || (isRawImage(file.name) && !file.privateMode) ? (
+                                                        <ThumbnailWithLoader queue={isRawImage(file.name) ? rawThumbnailQueueRef.current : thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getPreviewUrl(file, currentPath)} alt={file.name} currentPath={currentPath} rawStreamUrl={isRawImage(file.name) ? getRawStreamUrl(file, currentPath) : null} rawCacheUrl={isRawImage(file.name) ? getRawThumbnailCacheUrl(file, currentPath, thumbnailSize) : null} />
                                                     ) : (
                                                         <ThumbnailWithLoader queue={thumbnailQueueRef.current} cacheRef={thumbnailCacheRef} src={getVideoThumbnailUrl(file, currentPath)} alt={file.name} currentPath={currentPath} />
                                                     )}
@@ -2782,6 +2878,7 @@ const FileList = forwardRef(({
                     onClose={() => setFileViewer(prev => ({ ...prev, isOpen: false }))}
                     onNavigate={(newIndex) => setFileViewer(prev => ({ ...prev, currentIndex: newIndex }))}
                     onAction={handleFileViewerAction}
+                    onRawThumbnailReady={handleRawThumbnailReady}
                     mobile={mobile}
                 />
             )}

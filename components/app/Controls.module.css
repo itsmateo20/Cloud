@@ -12,16 +12,6 @@
     flex-shrink: 0;
 }
 
-.controls.disabled {
-    cursor: not-allowed;
-    user-select: none;
-}
-
-.controls.disabled .downloadOverride {
-    opacity: 1;
-    cursor: pointer;
-}
-
 .section {
     display: flex;
     align-items: center;
@@ -170,7 +160,7 @@
 
 .dropdownItem.active {
     background-color: var(--accent-color);
-    color: var(--button-text-color);
+    color: white;
 }
 
 .dropdownItem.active:hover {

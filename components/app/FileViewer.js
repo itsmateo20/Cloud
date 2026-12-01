@@ -11,7 +11,8 @@ import { downloadFile, downloadPrivateFile } from '@/utils/downloadUtils';
 import { api } from '@/utils/api';
 import { withBasePath } from '@/lib/basePath';
 import { useIsMobile } from '@/utils/useIsMobile';
-import { getMimeType } from '@/lib/mimeTypes';
+import { rawImageDataToJpegBlob } from '@/utils/rawPreview';
+import { getMimeType, RAW_IMAGE_EXTENSIONS } from '@/lib/mimeTypes';
 import Prism from 'prismjs';
 import { marked } from 'marked';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -58,7 +59,6 @@ import {
     MoreVertical,
     ZoomIn,
     ZoomOut,
-    RotateCw,
     Volume2,
     VolumeX,
     Maximize,
@@ -76,6 +76,7 @@ export function FileViewer({
     onClose,
     onNavigate,
     onAction,
+    onRawThumbnailReady,
     mobile = false
 }) {
     const isMobile = useIsMobile();
@@ -93,7 +94,6 @@ export function FileViewer({
     const [isVideoPlaying, setIsVideoPlaying] = useState(false);
     const [videoCurrentTime, setVideoCurrentTime] = useState(0);
     const [videoDuration, setVideoDuration] = useState(0);
-    const [isVideoVertical, setIsVideoVertical] = useState(false);
     const [isDraggingProgress, setIsDraggingProgress] = useState(false);
     const [showFileInfoModal, setShowFileInfoModal] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -119,7 +119,13 @@ export function FileViewer({
     const [isImageFullLoaded, setIsImageFullLoaded] = useState(false);
     const [fileMetadata, setFileMetadata] = useState(null);
     const [metadataLoading, setMetadataLoading] = useState(false);
+    const [rawPreviewUrl, setRawPreviewUrl] = useState(null);
+    const rawPreviewUrlRef = useRef(null);
+    const rawFileDataRef = useRef(null);
+    const rawFullResolutionLoadingRef = useRef(false);
+    const rawFullResolutionFileRef = useRef(null);
     const imagePositionRef = useRef({ x: 0, y: 0 });
+    const imageScaleRef = useRef(imageScale);
     const isDraggingRef = useRef(false);
     const dragStartRef = useRef({ x: 0, y: 0 });
     const animationFrameRef = useRef(null);
@@ -262,10 +268,6 @@ export function FileViewer({
         setIsDraggingProgress(false);
     };
 
-    const toggleVideoOrientation = () => {
-        setIsVideoVertical(!isVideoVertical);
-    };
-
     const toggleVideoMute = () => {
         if (videoRef.current) {
             if (videoRef.current.muted || videoVolume === 0) {
@@ -352,7 +354,7 @@ export function FileViewer({
 
     const toggleControls = () => {
         const fileType = getFileType(currentFile?.name);
-        if (fileType === 'image' || fileType === 'video') {
+        if (fileType === 'image' || fileType === 'raw' || fileType === 'video') {
             setShowControls(!showControls);
         }
     };
@@ -431,6 +433,17 @@ export function FileViewer({
         params.set('size', size);
         return withBasePath(`/api/files/thumbnail?${params.toString()}`);
     };
+    const cacheRawThumbnail = useCallback(async (file, thumbnail) => {
+        if (file.privateMode || file.trashId) return;
+        const params = new URLSearchParams({ path: file.path });
+        const response = await fetch(withBasePath(`/api/files/thumbnail?${params.toString()}`), {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/jpeg' },
+            body: thumbnail
+        });
+        if (!response.ok) throw new Error('Failed to cache RAW photo thumbnail');
+        onRawThumbnailReady?.();
+    }, [onRawThumbnailReady]);
     const getVideoMimeType = (filename) => {
         const ext = (filename || '').split('.').pop()?.toLowerCase();
         switch (ext) {
@@ -494,6 +507,15 @@ export function FileViewer({
                     }
                     break;
                 case 'ArrowLeft':
+                    if (currentFileIndex > 0) {
+                        onNavigate(currentFileIndex - 1);
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (currentFileIndex < files.length - 1) {
+                        onNavigate(currentFileIndex + 1);
+                    }
+                    break;
                 case '<':
                 case ',':
                 case 'a':
@@ -502,7 +524,6 @@ export function FileViewer({
                         onNavigate(currentFileIndex - 1);
                     }
                     break;
-                case 'ArrowRight':
                 case '>':
                 case '.':
                 case 'd':
@@ -513,18 +534,18 @@ export function FileViewer({
                     break;
                 case '+':
                 case '=':
-                    if (getFileType(currentFile?.name) === 'image') {
+                    if (['image', 'raw'].includes(getFileType(currentFile?.name))) {
                         handleZoomIn();
                     }
                     break;
                 case '-':
                 case '_':
-                    if (getFileType(currentFile?.name) === 'image') {
+                    if (['image', 'raw'].includes(getFileType(currentFile?.name))) {
                         handleZoomOut();
                     }
                     break;
                 case '0':
-                    if (getFileType(currentFile?.name) === 'image') {
+                    if (['image', 'raw'].includes(getFileType(currentFile?.name))) {
                         resetZoom();
                     }
                     break;
@@ -579,7 +600,7 @@ export function FileViewer({
             }
         };
         const handleWheel = (e) => {
-            if (getFileType(currentFile?.name) === 'image') {
+            if (['image', 'raw'].includes(getFileType(currentFile?.name))) {
                 e.preventDefault();
                 if (e.deltaY < 0) handleZoomIn();
                 else handleZoomOut();
@@ -611,8 +632,23 @@ export function FileViewer({
         if (!isOpen) {
             preloadedImageUrlsRef.current.clear();
             releaseMediaResources();
+            rawFileDataRef.current = null;
+            rawFullResolutionFileRef.current = null;
+            if (rawPreviewUrlRef.current) {
+                URL.revokeObjectURL(rawPreviewUrlRef.current);
+                rawPreviewUrlRef.current = null;
+                setRawPreviewUrl(null);
+            }
         }
     }, [isOpen, releaseMediaResources]);
+
+    useEffect(() => () => {
+        rawFileDataRef.current = null;
+        if (rawPreviewUrlRef.current) {
+            URL.revokeObjectURL(rawPreviewUrlRef.current);
+            rawPreviewUrlRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
         if (!sidePanelRef.current) return;
@@ -675,7 +711,7 @@ export function FileViewer({
                 const previousImages = [];
                 for (let i = currentFileIndex - 1; i >= 0 && previousImages.length < 2; i--) {
                     const candidate = files[i];
-                    if (candidate && getFileType(candidate.name) === 'image') {
+                    if (candidate && ['image', 'raw'].includes(getFileType(candidate.name))) {
                         previousImages.push(candidate);
                     }
                 }
@@ -683,7 +719,7 @@ export function FileViewer({
                 const nextImages = [];
                 for (let i = currentFileIndex + 1; i < files.length && nextImages.length < 2; i++) {
                     const candidate = files[i];
-                    if (candidate && getFileType(candidate.name) === 'image') {
+                    if (candidate && ['image', 'raw'].includes(getFileType(candidate.name))) {
                         nextImages.push(candidate);
                     }
                 }
@@ -754,6 +790,9 @@ export function FileViewer({
     useEffect(() => {
         imagePositionRef.current = imagePosition;
     }, [imagePosition]);
+    useEffect(() => {
+        imageScaleRef.current = imageScale;
+    }, [imageScale]);
     useEffect(() => {
         if (contentRef.current) {
             updateImageTransform(imageScale, imagePositionRef.current);
@@ -897,16 +936,16 @@ export function FileViewer({
 
         const ext = filename.split('.').pop()?.toLowerCase();
 
-        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'].includes(ext)) {
+        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif'].includes(ext)) {
             return 'image';
         }
-        if (['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv'].includes(ext)) {
+        if (['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts'].includes(ext)) {
             return 'video';
         }
         if (['mp3', 'wav', 'flac', 'aac', 'acc', 'm4a', 'm4b', 'oga', 'opus', 'wma', 'aif', 'aiff'].includes(ext)) {
             return 'audio';
         }
-        if (['nef', 'cr2', 'arw', 'dng', 'raf', 'rw2', 'orf', 'srw', 'pef', 'x3f', '3fr', 'erf', 'sr2', 'kdc', 'mef', 'mos', 'bay', 'rwl', 'raw'].includes(ext)) {
+        if (RAW_IMAGE_EXTENSIONS.includes(ext)) {
             return 'raw';
         }
         if (['txt', 'md', 'json', 'xml', 'csv', 'log'].includes(ext)) {
@@ -918,7 +957,6 @@ export function FileViewer({
         if (ext === 'pdf') {
             return 'pdf';
         }
-
         return 'unknown';
     };
 
@@ -958,6 +996,129 @@ export function FileViewer({
             setIsLoading(false);
         }
     };
+
+    useEffect(() => {
+        if (!isOpen || !currentFile) return undefined;
+
+        const fileType = getFileType(currentFile.name);
+        if (fileType !== 'raw') return undefined;
+
+        let cancelled = false;
+        let decoder;
+        setIsLoading(true);
+        setFileError(false);
+        setRawPreviewUrl(null);
+        rawFileDataRef.current = null;
+        rawFullResolutionFileRef.current = null;
+        rawFullResolutionLoadingRef.current = false;
+        if (rawPreviewUrlRef.current) {
+            URL.revokeObjectURL(rawPreviewUrlRef.current);
+            rawPreviewUrlRef.current = null;
+        }
+
+        const renderPreview = async () => {
+            try {
+                const response = await fetch(getStreamUrl(currentFile));
+                if (!response.ok) throw new Error('Failed to load file');
+                const fileData = await response.arrayBuffer();
+                if (cancelled) return;
+
+                const { default: LibRaw } = await import('libraw-wasm');
+                if (cancelled) return;
+                rawFileDataRef.current = fileData;
+                decoder = new LibRaw();
+                await decoder.open(new Uint8Array(fileData.slice(0)), { outputBps: 8, halfSize: true });
+                const thumbnail = await decoder.thumbnailData();
+                if (thumbnail?.format === 'jpeg' && thumbnail.data?.length) {
+                    if (cancelled) return;
+                    const preview = new Blob([thumbnail.data], { type: 'image/jpeg' });
+                    void cacheRawThumbnail(currentFile, preview).catch((error) => {
+                        console.error('Failed to cache RAW photo thumbnail:', error);
+                    });
+                    const previewUrl = URL.createObjectURL(preview);
+                    rawPreviewUrlRef.current = previewUrl;
+                    if (!cancelled) {
+                        setRawPreviewUrl(previewUrl);
+                        setIsLoading(false);
+                    }
+                } else {
+                    const image = await decoder.imageData();
+                    if (cancelled) return;
+                    const preview = await rawImageDataToJpegBlob(image);
+                    if (!preview) throw new Error('Unable to decode RAW photo');
+                    void cacheRawThumbnail(currentFile, preview).catch((error) => {
+                        console.error('Failed to cache RAW photo thumbnail:', error);
+                    });
+                    const previewUrl = URL.createObjectURL(preview);
+                    rawPreviewUrlRef.current = previewUrl;
+                    if (!cancelled) {
+                        setRawPreviewUrl(previewUrl);
+                        setIsLoading(false);
+                    }
+                }
+                if (!cancelled) setIsLoading(false);
+            } catch (error) {
+                if (!cancelled) {
+                    console.error(`Failed to load ${fileType} preview:`, error);
+                    setFileError(true);
+                    setIsLoading(false);
+                }
+            } finally {
+                decoder?.dispose();
+            }
+        };
+
+        renderPreview();
+        return () => {
+            cancelled = true;
+            decoder?.dispose();
+        };
+    }, [isOpen, currentFileIndex, currentFile, cacheRawThumbnail]);
+
+    useEffect(() => {
+        if (!isOpen || getFileType(currentFile?.name) !== 'raw' || imageScale <= 1) return undefined;
+        const fileKey = currentFile.path;
+        const fileData = rawFileDataRef.current;
+        if (!fileData || rawFullResolutionFileRef.current === fileKey || rawFullResolutionLoadingRef.current) return undefined;
+
+        let cancelled = false;
+        let decoder;
+        rawFullResolutionLoadingRef.current = true;
+
+        const loadFullResolution = async () => {
+            try {
+                const { default: LibRaw } = await import('libraw-wasm');
+                if (cancelled) return;
+                decoder = new LibRaw();
+                await decoder.open(new Uint8Array(fileData.slice(0)), { outputBps: 8 });
+                const image = await decoder.imageData();
+                const preview = await rawImageDataToJpegBlob(image);
+                if (!preview) throw new Error('Unable to decode full-resolution RAW photo');
+                if (cancelled) return;
+                const previewUrl = URL.createObjectURL(preview);
+                const previousUrl = rawPreviewUrlRef.current;
+                rawPreviewUrlRef.current = previewUrl;
+                setRawPreviewUrl(previewUrl);
+                if (previousUrl) URL.revokeObjectURL(previousUrl);
+                rawFullResolutionFileRef.current = fileKey;
+            } catch (error) {
+                if (!cancelled) {
+                    if (!rawPreviewUrlRef.current) setFileError(true);
+                    console.error('Failed to decode full-resolution RAW photo:', error);
+                }
+            } finally {
+                decoder?.dispose();
+                rawFullResolutionLoadingRef.current = false;
+            }
+        };
+
+        loadFullResolution();
+        return () => {
+            cancelled = true;
+            decoder?.dispose();
+            rawFullResolutionLoadingRef.current = false;
+        };
+    }, [isOpen, currentFileIndex, imageScale > 1]);
 
     const getPrismLanguage = (filename) => {
         if (!filename) return 'text';
@@ -1073,7 +1234,7 @@ export function FileViewer({
     }, []);
 
     const handleMouseDown = useCallback((e) => {
-        if (imageScale > 1 && getFileType(currentFile?.name) === 'image') {
+        if (imageScale > 1 && ['image', 'raw'].includes(getFileType(currentFile?.name))) {
             setIsDragging(true);
             isDraggingRef.current = true;
             const newDragStart = {
@@ -1412,7 +1573,7 @@ export function FileViewer({
                             <video
                                 ref={videoRef}
                                 src={getStreamUrl(currentFile)}
-                                className={`${style.video} ${isVideoVertical ? style.videoVertical : ''}`}
+                                className={style.video}
                                 preload="metadata"
                                 onError={handleVideoError}
                                 onTimeUpdate={handleVideoTimeUpdate}
@@ -1432,7 +1593,7 @@ export function FileViewer({
 
                         {getFileType(currentFile.name) === 'video' && showControls && (
                             <div
-                                className={`${style.customVideoControls} ${isVideoVertical ? style.customVideoControlsVertical : ''}`}
+                                className={style.customVideoControls}
                                 onClick={(e) => e.stopPropagation()}
                             >
                                 <div className={style.videoProgressContainer}>
@@ -1545,18 +1706,6 @@ export function FileViewer({
                                     </div>
 
                                     <div className={style.videoRightControls}>
-                                        {isMobile && (
-                                            <button
-                                                className={`${style.videoControlButton} ${style.videoSideButton}`}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    toggleVideoOrientation();
-                                                }}
-                                                title="Toggle orientation"
-                                            >
-                                                <RotateCw size={17} />
-                                            </button>
-                                        )}
                                         <button
                                             className={`${style.videoControlButton} ${style.videoSideButton}`}
                                             onClick={(e) => {
@@ -1690,12 +1839,30 @@ export function FileViewer({
 
             case 'raw':
                 return (
-                    <div className={style.error}>
-                        <FileText size={48} />
-                        <p>Raw camera files cannot be previewed in the browser.</p>
-                        <button onClick={handleDownload} className={style.downloadButton}>
-                            Download to view
-                        </button>
+                    <div
+                        className={style.contentContainer}
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseUp}
+                    >
+                        <div
+                            ref={contentRef}
+                            className={style.imageStage}
+                            style={{
+                                willChange: imageScale > 1 ? 'transform' : 'auto',
+                                cursor: imageScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default'
+                            }}
+                        >
+                            {rawPreviewUrl && (
+                                <img
+                                    src={rawPreviewUrl}
+                                    alt={currentFile.name}
+                                    className={style.rawImage}
+                                    draggable={false}
+                                />
+                            )}
+                        </div>
                     </div>
                 );
 
@@ -1717,7 +1884,7 @@ export function FileViewer({
     if (!isOpen || !currentFile) return null;
 
     const fileType = getFileType(currentFile.name);
-    const supportsZoom = fileType === 'image';
+    const supportsZoom = fileType === 'image' || fileType === 'raw';
 
     return (
         <>
@@ -1942,13 +2109,13 @@ export function FileViewer({
                         )}
 
                         <div
-                            className={`${style.fileContainer} ${(getFileType(currentFile?.name) === 'image' && imageScale > 1) ? style.zoomActive : ''}`}
+                            className={`${style.fileContainer} ${(supportsZoom && imageScale > 1) ? style.zoomActive : ''}`}
                             onClick={toggleControls}
                             onTouchStart={handleFileSwipeStart}
                             onTouchMove={handleFileSwipeMove}
                             onTouchEnd={handleFileSwipeEnd}
                         >
-                            {isLoading && (<SoftLoading />)}
+                            {isLoading && <SoftLoading />}
                             {!isLoading && renderFileContent()}
                         </div>
 
@@ -2002,11 +2169,13 @@ export function FileViewer({
                                     className={style.zoomButton}
                                     onClick={resetZoom}
                                     title="Reset zoom (0)"
+                                    aria-label="Reset zoom"
                                 >
-                                    <RotateCw size={16} />
+                                    <Undo2 size={16} />
                                 </button>
                             </div>
                         )}
+
                     </div>
                 </div>
 

@@ -7,6 +7,7 @@ import SharedAccessFolders from "./SharedAccessFolders";
 import SoftLoading from "@/components/SoftLoading";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
+import ConfirmModal from "@/components/app/ConfirmModal";
 import styles from "./Shared.module.css";
 
 function encodePasscode(passcode) {
@@ -31,13 +32,14 @@ function SharedItemVisual({ item, token, passcode, size, variant }) {
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
     const extension = item.name.split(".").pop()?.toLowerCase();
     const isImage = item.type === "file" && ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"].includes(extension);
+    const isVideo = item.type === "file" && ["mp4", "avi", "mov", "wmv", "webm", "mkv"].includes(extension);
 
     useEffect(() => {
         setThumbnailFailed(false);
     }, [item.path, passcode, token]);
 
     if (item.type === "folder") return <FolderClosed size={size} />;
-    if (variant !== "tile" || !isImage || thumbnailFailed) return <File size={size} />;
+    if ((!isImage && !isVideo) || thumbnailFailed) return <File size={size} />;
 
     const encodedPasscode = encodePasscode(passcode);
     const passcodeParam = encodedPasscode ? `&pc=${encodeURIComponent(encodedPasscode)}` : "";
@@ -45,7 +47,7 @@ function SharedItemVisual({ item, token, passcode, size, variant }) {
         <img
             src={withBasePath(`/api/shares/access/${token}/thumbnail?path=${encodeURIComponent(item.path)}&size=medium${passcodeParam}`)}
             alt=""
-            className={styles.sharedItemThumbnail}
+            className={`${styles.sharedItemThumbnail} ${variant === "tile" ? "" : styles.sharedItemThumbnailList}`}
             loading="lazy"
             decoding="async"
             onError={() => setThumbnailFailed(true)}
@@ -161,6 +163,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
     const [browsing, setBrowsing] = useState(false);
     const [browseViewMode, setBrowseViewMode] = useState(viewMode === "list" ? "list" : "grid");
     const [selectedItems, setSelectedItems] = useState([]);
+    const [leaveConfirm, setLeaveConfirm] = useState({ open: false, share: null, loading: false });
     const itemContainerRef = useRef(null);
     const lastSelectedItemRef = useRef(null);
     const [marqueeRect, setMarqueeRect] = useState(null);
@@ -332,12 +335,17 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
         window.addEventListener("mouseup", handleUp);
     };
 
-    const leaveShare = async (shareId) => {
-        const response = await api.post(`/api/shares/shared/${shareId}/leave`, {});
+    const leaveShare = async () => {
+        const share = leaveConfirm.share;
+        if (!leaveConfirm.open || !share) return;
+        setLeaveConfirm((current) => ({ ...current, loading: true }));
+        const response = await api.post(`/api/shares/shared/${share.id}/leave`, {});
         if (!response?.success) {
+            setLeaveConfirm((current) => ({ ...current, loading: false }));
             toast?.addError(response?.message || "Failed to leave share");
             return;
         }
+        setLeaveConfirm((current) => ({ ...current, open: false, loading: false }));
         toast?.addSuccess("You left this share");
         await loadShares();
     };
@@ -358,7 +366,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                             <span className={styles.shareRowTitle}>{share.name}</span>
                             <span className={styles.shareRowMeta}>{share.itemCount} item(s){share.hasPasscode ? " • passcode" : ""}</span>
                         </button>
-                        <button type="button" className={styles.iconButton} onClick={() => leaveShare(share.id)} title="Leave share">
+                        <button type="button" className={styles.iconButton} onClick={() => setLeaveConfirm({ open: true, share, loading: false })} title="Leave share">
                             <LogOut size={16} />
                         </button>
                     </div>
@@ -410,7 +418,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                         <div className={styles.mainHeaderRow}>
                             <div><h4>{selectedShareData.name}</h4><p className={styles.metaLine}>{selectedShareData.expiresAt ? `Expires ${new Date(selectedShareData.expiresAt).toLocaleString()}` : "No expiration"}</p></div>
                             <div>
-                                <button type="button" className={styles.dangerButton} onClick={() => leaveShare(selectedMeta.id)}><LogOut size={15} /> Remove me from this share</button>
+                                <button type="button" className={styles.dangerButton} onClick={() => setLeaveConfirm({ open: true, share: selectedMeta, loading: false })}><LogOut size={15} /> Remove me from this share</button>
                                 <a href={withBasePath(`/api/shares/access/${selectedShareData.token}/download-all${passcodeQuery(selectedPasscode)}`)} className={styles.secondaryButton}><Download size={15} /> Download all</a>
                             </div>
                         </div>
@@ -452,7 +460,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                                                     token={selectedShareData.token}
                                                     passcode={selectedPasscode}
                                                     size={browseViewMode === "grid" ? (item.type === "folder" ? 42 : 38) : (item.type === "folder" ? 24 : 22)}
-                                                    variant={browseViewMode === "grid" ? "tile" : "small"}
+                                                    variant={browseViewMode === "grid" ? "tile" : "list"}
                                                 />
                                             </div>
                                             <div className={styles.itemTitle}>{item.name}</div>
@@ -478,6 +486,16 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                 )}
             </section>
             )}
+            <ConfirmModal
+                open={leaveConfirm.open}
+                title="Leave share"
+                message={`Are you sure you want to leave "${leaveConfirm.share?.name || "this share"}"? You will lose access to its contents.`}
+                confirmLabel="Leave share"
+                destructive
+                isLoading={leaveConfirm.loading}
+                onCancel={() => setLeaveConfirm((current) => ({ ...current, open: false, loading: false }))}
+                onConfirm={leaveShare}
+            />
         </div>
     );
 }

@@ -75,18 +75,28 @@ async function streamFile(req, filePath, fileName = null) {
         const fileSize = stat.size;
         const displayName = fileName || path.basename(filePath);
         const contentType = getMimeType(displayName);
-        const isVideo = contentType.startsWith('video/');
-        const isAudio = contentType.startsWith('audio/');
-        const isSmallVideo = isVideo && fileSize < 50 * 1024 * 1024;
-        const canUseRange = range && (isAudio || (isVideo && !isSmallVideo));
+        const canUseRange = Boolean(range);
 
         if (canUseRange) {
-            const parts = range.replace(/bytes=/, "").split("-");
-            const start = parseInt(parts[0], 10);
-            const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+            const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+            if (!match) {
+                return new Response('Range Not Satisfiable', {
+                    status: 416,
+                    headers: { 'Content-Range': `bytes */${fileSize}` }
+                });
+            }
+            const start = match[1]
+                ? Number(match[1])
+                : Math.max(0, fileSize - Number(match[2]));
+            const end = match[1] && match[2]
+                ? Math.min(Number(match[2]), fileSize - 1)
+                : fileSize - 1;
             const chunksize = (end - start) + 1;
-            if (start >= fileSize || end >= fileSize || start > end) {
-                return new Response('Range Not Satisfiable', { status: 416 });
+            if (!fileSize || start >= fileSize || start > end || !chunksize) {
+                return new Response('Range Not Satisfiable', {
+                    status: 416,
+                    headers: { 'Content-Range': `bytes */${fileSize}` }
+                });
             }
 
             const headers = {

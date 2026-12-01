@@ -68,7 +68,7 @@ export async function POST(req, context) {
             const ownerRelative = path.join(auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
 
             await prisma.file.upsert({
-                where: { ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
+                where: { file_ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
                 update: { name: path.basename(finalPath), size: BigInt(stat.size), updatedAt: new Date() },
                 create: {
                     ownerId: auth.share.ownerId,
@@ -77,7 +77,7 @@ export async function POST(req, context) {
                     size: BigInt(stat.size),
                     type: path.extname(finalPath).slice(1) || "unknown"
                 }
-            }).catch(() => {});
+            });
 
             uploaded.push({ name: path.basename(finalPath), path: ownerRelative, size: stat.size });
         }
@@ -114,10 +114,10 @@ export async function POST(req, context) {
             const sourceRelative = path.relative(auth.source.resolvedPath, targetPath).replace(/\\/g, "/");
             const ownerRelative = path.join(auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
             await prisma.folder.upsert({
-                where: { ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
+                where: { folder_ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
                 update: { name },
                 create: { ownerId: auth.share.ownerId, name, path: ownerRelative }
-            }).catch(() => {});
+            });
         } else {
             await fs.writeFile(targetPath, body.type === "text" ? "" : "", { flag: "wx" });
         }
