@@ -22,7 +22,7 @@ export function ToastProvider({ children, max = 5, duration = 4000 }) {
 
     const add = useCallback((toast) => {
         const id = ++idCounter;
-        const entry = { id, created: Date.now(), type: toast.type || 'info', message: toast.message, action: toast.action };
+        const entry = { id, created: Date.now(), type: toast.type || 'info', message: toast.message, action: toast.action, showOnMobile: Boolean(toast.showOnMobile) };
         setToasts(prev => {
             const next = [...prev, entry];
             if (next.length > max) next.shift();
@@ -80,7 +80,7 @@ export function ToastProvider({ children, max = 5, duration = 4000 }) {
     return (
         <ToastContext.Provider value={contextValue}>
             {children}
-            <div className={`${styles.container} ${hasManager ? styles.withManager : ''} ${hasExpandedManager ? styles.managerExpanded : ''}`} style={{ right: `${toastRight}px` }} role="status" aria-live="polite" aria-atomic="false">
+            <div className={`${styles.container} ${hasManager ? styles.withManager : ''} ${hasExpandedManager ? styles.managerExpanded : ''} ${toasts.some((toast) => toast.showOnMobile) ? styles.showOnMobile : ''}`} style={{ right: `${toastRight}px` }} role="status" aria-live="polite" aria-atomic="false">
                 {toasts.map(t => (
                     <div key={t.id} className={`${styles.toast} ${styles[t.type]}`}>
                         <div className={styles.body}>{t.message}</div>

@@ -6,13 +6,14 @@ import Layout from "@/components/Layout";
 import { useAuth } from "@/context/AuthProvider";
 import { api } from "@/utils/api";
 import { useIsMobile } from "@/utils/useIsMobile";
+import { useToast } from "@/components/app/ToastProvider";
 import style from "@/public/styles/login.module.css";
 
 export default function ForgotPasswordPage() {
     const { loading, user } = useAuth();
+    const { addSuccess } = useToast();
     const isMobile = useIsMobile();
     const [email, setEmail] = useState("");
-    const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
@@ -20,14 +21,13 @@ export default function ForgotPasswordPage() {
         event.preventDefault();
         setSubmitting(true);
         setError("");
-        setMessage("");
         const response = await api.post("/api/auth/forgot-password", { email });
         setSubmitting(false);
         if (!response?.success) {
             setError(response?.message || "Unable to send a password reset email.");
             return;
         }
-        setMessage(response.message);
+        addSuccess(response.message, { showOnMobile: true });
     };
 
     return (
@@ -43,7 +43,6 @@ export default function ForgotPasswordPage() {
                     {submitting ? "Sending..." : "Send Reset Link"}
                 </button>
             </form>
-            {message && <p role="status">{message}</p>}
             {error && <p role="alert">{error}</p>}
             <Link href="/login" className={style.signupLink}>Back to login</Link>
         </Layout>
