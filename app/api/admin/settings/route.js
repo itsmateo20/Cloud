@@ -3,28 +3,36 @@ import prisma from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ensureAdminSession } from "@/lib/adminAuth";
 
+function publicSettings(settings) {
+    return {
+        ...settings,
+        googleClientSecret: undefined,
+        githubClientSecret: undefined,
+        discordClientSecret: undefined,
+        smtpPassword: undefined,
+        googleClientSecretConfigured: Boolean(settings.googleClientSecret),
+        githubClientSecretConfigured: Boolean(settings.githubClientSecret),
+        discordClientSecretConfigured: Boolean(settings.discordClientSecret),
+        smtpPasswordConfigured: Boolean(settings.smtpPassword)
+    };
+}
+
 export async function GET() {
     const check = await ensureAdminSession(await getSession());
     if (!check.success) return NextResponse.json(check.response, { status: check.status });
     const settings = await prisma.appSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
-    return NextResponse.json({
-        success: true,
-        settings: {
-            ...settings,
-            googleClientSecret: undefined,
-            githubClientSecret: undefined,
-            discordClientSecret: undefined,
-            googleClientSecretConfigured: Boolean(settings.googleClientSecret),
-            githubClientSecretConfigured: Boolean(settings.githubClientSecret),
-            discordClientSecretConfigured: Boolean(settings.discordClientSecret)
-        }
-    });
+    return NextResponse.json({ success: true, settings: publicSettings(settings) });
 }
 
 export async function POST(req) {
     const check = await ensureAdminSession(await getSession());
     if (!check.success) return NextResponse.json(check.response, { status: check.status });
     const body = await req.json();
+    if (body.smtpPort !== undefined && body.smtpPort !== null && body.smtpPort !== "" &&
+        (!Number.isInteger(Number(body.smtpPort)) || Number(body.smtpPort) < 1 || Number(body.smtpPort) > 65535)) {
+        return NextResponse.json({ success: false, code: "invalid_smtp_port", message: "SMTP port must be between 1 and 65535." }, { status: 400 });
+    }
+
     const settings = await prisma.appSettings.upsert({
         where: { id: 1 },
         update: {
@@ -37,7 +45,13 @@ export async function POST(req) {
             ...(typeof body.discordClientId === "string" ? { discordClientId: body.discordClientId.trim() || null } : {}),
             ...(typeof body.googleClientSecret === "string" && body.googleClientSecret.trim() ? { googleClientSecret: body.googleClientSecret.trim() } : {}),
             ...(typeof body.githubClientSecret === "string" && body.githubClientSecret.trim() ? { githubClientSecret: body.githubClientSecret.trim() } : {}),
-            ...(typeof body.discordClientSecret === "string" && body.discordClientSecret.trim() ? { discordClientSecret: body.discordClientSecret.trim() } : {})
+            ...(typeof body.discordClientSecret === "string" && body.discordClientSecret.trim() ? { discordClientSecret: body.discordClientSecret.trim() } : {}),
+            ...(typeof body.smtpHost === "string" ? { smtpHost: body.smtpHost.trim() || null } : {}),
+            ...(body.smtpPort !== undefined ? { smtpPort: body.smtpPort === null || body.smtpPort === "" ? null : Number(body.smtpPort) } : {}),
+            ...(typeof body.smtpSecure === "boolean" ? { smtpSecure: body.smtpSecure } : {}),
+            ...(typeof body.smtpUser === "string" ? { smtpUser: body.smtpUser.trim() || null } : {}),
+            ...(typeof body.smtpPassword === "string" && body.smtpPassword.trim() ? { smtpPassword: body.smtpPassword.trim() } : {}),
+            ...(typeof body.smtpFrom === "string" ? { smtpFrom: body.smtpFrom.trim() || null } : {})
         },
         create: {
             id: 1,
@@ -50,19 +64,14 @@ export async function POST(req) {
             githubClientId: typeof body.githubClientId === "string" ? body.githubClientId.trim() || null : null,
             githubClientSecret: typeof body.githubClientSecret === "string" ? body.githubClientSecret.trim() || null : null,
             discordClientId: typeof body.discordClientId === "string" ? body.discordClientId.trim() || null : null,
-            discordClientSecret: typeof body.discordClientSecret === "string" ? body.discordClientSecret.trim() || null : null
+            discordClientSecret: typeof body.discordClientSecret === "string" ? body.discordClientSecret.trim() || null : null,
+            smtpHost: typeof body.smtpHost === "string" ? body.smtpHost.trim() || null : null,
+            smtpPort: body.smtpPort === undefined || body.smtpPort === null || body.smtpPort === "" ? null : Number(body.smtpPort),
+            smtpSecure: body.smtpSecure === true,
+            smtpUser: typeof body.smtpUser === "string" ? body.smtpUser.trim() || null : null,
+            smtpPassword: typeof body.smtpPassword === "string" ? body.smtpPassword.trim() || null : null,
+            smtpFrom: typeof body.smtpFrom === "string" ? body.smtpFrom.trim() || null : null
         }
     });
-    return NextResponse.json({
-        success: true,
-        settings: {
-            ...settings,
-            googleClientSecret: undefined,
-            githubClientSecret: undefined,
-            discordClientSecret: undefined,
-            googleClientSecretConfigured: Boolean(settings.googleClientSecret),
-            githubClientSecretConfigured: Boolean(settings.githubClientSecret),
-            discordClientSecretConfigured: Boolean(settings.discordClientSecret)
-        }
-    });
+    return NextResponse.json({ success: true, settings: publicSettings(settings) });
 }

@@ -10,7 +10,7 @@ import styles from "./AdminUsersPanel.module.css";
 import shareStyles from "./ShareManager.module.css";
 import ConfirmModal from "./ConfirmModal";
 import { useToast } from "./ToastProvider";
-import { Shield, Users, KeyRound, FolderOpen, Save, RefreshCw, ArrowLeftRight, UserPlus, Trash2, Ban, Share2, Link2, Pencil, MoreVertical, Plus, Minus } from "lucide-react";
+import { Shield, Users, KeyRound, FolderOpen, Save, RefreshCw, ArrowLeftRight, UserPlus, Trash2, Ban, Share2, Link2, Pencil, MoreVertical, Plus, Minus, Mail } from "lucide-react";
 
 const defaultSettings = {
     theme: "device",
@@ -57,6 +57,16 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         discordClientSecretConfigured: false
     });
     const [savingOAuth, setSavingOAuth] = useState(false);
+    const [emailSettings, setEmailSettings] = useState({
+        smtpHost: "",
+        smtpPort: "",
+        smtpSecure: false,
+        smtpUser: "",
+        smtpPassword: "",
+        smtpFrom: "",
+        smtpPasswordConfigured: false
+    });
+    const [savingEmail, setSavingEmail] = useState(false);
     const [newUserEmail, setNewUserEmail] = useState("");
     const [newUserPassword, setNewUserPassword] = useState("");
     const [showCreateUser, setShowCreateUser] = useState(false);
@@ -160,6 +170,15 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                     githubClientSecretConfigured: response.settings.githubClientSecretConfigured,
                     discordClientSecretConfigured: response.settings.discordClientSecretConfigured
                 });
+                setEmailSettings({
+                    smtpHost: response.settings.smtpHost || "",
+                    smtpPort: response.settings.smtpPort || "",
+                    smtpSecure: response.settings.smtpSecure === true,
+                    smtpUser: response.settings.smtpUser || "",
+                    smtpPassword: "",
+                    smtpFrom: response.settings.smtpFrom || "",
+                    smtpPasswordConfigured: response.settings.smtpPasswordConfigured
+                });
             }
         });
     }, []);
@@ -225,6 +244,19 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             discordClientSecretConfigured: response.settings.discordClientSecretConfigured
         }));
         addSuccess("OAuth settings saved");
+    };
+
+    const saveEmailSettings = async () => {
+        setSavingEmail(true);
+        const response = await api.post("/api/admin/settings", emailSettings);
+        setSavingEmail(false);
+        if (!response?.success) return addError(response?.message || "Failed to save email settings");
+        setEmailSettings((current) => ({
+            ...current,
+            smtpPassword: "",
+            smtpPasswordConfigured: response.settings.smtpPasswordConfigured
+        }));
+        addSuccess("Email settings saved");
     };
 
     useEffect(() => {
@@ -383,7 +415,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     return (
         <div className={styles.panel}>
             <div className={styles.header}>
-                <h2>{activeView === "shares" || activeView === "sharedAccess" ? <Share2 size={22} /> : activeView === "auth" ? <KeyRound size={22} /> : <Users size={22} />} {activeView === "users" ? "Manage Users" : activeView === "shares" ? "Manage Share Links" : activeView === "sharedAccess" ? "Shared Access Folders" : activeView === "auth" ? "Authentication Providers" : "Admin Panel"}</h2>
+                <h2>{activeView === "shares" || activeView === "sharedAccess" ? <Share2 size={22} /> : activeView === "auth" ? <KeyRound size={22} /> : activeView === "email" ? <Mail size={22} /> : <Users size={22} />} {activeView === "users" ? "Manage Users" : activeView === "shares" ? "Manage Share Links" : activeView === "sharedAccess" ? "Shared Access Folders" : activeView === "auth" ? "Authentication Providers" : activeView === "email" ? "Email Configuration" : "Admin Panel"}</h2>
                 <div className={styles.headerActions}>
                     {user?.impersonatorId && (
                         <button type="button" onClick={handleStopImpersonation} disabled={impersonating} className={styles.secondaryButton}>
@@ -398,10 +430,10 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                             </button>
                             <button type="button" onClick={() => setShowCreateUser((value) => !value)} className={styles.secondaryButton}><UserPlus size={16} /> Create User</button>
                         </>
-                    ) : activeView === "shares" || activeView === "sharedAccess" || activeView === "auth" ? (
+                    ) : activeView === "shares" || activeView === "sharedAccess" || activeView === "auth" || activeView === "email" ? (
                         <>
                             <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
-                            <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> Refresh</button>
+                            {activeView !== "email" && <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> Refresh</button>}
                         </>
                     ) : (
                         null
@@ -420,6 +452,10 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                     <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("auth")}>
                         <KeyRound size={24} />
                         <span><strong>Authentication Providers</strong><small>Choose which configured third-party sign-in providers are available.</small></span>
+                    </button>
+                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("email")}>
+                        <Mail size={24} />
+                        <span><strong>Email</strong><small>Configure SMTP delivery for password reset messages.</small></span>
                     </button>
                     <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("users")}>
                         <Users size={24} />
@@ -473,6 +509,25 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                         </section>
                         <p className={styles.cardDescription}>Client secrets are write-only. Leave a secret blank to keep the current value.</p>
                         <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? "Saving..." : "Save OAuth Credentials"}</button>
+                    </div>
+                </div>
+            )}
+
+            {activeView === "email" && (
+                <div className={styles.overview}>
+                    <div className={styles.card}>
+                        <h4>SMTP Email Delivery</h4>
+                        <p className={styles.cardDescription}>Configure the mail server used to send password reset links.</p>
+                        <div className={styles.fields}>
+                            <label>SMTP Host<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
+                            <label>SMTP Port<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
+                            <label>SMTP Username<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
+                            <label>SMTP Password<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? "Configured" : "Not configured"} autoComplete="new-password" /></label>
+                            <label>From Address<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
+                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> Use secure SMTP (TLS)</label>
+                        </div>
+                        <p className={styles.cardDescription}>The SMTP password is write-only. Leave it blank to keep the current value.</p>
+                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? "Saving..." : "Save Email Settings"}</button>
                     </div>
                 </div>
             )}

@@ -65,6 +65,7 @@ export async function GET(req) {
 
         const response = await authenticationWithProvider(email, type, "github");
         if (!response.success) {
+            if (response.code === "account_disabled") return NextResponse.redirect(`${siteUrl}/account-disabled?reason=disabled`);
             if (response.code === "account_deleted") {
                 const disabledPath = buildAccountDisabledPath(response.email || email);
                 return NextResponse.redirect(`${siteUrl}${disabledPath || "/login?error=account_deleted"}`);

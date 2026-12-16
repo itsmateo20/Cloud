@@ -35,6 +35,7 @@ export async function POST(req) {
             requireUserVerification: false
         });
         if (!verification.verified) return NextResponse.json({ success: false, code: "passkey_authentication_failed" }, { status: 401 });
+        if (passkey.user.isDisabled) return NextResponse.json({ success: false, code: "account_disabled" }, { status: 403 });
 
         await prisma.passkey.update({ where: { id: passkey.id }, data: { counter: verification.authenticationInfo.newCounter } });
         const session = await createSession({ id: passkey.user.id, email: passkey.user.email, googleEmail: passkey.user.googleEmail, githubEmail: passkey.user.githubEmail, discordEmail: passkey.user.discordEmail, provider: passkey.user.provider, admin: passkey.user.admin }, req);

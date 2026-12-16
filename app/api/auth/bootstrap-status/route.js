@@ -15,6 +15,7 @@ export async function GET() {
             success: true,
             hasUsers: userCount > 0,
             signupEnabled: settings?.signupEnabled !== false,
+            smtpConfigured: Boolean(settings?.smtpHost && settings.smtpPort && settings.smtpFrom),
             googleAuthEnabled: providers.google.enabled && providers.google.configured,
             githubAuthEnabled: providers.github.enabled && providers.github.configured,
             discordAuthEnabled: providers.discord.enabled && providers.discord.configured

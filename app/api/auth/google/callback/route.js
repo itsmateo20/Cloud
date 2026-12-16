@@ -64,6 +64,7 @@ export async function GET(req) {
 
         const response = await authenticationWithGoogle(googleUser.email, type);
         if (!response.success) {
+            if (response.code === "account_disabled") return NextResponse.redirect(`${siteUrl}/account-disabled?reason=disabled`);
             if (response.code === "account_deleted") {
                 const disabledPath = buildAccountDisabledPath(response.email || googleUser.email);
                 if (disabledPath) {

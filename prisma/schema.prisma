@@ -28,10 +28,11 @@ model User {
   folders  Folder[]
   settings UserSettings?
 
-  favoritedFiles   File[]        @relation("UserFileFavorites")
-  favoritedFolders Folder[]      @relation("UserFolderFavorites")
-  clientTokens     ClientToken[]
-  passkeys         Passkey[]
+  favoritedFiles      File[]               @relation("UserFileFavorites")
+  favoritedFolders    Folder[]             @relation("UserFolderFavorites")
+  clientTokens        ClientToken[]
+  passkeys            Passkey[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Passkey {
@@ -82,7 +83,24 @@ model AppSettings {
   githubClientSecret  String?
   discordClientId     String?
   discordClientSecret String?
+  smtpHost            String?
+  smtpPort            Int?
+  smtpSecure          Boolean  @default(false)
+  smtpUser            String?
+  smtpPassword        String?
+  smtpFrom            String?
   updatedAt           DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model File {
@@ -200,23 +218,23 @@ model SharedCollectionAccessLog {
 }
 
 model SharedAccessFolder {
-  id         Int      @id @default(autoincrement())
-  ownerId    Int
-  folderPath String
-  name       String
-  allowedEmails String @default("[]")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now())
+  id            Int      @id @default(autoincrement())
+  ownerId       Int
+  folderPath    String
+  name          String
+  allowedEmails String   @default("[]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
 
   @@map("SharedAccessFolder")
 }
 
 model SharedAccessMember {
-  id        Int      @id @default(autoincrement())
-  shareId   Int
-  userId    Int
-  email     String
-  joinedAt  DateTime @default(now())
+  id       Int      @id @default(autoincrement())
+  shareId  Int
+  userId   Int
+  email    String
+  joinedAt DateTime @default(now())
 
   @@unique([shareId, userId])
   @@map("SharedAccessMember")

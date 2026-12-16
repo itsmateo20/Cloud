@@ -31,6 +31,7 @@ export default function Page() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [signupEnabled, setSignupEnabled] = useState(true);
+    const [smtpConfigured, setSmtpConfigured] = useState(false);
     const [authProviders, setAuthProviders] = useState({ google: true, github: true, discord: true });
 
     const [isVisible, setIsVisible] = useState(false);
@@ -39,6 +40,7 @@ export default function Page() {
         api.get("/api/auth/bootstrap-status").then((response) => {
             if (response?.success) {
                 setSignupEnabled(response.signupEnabled);
+                setSmtpConfigured(response.smtpConfigured === true);
                 setAuthProviders({ google: response.googleAuthEnabled !== false, github: response.githubAuthEnabled !== false, discord: response.discordAuthEnabled !== false });
             }
         });
@@ -151,6 +153,7 @@ export default function Page() {
 
                 <button type="submit" className={style.loginButton} disabled={softLoading}>{softLoading ? <SoftLoading /> : "Log In"}</button>
             </form>
+            {smtpConfigured && <Link href="/forgot-password" className={style.signupLink}>Forgot your password?</Link>}
             {signupEnabled && <Link href="/signup" className={style.signupLink}>Don't have an account yet? Sign Up</Link>}
 
             {error && <p className="error">{error}</p>}

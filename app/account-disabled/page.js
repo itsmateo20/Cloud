@@ -4,6 +4,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/utils/api";
+import Link from "next/link";
 import style from "@/public/styles/login.module.css";
 import { Download, RotateCcw } from "lucide-react";
 
@@ -11,6 +12,7 @@ function AccountDisabledContent() {
     const searchParams = useSearchParams();
     const queryEmail = searchParams.get("email") || "";
     const querySignature = searchParams.get("signature") || "";
+    const isDisabled = searchParams.get("reason") === "disabled";
 
     const [email, setEmail] = useState(queryEmail);
     const [loading, setLoading] = useState(false);
@@ -98,16 +100,21 @@ function AccountDisabledContent() {
             <div className={style.loginBox}>
                 <h1 className={style.title}>Account Disabled</h1>
 
-                <div className={style.disabledMessage}>
+                {isDisabled ? (
+                    <div className={style.disabledMessage}>
+                        <p>This account has been disabled. Contact the administrator if you believe this is a mistake.</p>
+                        <Link href="/login">Back to login</Link>
+                    </div>
+                ) : <div className={style.disabledMessage}>
                     <p>
                         This account has been disabled and scheduled for deletion.
                     </p>
                     <p>
                         You have 30 days to cancel the deletion or download your data.
                     </p>
-                </div>
+                </div>}
 
-                {!accountInfo || !accountInfo.signature ? (
+                {!isDisabled && (!accountInfo || !accountInfo.signature) ? (
                     <div className={style.form}>
                         <div className={style.formGroup}>
                             <label htmlFor="email">Enter your email address:</label>
@@ -127,7 +134,7 @@ function AccountDisabledContent() {
                             {loading ? "Checking..." : "Check Account"}
                         </button>
                     </div>
-                ) : (
+                ) : !isDisabled ? (
                     <div className={style.actionButtons}>
                         <button
                             onClick={handleCancelDeletion}
@@ -147,7 +154,7 @@ function AccountDisabledContent() {
                             Download My Data
                         </button>
                     </div>
-                )}
+                ) : null}
 
                 {error && <p className={style.error}>{error}</p>}
                 {success && <p className={style.success}>{success}</p>}

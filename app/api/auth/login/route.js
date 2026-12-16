@@ -15,7 +15,7 @@ export async function POST(req) {
         const response = await signIn(normalizedEmail, password);
 
         if (!response.success) {
-            const status = response.code === "account_deleted" ? 403 : 500;
+            const status = response.code === "account_deleted" || response.code === "account_disabled" ? 403 : 500;
             return NextResponse.json(
                 {
                     success: false,

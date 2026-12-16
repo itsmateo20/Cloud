@@ -30,6 +30,8 @@ export const AuthProvider = ({ children, locked = true }) => {
         "/signup/discord",
         "/logged-out",
         "/account-disabled",
+        "/forgot-password",
+        "/reset-password",
     ];
 
     const isPublicRoute = (currentPath) => {
@@ -49,6 +51,10 @@ export const AuthProvider = ({ children, locked = true }) => {
     };
 
     const shouldRedirectAuthenticated = (currentPath) => {
+        if (currentPath === "/forgot-password" || currentPath === "/reset-password") {
+            return false;
+        }
+
         if (currentPath.startsWith('/qr/') && currentPath.split('/').length === 3) {
             return false;
         }
@@ -128,6 +134,7 @@ export const AuthProvider = ({ children, locked = true }) => {
                 if (data.code === "account_deleted" && data.email && data.signature) {
                     router.push(`/account-disabled?email=${encodeURIComponent(data.email)}&signature=${encodeURIComponent(data.signature)}`);
                 }
+                if (data.code === "account_disabled") router.push("/account-disabled?reason=disabled");
 
                 return { success: false, code: data.code, email: data.email, signature: data.signature };
             }
@@ -258,6 +265,8 @@ export const AuthProvider = ({ children, locked = true }) => {
             if (response?.success) {
                 setUser(response.user);
                 router.push("/");
+            } else if (response?.code === "account_disabled") {
+                router.push("/account-disabled?reason=disabled");
             }
             return response;
         } catch (error) {

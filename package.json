@@ -23,7 +23,7 @@
     "scripts": {
         "dev": "bun server.js",
         "dev2": "node server.js",
-        "build": "next build",
+        "build": "next build --webpack",
         "start": "cross-env NODE_ENV=production bun server.js",
         "start2": "cross-env NODE_ENV=production node server.js",
         "setup": "bun setup.js"
@@ -46,6 +46,7 @@
         "lucide-react": "^1.77.0",
         "marked": "^18.2.1",
         "next": "16.2.11",
+        "nodemailer": "^10.6.7",
         "path": "^0.12.7",
         "prisma": "^7.10.1",
         "prismjs": "^1.30.0",
