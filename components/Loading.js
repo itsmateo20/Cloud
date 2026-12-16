@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import style from "@/public/styles/loading.module.css";
 import { Loader2 } from "lucide-react";
 
-export default function Loading({ fadeOut = false }) {
+export default function Loading({ fadeOut = false, debugMessage = null }) {
     const [currentTheme, setCurrentTheme] = useState('dark');
     const [isVisible, setIsVisible] = useState(true);
 
@@ -74,8 +74,13 @@ export default function Loading({ fadeOut = false }) {
     };
 
     return (
-        <div className={getLoadingClasses()}>
+        <div className={getLoadingClasses()} style={debugMessage ? { flexDirection: "column" } : undefined}>
             <h1><Loader2 size={20} /> Loading...</h1>
+            {debugMessage && (
+                <p style={{ textAlign: "center", margin: "8px 16px 0", color: "var(--text)", fontSize: "13px" }}>
+                    {debugMessage}
+                </p>
+            )}
         </div>
     );
 }

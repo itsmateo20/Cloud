@@ -3,6 +3,12 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
 import prisma from "@/lib/db";
 
+const normalizeStoredLanguage = (language) => {
+    if (language === 'pl') return 'pl_PL';
+    if (['en', 'en_US', 'en_GB'].includes(language)) return 'en_UK';
+    return language;
+};
+
 export async function GET() {
     try {
         const session = await getSession();
@@ -11,25 +17,33 @@ export async function GET() {
         }
 
         const userId = session.user.id;
-
-        let userSettings = await prisma.userSettings.findUnique({
-            where: { userId: userId }
+        const appSettings = await prisma.appSettings.findUnique({
+            where: { id: 1 },
+            select: { defaultLanguage: true }
         });
 
-        if (!userSettings) {
-            userSettings = await prisma.userSettings.create({
-                data: {
-                    userId: userId,
-                    theme: 'device',
-                    language: 'en_US',
-                    defaultView: 'details',
-                    defaultSort: 'name',
-                    imageQuality: 'best',
-                    uploadQuality: 'best',
-                    thumbnailResolution: 'medium',
-                    trashEnabled: true,
-                    trashRetentionDays: 30
-                }
+        let userSettings = await prisma.userSettings.upsert({
+            where: { userId },
+            update: {},
+            create: {
+                userId,
+                theme: 'device',
+                language: appSettings?.defaultLanguage || 'en_UK',
+                defaultView: 'details',
+                defaultSort: 'name',
+                imageQuality: 'best',
+                uploadQuality: 'best',
+                thumbnailResolution: 'medium',
+                trashEnabled: true,
+                trashRetentionDays: 30
+            }
+        });
+
+        const normalizedLanguage = normalizeStoredLanguage(userSettings.language);
+        if (userSettings.language !== normalizedLanguage) {
+            userSettings = await prisma.userSettings.update({
+                where: { userId },
+                data: { language: normalizedLanguage }
             });
         }
 
@@ -70,6 +84,7 @@ export async function POST(req) {
         const validSorts = ['name', 'date', 'size', 'type'];
         const validQualities = ['best', 'medium', 'low'];
         const validThumbnailResolutions = ['high', 'medium', 'low'];
+        const validLanguages = ['en_UK', 'en_GB', 'en_US', 'pl_PL', 'en', 'pl'];
         if (trashRetentionDays !== undefined && (!Number.isInteger(Number(trashRetentionDays)) || Number(trashRetentionDays) < 1 || Number(trashRetentionDays) > 3650)) {
             return NextResponse.json({ success: false, message: 'Trash retention must be between 1 and 3650 days' }, { status: 400 });
         }
@@ -98,9 +113,13 @@ export async function POST(req) {
             return NextResponse.json({ success: false, message: 'Invalid thumbnail resolution' }, { status: 400 });
         }
 
+        if (language !== undefined && !validLanguages.includes(language)) {
+            return NextResponse.json({ success: false, message: 'Invalid language' }, { status: 400 });
+        }
+
         const updateData = {};
         if (theme !== undefined) updateData.theme = theme;
-        if (language !== undefined) updateData.language = language;
+        if (language !== undefined) updateData.language = normalizeStoredLanguage(language);
         if (defaultView !== undefined) updateData.defaultView = defaultView;
         if (defaultSort !== undefined) updateData.defaultSort = defaultSort;
         if (imageQuality !== undefined) updateData.imageQuality = imageQuality;
@@ -109,13 +128,19 @@ export async function POST(req) {
         if (trashEnabled !== undefined) updateData.trashEnabled = Boolean(trashEnabled);
         if (trashRetentionDays !== undefined) updateData.trashRetentionDays = Number(trashRetentionDays);
 
+        const appSettings = language === undefined
+            ? await prisma.appSettings.findUnique({
+                where: { id: 1 },
+                select: { defaultLanguage: true }
+            })
+            : null;
         const userSettings = await prisma.userSettings.upsert({
             where: { userId: userId },
             update: updateData,
             create: {
                 userId: userId,
                 theme: theme || 'device',
-                language: language || 'en_US',
+                language: normalizeStoredLanguage(language || appSettings?.defaultLanguage || 'en_UK'),
                 defaultView: defaultView || 'details',
                 defaultSort: defaultSort || 'name',
                 imageQuality: imageQuality || 'best',

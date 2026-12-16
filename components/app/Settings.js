@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import DropdownSelect from "./DropdownSelect";
 import {
   Monitor,
   Sun,
@@ -34,16 +35,19 @@ import { useAuth } from "@/context/AuthProvider";
 import ConfirmModal from "./ConfirmModal";
 import { useToast } from "./ToastProvider";
 import { api } from "@/utils/api";
+import { useLanguage } from "@/context/LanguageProvider";
+import { getCurrentLocale } from "@/lib/locale";
 import style from "./Settings.module.css";
 import SoftLoading from "../SoftLoading";
 import gravatar from "gravatar";
 
 function SettingCard({ title, description, children }) {
+  const { t } = useLanguage();
   return (
     <div className={style.settingCard}>
       <div className={style.settingCardHeader}>
-        <h3 className={style.settingCardTitle}>{title}</h3>
-        {description && <p className={style.settingCardDescription}>{description}</p>}
+        <h3 className={style.settingCardTitle}>{t(title)}</h3>
+        {description && <p className={style.settingCardDescription}>{t(description)}</p>}
       </div>
       <div className={style.settingCardContent}>
         {children}
@@ -54,6 +58,7 @@ function SettingCard({ title, description, children }) {
 
 export default function Settings({ onClose, onViewModeChange, onSortByChange, onThemeChange, onThumbnailResolutionChange, isMobile = false, initialSection = "profile" }) {
   const { user, signout, linkProvider, registerPasskey } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const { addSuccess, addError, addInfo } = useToast();
 
   const [theme, setTheme] = useState("device");
@@ -98,6 +103,14 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
   const [passkeyName, setPasskeyName] = useState("");
   const [securityLoading, setSecurityLoading] = useState(false);
 
+  const handleLanguageChange = async (nextLanguage) => {
+    try {
+      await setLanguage(nextLanguage);
+    } catch (error) {
+      addError(error?.message || t("Failed to save settings"));
+    }
+  };
+
   const saveSettings = async (settingsToUpdate, showNotification = true) => {
     setIsSaving(true);
     try {
@@ -105,14 +118,14 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
 
       if (response.success) {
         if (showNotification) {
-          addSuccess('Settings saved successfully');
+          addSuccess(t('Settings saved successfully'));
         }
         setHasUnsavedChanges(false);
         const newSettings = { theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, ...settingsToUpdate };
         setInitialSettings(newSettings);
       } else {
         if (showNotification) {
-          addError('Failed to save settings');
+          addError(t('Failed to save settings'));
         }
         Object.entries(settingsToUpdate).forEach(([key, value]) => {
           localStorage.setItem(`cloud-${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`, value);
@@ -120,7 +133,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
       }
     } catch (error) {
       if (showNotification) {
-        addError('Error saving settings');
+        addError(t('Error saving settings'));
       }
       Object.entries(settingsToUpdate).forEach(([key, value]) => {
         localStorage.setItem(`cloud-${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`, value);
@@ -146,7 +159,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
     setTrashEnabled(initialSettings.trashEnabled);
     setTrashRetentionDays(initialSettings.trashRetentionDays);
     setHasUnsavedChanges(false);
-    addInfo('Settings reset to saved values');
+    addInfo(t('Settings reset to saved values'));
   };
 
   useEffect(() => {
@@ -566,7 +579,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
       onClick={() => onChange(option.value)}
     >
       {option.icon && <span className={style.optionIcon}>{option.icon}</span>}
-      <span className={style.optionLabel}>{option.label}</span>
+      <span className={style.optionLabel}>{t(option.label)}</span>
       {selected === option.value && <Check size={16} className={style.checkIcon} />}
     </button>
   );
@@ -579,7 +592,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
         {!isMobile && (
           <div className={style.header}>
             <div className={style.headerTop}>
-              <h1 className={style.title}>Settings</h1>
+              <h1 className={style.title}>{t("Settings")}</h1>
               {isMobile && (
                 <button className={style.closeButton} onClick={onClose}>
                   <X size={24} />
@@ -588,11 +601,11 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
             </div>
             {hasUnsavedChanges && (
               <div className={style.unsavedBanner}>
-                <span>You have unsaved changes</span>
+                <span>{t("You have unsaved changes")}</span>
                 <div className={style.bannerActions}>
                   <button className={style.resetButton} onClick={handleResetSettings}>
                     <RotateCcw size={16} />
-                    Reset
+                    {t("Reset")}
                   </button>
                   <button
                     className={style.saveButton}
@@ -602,12 +615,12 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     {isSaving ? (
                       <>
                         <SoftLoading />
-                        Saving...
+                        {t("Saving...")}
                       </>
                     ) : (
                       <>
                         <SaveIcon size={16} />
-                        Save Changes
+                        {t("Save Changes")}
                       </>
                     )}
                   </button>
@@ -626,7 +639,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                 onClick={() => setActiveSection(section.id)}
               >
                 {section.icon}
-                <span>{section.label}</span>
+                <span>{t(section.label)}</span>
               </button>
             ))}
           </div>
@@ -642,11 +655,11 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     <div className={style.profileImageSection}>
                       <img
                         src={gravatar.url(user?.email || '', { s: "120", r: "pg", d: "identicon" })}
-                        alt="Profile"
+                        alt={t("Profile")}
                         className={style.profileImage}
                       />
                       <p className={style.gravatarInfo}>
-                        Your profile picture is managed through <a href="https://gravatar.com" target="_blank" rel="noopener noreferrer">Gravatar</a>
+                        {t("Your profile picture is managed through")} <a href="https://gravatar.com" target="_blank" rel="noopener noreferrer">Gravatar</a>
                       </p>
                     </div>
                     <div className={style.profileDetailsSection}>
@@ -657,7 +670,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                           rel="noopener noreferrer"
                           className={style.gravatarButton}
                         >
-                          Edit Profile on Gravatar
+                          {t("Edit Profile on Gravatar")}
                         </a>
                       </div>
                     </div>
@@ -667,21 +680,38 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
             )}
 
             {activeSection === "appearance" && (
-              <SettingCard
-                title="Theme"
-                description="Choose how Cloud looks to you"
-              >
-                <div className={style.optionGrid}>
-                  {themeOptions.map(option => (
-                    <OptionButton
-                      key={option.value}
-                      option={option}
-                      selected={theme}
-                      onChange={setTheme}
-                    />
-                  ))}
-                </div>
-              </SettingCard>
+              <>
+                <SettingCard
+                  title={t("Language")}
+                  description={t("Choose the language used throughout the app.")}
+                >
+                  <DropdownSelect
+                    className={style.languageSelect}
+                    value={language}
+                    onChange={handleLanguageChange}
+                    ariaLabel={t("Language")}
+                    options={[
+                      { value: "en_UK", label: t("English") },
+                      { value: "pl_PL", label: t("Polish") }
+                    ]}
+                  />
+                </SettingCard>
+                <SettingCard
+                  title={t("Theme")}
+                  description={t("Choose how Cloud looks to you")}
+                >
+                  <div className={style.optionGrid}>
+                    {themeOptions.map(option => (
+                      <OptionButton
+                        key={option.value}
+                        option={{ ...option, label: t(option.label) }}
+                        selected={theme}
+                        onChange={setTheme}
+                      />
+                    ))}
+                  </div>
+                </SettingCard>
+              </>
             )}
 
             {activeSection === "security" && (
@@ -696,8 +726,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     </div>
                     <div className={style.passkeySetupBody}>
                       <div className={style.passkeySetupHeading}>
-                        <strong>Name this passkey</strong>
-                        <span>Choose a name you will recognize later.</span>
+                        <strong>{t("Name this passkey")}</strong>
+                        <span>{t("Choose a name you will recognize later.")}</span>
                       </div>
                       <div className={style.passkeySetupControls}>
                         <input
@@ -705,12 +735,12 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                           value={passkeyName}
                           onChange={(event) => setPasskeyName(event.target.value)}
                           maxLength={100}
-                          placeholder="Laptop, phone, or security key"
-                          aria-label="Passkey name"
+                          placeholder={t("Laptop, phone, or security key")}
+                          aria-label={t("Passkey name")}
                         />
                         <button className={style.passkeyAddButton} onClick={handleRegisterPasskey} disabled={securityLoading}>
                           <Plus size={16} />
-                          {securityLoading ? "Adding..." : "Add passkey"}
+                          {securityLoading ? t("Adding...") : t("Add passkey")}
                         </button>
                       </div>
                     </div>
@@ -720,10 +750,10 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                       {passkeys.map((passkey) => (
                         <div key={passkey.id} className={style.sessionTokenItem}>
                           <div className={style.sessionTokenMeta}>
-                            <div className={style.sessionTokenTitle}>{passkey.name || 'Passkey'}</div>
-                            <div className={style.sessionTokenDetails}>Added {new Date(passkey.createdAt).toLocaleString()}</div>
+                            <div className={style.sessionTokenTitle}>{passkey.name || t('Passkey')}</div>
+                            <div className={style.sessionTokenDetails}>Added {new Date(passkey.createdAt).toLocaleString(getCurrentLocale())}</div>
                           </div>
-                          <button className={style.dangerButton} onClick={() => handleDeletePasskey(passkey.id)}>Remove</button>
+                          <button className={style.dangerButton} onClick={() => handleDeletePasskey(passkey.id)}>{t("Remove")}</button>
                         </div>
                       ))}
                     </div>
@@ -738,12 +768,12 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     <div key={provider} className={style.sessionTokenItem}>
                       <div className={style.sessionTokenMeta}>
                         <div className={style.sessionTokenTitle}>{provider[0].toUpperCase() + provider.slice(1)}</div>
-                        <div className={style.sessionTokenDetails}>{linkedProviders[provider] ? 'Connected' : 'Not connected'}</div>
+                        <div className={style.sessionTokenDetails}>{t(linkedProviders[provider] ? 'Connected' : 'Not connected')}</div>
                       </div>
                       {linkedProviders[provider] ? (
-                        <button className={style.dangerButton} onClick={() => handleUnlinkProvider(provider)}>Unlink</button>
+                        <button className={style.dangerButton} onClick={() => handleUnlinkProvider(provider)}>{t("Unlink")}</button>
                       ) : (
-                        <button className={style.secondaryButton} onClick={() => linkProvider(provider)}>Link</button>
+                        <button className={style.secondaryButton} onClick={() => linkProvider(provider)}>{t("Link")}</button>
                       )}
                     </div>
                   ))}
@@ -758,42 +788,42 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
               >
                 <div className={style.sessionActions}>
                   <button className={style.resetButton} onClick={loadSessionTokens} disabled={tokensLoading}>
-                    {tokensLoading ? 'Loading...' : 'Refresh'}
+                    {tokensLoading ? t('Loading...') : t('Refresh')}
                   </button>
                   <button
                     className={style.resetButton}
                     onClick={handleClearRevokedTokens}
                     disabled={sessionActionLoading === 'clear_revoked' || tokensLoading || !!revokingTokenId}
                   >
-                    {sessionActionLoading === 'clear_revoked' ? 'Clearing...' : 'Clear Revoked Tokens'}
+                    {sessionActionLoading === 'clear_revoked' ? t('Clearing...') : t('Clear Revoked Tokens')}
                   </button>
                   <button
                     className={style.dangerButton}
                     onClick={handleRevokeAllOtherDevices}
                     disabled={sessionActionLoading === 'revoke_all_other' || tokensLoading || !!revokingTokenId}
                   >
-                    {sessionActionLoading === 'revoke_all_other' ? 'Revoking...' : 'Revoke Every Device'}
+                    {sessionActionLoading === 'revoke_all_other' ? t('Revoking...') : t('Revoke Every Device')}
                   </button>
                 </div>
 
                 {sessionTokens.length === 0 && !tokensLoading ? (
-                  <p className={style.sessionEmpty}>No active session tokens found.</p>
+                  <p className={style.sessionEmpty}>{t("No active session tokens found.")}</p>
                 ) : (
                   <div className={style.sessionTokenList}>
                     {sessionTokens.map((token) => (
                       <div key={token.tokenId} className={style.sessionTokenItem}>
                         <div className={style.sessionTokenMeta}>
-                          <div className={style.sessionTokenTitle}>{token.label || 'Web Session'}</div>
+                          <div className={style.sessionTokenTitle}>{token.label || t('Web Session')}</div>
                           <div className={style.sessionTokenDetails}>
                             <span>{token.platform || 'unknown'}</span>
                             <span>•</span>
                             <span>{token.ipAddress || 'unknown ip'}</span>
                             <span>•</span>
-                            <span>Last used: {token.lastUsedAt ? new Date(token.lastUsedAt).toLocaleString() : 'n/a'}</span>
+                            <span>{t("Last used:")} {token.lastUsedAt ? new Date(token.lastUsedAt).toLocaleString(getCurrentLocale()) : 'n/a'}</span>
                             {token.tokenId === user?.tid ? (
                               <>
                                 <span>•</span>
-                                <span>This Device</span>
+                                <span>{t("This Device")}</span>
                               </>
                             ) : null}
                           </div>
@@ -803,7 +833,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                           onClick={() => handleRevokeToken(token.tokenId)}
                           disabled={revokingTokenId === token.tokenId}
                         >
-                          {revokingTokenId === token.tokenId ? 'Revoking...' : 'Revoke'}
+                          {revokingTokenId === token.tokenId ? t('Revoking...') : t('Revoke')}
                         </button>
                       </div>
                     ))}
@@ -906,10 +936,10 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                 >
                   <label className={style.shareCheckboxRow}>
                     <input type="checkbox" checked={trashEnabled} onChange={(event) => setTrashEnabled(event.target.checked)} />
-                    <span>Move deleted files to bin</span>
+                    <span>{t("Move deleted files to bin")}</span>
                   </label>
                   <label className={style.fieldLabel}>
-                    Keep deleted files for
+                    {t("Keep deleted files for")}
                     <input
                       type="number"
                       min="1"
@@ -918,7 +948,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                       disabled={!trashEnabled}
                       onChange={(event) => setTrashRetentionDays(event.target.value)}
                     />
-                    days
+                    {t("days")}
                   </label>
                 </SettingCard>
               </>
@@ -935,12 +965,12 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     onClick={() => setShowExportModal(true)}
                   >
                     <Download size={18} />
-                    Download My Data
+                    {t("Download My Data")}
                   </button>
                 </SettingCard>
 
                 <SettingCard
-                  title="Delete Account"
+                  title={t("Delete Account")}
                   description="Disable your account for 30 days, then permanently delete all data"
                 >
                   <button
@@ -948,7 +978,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     onClick={() => setShowDeleteConfirm(true)}
                   >
                     <Trash2 size={18} />
-                    Delete My Account
+                    {t("Delete My Account")}
                   </button>
                 </SettingCard>
               </div>
@@ -965,28 +995,28 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
           setDeletePassword("");
         }}
         onConfirm={handleDeleteAccount}
-        confirmLabel={isDeleting ? "Deleting..." : "Disable Account"}
+        confirmLabel={isDeleting ? t("Deleting...") : t("Disable Account")}
         destructive={true}
         isLoading={isDeleting}
         message={
           <div className={style.deleteForm}>
             <p className={style.warningText}>
               <AlertTriangle size={18} />
-              <span>Your account will be disabled for 30 days. After that, all your data will be permanently deleted. You can cancel the deletion anytime within those 30 days.</span>
+              <span>{t("Your account will be disabled for 30 days. After that, all your data will be permanently deleted. You can cancel the deletion anytime within those 30 days.")}</span>
             </p>
 
             <p className={style.infoText}>
-              You can cancel deletion from the account-disabled page while the 30-day window is still active.
+              {t("You can cancel deletion from the account-disabled page while the 30-day window is still active.")}
             </p>
 
             <div className={style.formGroup}>
-              <label htmlFor="delete-password">Enter your password to confirm:</label>
+              <label htmlFor="delete-password">{t("Enter your password to confirm:")}</label>
               <input
                 id="delete-password"
                 type="password"
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
-                placeholder="Your password"
+                placeholder={t("Your password")}
                 className={style.formInput}
                 disabled={isDeleting}
               />
@@ -999,7 +1029,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
         <div className={style.modalOverlay} onMouseDown={() => !isExporting && setShowExportModal(false)}>
           <div className={style.modal} onMouseDown={(event) => event.stopPropagation()}>
             <div className={style.modalHeader}>
-              <h2>Export Your Data</h2>
+              <h2>{t("Export Your Data")}</h2>
               <button
                 className={style.closeButton}
                 onClick={() => setShowExportModal(false)}
@@ -1010,7 +1040,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
             </div>
 
             <div className={style.modalBody}>
-              <p>Select what data you would like to export:</p>
+              <p>{t("Select what data you would like to export:")}</p>
 
               {isExporting && (
                 <div className={style.exportProgressContainer}>
@@ -1044,8 +1074,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     disabled={isExporting}
                   />
                   <span>
-                    <strong>All Cloud Stored Files</strong>
-                    <small>All your files and folders from cloud storage</small>
+                    <strong>{t("All Cloud Stored Files")}</strong>
+                    <small>{t("All your files and folders from cloud storage")}</small>
                   </span>
                 </label>
 
@@ -1058,8 +1088,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     disabled={isExporting}
                   />
                   <span>
-                    <strong>Database Entries</strong>
-                    <small>User info, settings, and metadata (password removed for security)</small>
+                    <strong>{t("Database Entries")}</strong>
+                    <small>{t("User info, settings, and metadata (password removed for security)")}</small>
                   </span>
                 </label>
 
@@ -1072,8 +1102,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     disabled={isExporting}
                   />
                   <span>
-                    <strong>Everything</strong>
-                    <small>All files and database entries combined</small>
+                    <strong>{t("Everything")}</strong>
+                    <small>{t("All files and database entries combined")}</small>
                   </span>
                 </label>
               </div>
@@ -1085,14 +1115,14 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                 onClick={() => setShowExportModal(false)}
                 disabled={isExporting}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 className={style.primaryButton}
                 onClick={handleExportData}
                 disabled={isExporting}
               >
-                {isExporting ? "Exporting..." : "Download Export"}
+                {isExporting ? t("Exporting...") : t("Download Export")}
               </button>
             </div>
           </div>

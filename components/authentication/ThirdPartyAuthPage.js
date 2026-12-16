@@ -4,6 +4,7 @@
 
 import style from "@/public/styles/ThirdPartyAuthError.module.css";
 import { useAuth } from "@/context/AuthProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import { use, useEffect, useState } from "react";
@@ -17,6 +18,7 @@ import { getError } from "@/public/error/errors";
 
 export default function ThirdPartyAuthPage({ provider, mode, searchParams }) {
     const { loading, softLoading, user, linkAccount, signupwiththirdparty } = useAuth();
+    const { language } = useLanguage();
     const isMobile = useIsMobile();
     const { email, signature } = use(searchParams) || {};
     const [emailLink, setEmailLink] = useState(email || "");
@@ -47,18 +49,18 @@ export default function ThirdPartyAuthPage({ provider, mode, searchParams }) {
         setError("");
         if (mode === "login") {
             const response = await linkAccount(email, emailLink, password, provider);
-            setError((await getError(response.code, { detailed: false, lang: "en" })).message);
+            setError((await getError(response.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
             return;
         }
 
         if (!signature || !Object.values(requirements).every(Boolean)) {
             const code = !signature ? "email_signature_missing" : "password_requirements_false";
-            setError((await getError(code, { detailed: false, lang: "en" })).message);
+            setError((await getError(code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
             return;
         }
 
         const response = await signupwiththirdparty(email, password, provider, signature);
-        if (!response.success) setError((await getError(response.code || "unknown_error", { detailed: false, lang: "en" })).message);
+        if (!response.success) setError((await getError(response.code || "unknown_error", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
     };
 
     const title = provider[0].toUpperCase() + provider.slice(1);

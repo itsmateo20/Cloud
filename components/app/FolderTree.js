@@ -4,10 +4,11 @@
 import { useEffect, useState } from "react";
 import styles from "./FolderTree.module.css";
 import { api } from "@/utils/api";
+import { useLanguage } from "@/context/LanguageProvider";
 import SoftLoading from "../SoftLoading";
 import { Star, FolderClosed, FolderOpen, Save, Share2, Trash2, LockKeyhole } from 'lucide-react';
 
-const SPECIAL_PATHS = new Set(["favorites", "shared", "trash", "private"]);
+const SPECIAL_PATHS = new Set(["favourites", "shared", "trash", "private"]);
 
 export default function FolderTree({
     socket,
@@ -16,9 +17,11 @@ export default function FolderTree({
     onOpenTrash,
     onOpenPrivate,
     selectedPath,
+    onInitialLoadComplete,
     mobile = false,
     privateMode = false,
 }) {
+    const { t } = useLanguage();
     const [rootFolders, setRootFolders] = useState([]);
     const [expandedFolders, setExpandedFolders] = useState(new Set());
     const [folderContents, setFolderContents] = useState(new Map());
@@ -26,7 +29,7 @@ export default function FolderTree({
     const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
 
     const [tabVisibility, setTabVisibility] = useState({
-        favorites: false,
+        favourites: false,
         shared: false,
         trash: false,
     });
@@ -37,16 +40,16 @@ export default function FolderTree({
         const handleContentChange = async () => {
             try {
                 await checkTabVisibility();
-                if (selectedPath === 'favorites') {
-                    const favoritesData = await api.get("/api/user/favorites");
-                    const hasFavorites = favoritesData.success && (
-                        (favoritesData.files && favoritesData.files.length > 0) ||
-                        (favoritesData.folders && favoritesData.folders.length > 0)
+                if (selectedPath === 'favourites') {
+                    const favouritesData = await api.get("/api/user/favourites");
+                    const hasFavourites = favouritesData.success && (
+                        (favouritesData.files && favouritesData.files.length > 0) ||
+                        (favouritesData.folders && favouritesData.folders.length > 0)
                     );
-                    if (!hasFavorites) onFolderSelect("");
+                    if (!hasFavourites) onFolderSelect("");
                 }
             } catch (e) {
-                if (selectedPath === 'favorites') onFolderSelect("");
+                if (selectedPath === 'favourites') onFolderSelect("");
             }
         };
 
@@ -83,14 +86,14 @@ export default function FolderTree({
 
         socket.on('folder-structure-updated', handleFolderStructure);
         socket.on('file-updated', handleFileUpdated);
-        socket.on('favorites-updated', handleContentChange);
+        socket.on('favourites-updated', handleContentChange);
         socket.on('trash-updated', handleContentChange);
         window.addEventListener('trash-updated', handleContentChange);
 
         return () => {
             socket.off('folder-structure-updated', handleFolderStructure);
             socket.off('file-updated', handleFileUpdated);
-            socket.off('favorites-updated', handleContentChange);
+            socket.off('favourites-updated', handleContentChange);
             socket.off('trash-updated', handleContentChange);
             window.removeEventListener('trash-updated', handleContentChange);
         };
@@ -110,9 +113,14 @@ export default function FolderTree({
     }, [loading]);
 
     useEffect(() => {
-        loadFolderContents("");
-        checkTabVisibility();
-    }, [privateMode]);
+        let isCurrent = true;
+        Promise.all([loadFolderContents(""), checkTabVisibility()])
+            .finally(() => {
+                if (!isCurrent) return;
+                onInitialLoadComplete?.();
+            });
+        return () => { isCurrent = false; };
+    }, [privateMode, onInitialLoadComplete]);
 
     useEffect(() => {
         if (selectedPath && selectedPath !== "" && !SPECIAL_PATHS.has(selectedPath)) {
@@ -211,7 +219,8 @@ export default function FolderTree({
     const loadFolderContents = async (folderPath) => {
         try {
             const endpoint = privateMode ? "/api/user/private/files" : "/api/files";
-            const data = await api.get(`${endpoint}?path=${encodeURIComponent(folderPath)}`);
+            const url = `${endpoint}?path=${encodeURIComponent(folderPath)}`;
+            const data = await api.get(url);
 
             if (folderPath === "") {
                 setRootFolders(data.folders || []);
@@ -244,24 +253,29 @@ export default function FolderTree({
 
     const checkTabVisibility = async () => {
         try {
-            const favoritesData = await api.get("/api/user/favorites");
-            const sharedData = await api.get("/api/shares/shared");
-            const trashData = await api.get("/api/user/trash");
-            const hasFavorites = favoritesData.success && (
-                (favoritesData.files && favoritesData.files.length > 0) ||
-                (favoritesData.folders && favoritesData.folders.length > 0)
+            const check = async (url) => {
+                return api.get(url);
+            };
+            const [favouritesData, sharedData, trashData] = await Promise.all([
+                check("/api/user/favourites"),
+                check("/api/shares/shared"),
+                check("/api/user/trash")
+            ]);
+            const hasFavourites = favouritesData.success && (
+                (favouritesData.files && favouritesData.files.length > 0) ||
+                (favouritesData.folders && favouritesData.folders.length > 0)
             );
             const hasShared = sharedData.success && (sharedData.shares || []).length > 0;
             const hasTrash = trashData.success && (trashData.items || []).length > 0;
 
             setTabVisibility({
-                favorites: hasFavorites,
+                favourites: hasFavourites,
                 shared: hasShared,
                 trash: hasTrash,
             });
         } catch (error) {
             setTabVisibility({
-                favorites: false,
+                favourites: false,
                 shared: false,
                 trash: false,
             });
@@ -284,7 +298,7 @@ export default function FolderTree({
                             <button
                                 className={styles.expandButton}
                                 onClick={() => toggleFolder(folder.path)}
-                                aria-label={isExpanded ? "Collapse folder" : "Expand folder"}
+                                aria-label={t(isExpanded ? "Collapse folder" : "Expand folder")}
                             >
                                 <svg
                                     width="12"
@@ -336,21 +350,21 @@ export default function FolderTree({
                     <div className={styles.folderIcon}>
                         <Save size={20} />
                     </div>
-                    <span>This Disk</span>
+                    <span>{t("This Disk")}</span>
                 </div>
 
                 <div className={`${styles.specialItem} ${selectedPath === 'private' || (privateMode && selectedPath === '') ? styles.selected : ''}`} onClick={() => onOpenPrivate?.()}>
                     <span className={styles.folderIcon}><LockKeyhole size={18} /></span>
-                    <span>Private Disk</span>
+                    <span>{t("Private Disk")}</span>
                 </div>
 
-                {tabVisibility.favorites && (
+                {tabVisibility.favourites && (
                     <div
-                        className={`${styles.specialItem} ${selectedPath === 'favorites' ? styles.selected : ''}`}
-                        onClick={() => onFolderSelect('favorites')}
+                        className={`${styles.specialItem} ${selectedPath === 'favourites' ? styles.selected : ''}`}
+                        onClick={() => onFolderSelect('favourites')}
                     >
                         <span className={styles.folderIcon}><Star size={20} fill="currentColor" /></span>
-                        <span>Favorites</span>
+                        <span>{t("Favourites")}</span>
                     </div>
                 )}
 
@@ -360,7 +374,7 @@ export default function FolderTree({
                         onClick={() => onOpenShared ? onOpenShared() : onFolderSelect('')}
                     >
                         <span className={styles.folderIcon}><Share2 size={18} /></span>
-                        <span>Shared</span>
+                        <span>{t("Shared")}</span>
                     </div>
                 )}
 
@@ -370,7 +384,7 @@ export default function FolderTree({
                         onClick={() => onOpenTrash?.()}
                     >
                         <span className={styles.folderIcon}><Trash2 size={18} /></span>
-                        <span>Bin</span>
+                        <span>{t("Bin")}</span>
                     </div>
                 )}
             </div>

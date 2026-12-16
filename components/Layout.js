@@ -27,7 +27,12 @@ export default function Layout({ children, mainStyle, loading = true, user = nul
     }, [loading]);
 
     if (showLoading) {
-        return <Loading fadeOut={fadeOut} />;
+        return (
+            <Loading
+                fadeOut={fadeOut}
+                debugMessage={loading ? "authentication session" : "app layout transition"}
+            />
+        );
     }
 
     return (

@@ -76,12 +76,12 @@ export function ContextMenu({
     const isMultipleSelected = selectedArray.length > 1;
     const selectedItem = selectedArray[0];
     const isFolder = selectedItem?.type === "folder";
-    const isFavoritesPage = currentPath === 'favorites';
-    const favoritedItems = selectedArray.filter(item => item.isFavorited);
-    const unfavoritedItems = selectedArray.filter(item => !item.isFavorited);
-    const hasMixedFavorites = isMultipleSelected && favoritedItems.length > 0 && unfavoritedItems.length > 0;
-    const allFavorited = isMultipleSelected && favoritedItems.length === selectedArray.length;
-    const shouldShowSubmenu = hasMixedFavorites || allFavorited;
+    const isFavouritesPage = currentPath === 'favourites';
+    const favouritedItems = selectedArray.filter(item => item.isFavourited);
+    const unfavouritedItems = selectedArray.filter(item => !item.isFavourited);
+    const hasMixedFavourites = isMultipleSelected && favouritedItems.length > 0 && unfavouritedItems.length > 0;
+    const allFavourited = isMultipleSelected && favouritedItems.length === selectedArray.length;
+    const shouldShowSubmenu = hasMixedFavourites || allFavourited;
 
     const handleAction = (action) => {
         onAction(action, selectedArray);
@@ -99,7 +99,7 @@ export function ContextMenu({
             className={styles.contextMenu}
             style={{ left: x, top: y }}
         >
-            {isFavoritesPage ? (
+            {isFavouritesPage ? (
                 <>
                     <div className={styles.menuItem} onClick={() => handleAction("open")}>
                         <span className={styles.icon}><FolderOpen size={16} /></span>
@@ -132,7 +132,7 @@ export function ContextMenu({
 
                     <div className={styles.menuItem} onClick={() => handleAction("remove-favorite")}>
                         <span className={styles.icon}><HeartOff size={16} /></span>
-                        Remove from Favorites{isMultipleSelected ? ` (${selectedItems.length})` : ""}
+                        Remove from Favourites{isMultipleSelected ? ` (${selectedItems.length})` : ""}
                     </div>
 
                     <div className={styles.separator}></div>
@@ -221,8 +221,8 @@ export function ContextMenu({
                         </div>
                     ) : (
                         <div className={styles.menuItem} onClick={() => handleAction("favorite")}>
-                            <span className={styles.icon}>{selectedItem?.isFavorited ? <Star size={16} fill="currentColor" /> : <StarOff size={16} />}</span>
-                            {isMultipleSelected ? "Toggle Favorites" : (selectedItem?.isFavorited ? "Remove from Favorites" : "Add to Favorites")}
+                            <span className={styles.icon}>{selectedItem?.isFavourited ? <Star size={16} fill="currentColor" /> : <StarOff size={16} />}</span>
+                            {isMultipleSelected ? "Toggle Favourites" : (selectedItem?.isFavourited ? "Remove from Favourites" : "Add to Favourites")}
                         </div>
                     )}
 

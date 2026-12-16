@@ -8,4 +8,3 @@
 <!-- - <https://typesense.org/> (search bar + image searching by description using ai) -->
 
 - minimizing the folder list on other menus than the file list (2 designs, shown on video)
-- reset forgot password via email

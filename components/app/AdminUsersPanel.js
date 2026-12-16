@@ -8,13 +8,15 @@ import { withBasePath } from "@/lib/basePath";
 import { useAuth } from "@/context/AuthProvider";
 import styles from "./AdminUsersPanel.module.css";
 import shareStyles from "./ShareManager.module.css";
+import { getCurrentLocale } from "@/lib/locale";
 import ConfirmModal from "./ConfirmModal";
 import { useToast } from "./ToastProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 import { Shield, Users, KeyRound, FolderOpen, Save, RefreshCw, ArrowLeftRight, UserPlus, Trash2, Ban, Share2, Link2, Pencil, MoreVertical, Plus, Minus, Mail } from "lucide-react";
+import DropdownSelect from "./DropdownSelect";
 
 const defaultSettings = {
     theme: "device",
-    language: "en_US",
     defaultView: "details",
     defaultSort: "name",
     imageQuality: "best",
@@ -34,6 +36,7 @@ function getAllowedEmails(allowedEmails) {
 export default function AdminUsersPanel({ onClose, openToken }) {
     const { user } = useAuth();
     const { addSuccess, addError } = useToast();
+    const { t } = useLanguage();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -44,6 +47,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [savingPassword, setSavingPassword] = useState(false);
     const [impersonating, setImpersonating] = useState(false);
     const [signupEnabled, setSignupEnabled] = useState(true);
+    const [defaultLanguage, setDefaultLanguage] = useState("en_UK");
     const [authProviders, setAuthProviders] = useState({ google: true, github: true, discord: true });
     const [oauthSettings, setOauthSettings] = useState({
         googleClientId: "",
@@ -154,6 +158,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         api.get("/api/admin/settings").then((response) => {
             if (response?.success) {
                 setSignupEnabled(response.settings.signupEnabled);
+                setDefaultLanguage(response.settings.defaultLanguage || "en_UK");
                 setAuthProviders({
                     google: response.settings.googleAuthEnabled !== false,
                     github: response.settings.githubAuthEnabled !== false,
@@ -222,6 +227,13 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         else addError(response?.message || "Failed to update signup policy");
     };
 
+    const updateDefaultLanguage = async (language) => {
+        const response = await api.post("/api/admin/settings", { defaultLanguage: language });
+        if (!response?.success) return addError(response?.message || t("Failed to update default language"));
+        setDefaultLanguage(response.settings.defaultLanguage);
+        addSuccess(t("Default language updated"));
+    };
+
     const updateAuthProvider = async (provider, enabled) => {
         const key = `${provider}AuthEnabled`;
         const response = await api.post("/api/admin/settings", { [key]: enabled });
@@ -263,7 +275,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         if (!selectedUser) return;
         setSettings({
             theme: selectedUser.settings?.theme || defaultSettings.theme,
-            language: selectedUser.settings?.language || defaultSettings.language,
+            language: selectedUser.settings?.language || defaultLanguage,
             defaultView: selectedUser.settings?.defaultView || defaultSettings.defaultView,
             defaultSort: selectedUser.settings?.defaultSort || defaultSettings.defaultSort,
             imageQuality: selectedUser.settings?.imageQuality || defaultSettings.imageQuality,
@@ -271,7 +283,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             thumbnailResolution: selectedUser.settings?.thumbnailResolution || defaultSettings.thumbnailResolution,
         });
         setNewPassword("");
-    }, [selectedUser?.id]);
+    }, [selectedUser?.id, defaultLanguage]);
 
     useEffect(() => {
         if (!selectedShare) return;
@@ -430,11 +442,13 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                             </button>
                             <button type="button" onClick={() => setShowCreateUser((value) => !value)} className={styles.secondaryButton}><UserPlus size={16} /> Create User</button>
                         </>
-                    ) : activeView === "shares" || activeView === "sharedAccess" || activeView === "auth" || activeView === "email" ? (
+                    ) : activeView === "shares" || activeView === "sharedAccess" ? (
                         <>
                             <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
-                            {activeView !== "email" && <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> Refresh</button>}
+                            <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> Refresh</button>
                         </>
+                    ) : activeView === "auth" || activeView === "email" ? (
+                        <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
                     ) : (
                         null
                     )}
@@ -449,32 +463,32 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                         <p className={styles.cardDescription}>Control whether anyone can create accounts on their own.</p>
                         <label><input type="checkbox" checked={signupEnabled} onChange={(event) => updateSignupPolicy(event.target.checked)} /> Allow public sign up</label>
                     </div>
-                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("auth")}>
+                    <div className={styles.card}>
+                        <h4>{t("Default Language")}</h4>
+                        <p className={styles.cardDescription}>{t("Choose the default language for visitors and new user profiles. Existing user language choices remain unchanged.")}</p>
+                        <label>
+                            {t("Language")}
+                            <DropdownSelect
+                                className={styles.dropdownSelect}
+                                value={defaultLanguage}
+                                onChange={updateDefaultLanguage}
+                                ariaLabel={t("Default Language")}
+                                options={[
+                                    { value: "en_UK", label: t("English (UK)") },
+                                    { value: "pl_PL", label: t("Polish") }
+                                ]}
+                            />
+                        </label>
+                    </div>
+                    <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("auth")}>
                         <KeyRound size={24} />
-                        <span><strong>Authentication Providers</strong><small>Choose which configured third-party sign-in providers are available.</small></span>
+                        <span><strong>Authentication Providers</strong><small>Configure Google, GitHub, and Discord sign-in.</small></span>
                     </button>
-                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("email")}>
+                    <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("email")}>
                         <Mail size={24} />
                         <span><strong>Email</strong><small>Configure SMTP delivery for password reset messages.</small></span>
                     </button>
-                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("users")}>
-                        <Users size={24} />
-                        <span><strong>Manage Users</strong><small>View accounts, update access, manage settings, or remove users.</small></span>
-                    </button>
-                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("shares")}>
-                        <Share2 size={24} />
-                        <span><strong>Manage Share Links</strong><small>View active links, copy them, edit access settings, or remove them.</small></span>
-                    </button>
-                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("sharedAccess")}>
-                        <FolderOpen size={24} />
-                        <span><strong>Shared Access Folders</strong><small>Review shared folders and revoke access when needed.</small></span>
-                    </button>
-                </div>
-            )}
-
-            {activeView === "auth" && (
-                <div className={styles.overview}>
-                    <div className={styles.card}>
+                    <div className={`${styles.card} ${styles.desktopSettingCard}`}>
                         <h4>Authentication Providers</h4>
                         <p className={styles.cardDescription}>Disabled providers are removed from login and sign-up and blocked from starting OAuth.</p>
                         <section className={styles.providerSection}>
@@ -507,6 +521,59 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                 <label>Client Secret<input disabled={!authProviders.discord} className={!authProviders.discord ? styles.disabledInput : ""} type="password" value={oauthSettings.discordClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, discordClientSecret: event.target.value }))} placeholder={oauthSettings.discordClientSecretConfigured ? "Configured" : "Not configured"} /></label>
                             </div>
                         </section>
+                        <p className={styles.cardDescription}>Client secrets are write-only. Leave a secret blank to keep the current value.</p>
+                        <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? "Saving..." : "Save OAuth Credentials"}</button>
+                    </div>
+                    <div className={`${styles.card} ${styles.desktopSettingCard}`}>
+                        <h4>SMTP Email Delivery</h4>
+                        <p className={styles.cardDescription}>Configure the mail server used to send password reset links.</p>
+                        <div className={styles.fields}>
+                            <label>SMTP Host<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
+                            <label>SMTP Port<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
+                            <label>SMTP Username<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
+                            <label>SMTP Password<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? "Configured" : "Not configured"} autoComplete="new-password" /></label>
+                            <label>From Address<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
+                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> Use secure SMTP (TLS)</label>
+                        </div>
+                        <p className={styles.cardDescription}>The SMTP password is write-only. Leave it blank to keep the current value.</p>
+                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? "Saving..." : "Save Email Settings"}</button>
+                    </div>
+                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("users")}>
+                        <Users size={24} />
+                        <span><strong>Manage Users</strong><small>View accounts, update access, manage settings, or remove users.</small></span>
+                    </button>
+                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("shares")}>
+                        <Share2 size={24} />
+                        <span><strong>Manage Share Links</strong><small>View active links, copy them, edit access settings, or remove them.</small></span>
+                    </button>
+                    <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("sharedAccess")}>
+                        <FolderOpen size={24} />
+                        <span><strong>Shared Access Folders</strong><small>Review shared folders and revoke access when needed.</small></span>
+                    </button>
+                </div>
+            )}
+
+            {activeView === "auth" && (
+                <div className={styles.overview}>
+                    <div className={styles.card}>
+                        <h4>Authentication Providers</h4>
+                        <p className={styles.cardDescription}>Disabled providers are removed from login and sign-up and blocked from starting OAuth.</p>
+                        {[
+                            ["google", "Google"],
+                            ["github", "GitHub"],
+                            ["discord", "Discord"]
+                        ].map(([provider, label]) => (
+                            <section className={styles.providerSection} key={provider}>
+                                <div className={styles.providerHeader}>
+                                    <h5>{label}</h5>
+                                    <label><input type="checkbox" checked={authProviders[provider]} onChange={(event) => updateAuthProvider(provider, event.target.checked)} /> Enable auth</label>
+                                </div>
+                                <div className={styles.providerFields}>
+                                    <label>Client ID<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} value={oauthSettings[`${provider}ClientId`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientId`]: event.target.value }))} /></label>
+                                    <label>Client Secret<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} type="password" value={oauthSettings[`${provider}ClientSecret`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientSecret`]: event.target.value }))} placeholder={oauthSettings[`${provider}ClientSecretConfigured`] ? "Configured" : "Not configured"} /></label>
+                                </div>
+                            </section>
+                        ))}
                         <p className={styles.cardDescription}>Client secrets are write-only. Leave a secret blank to keep the current value.</p>
                         <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? "Saving..." : "Save OAuth Credentials"}</button>
                     </div>
@@ -584,41 +651,65 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                 <div className={styles.fields}>
                                     <label>
                                         Theme
-                                        <select value={settings.theme} onChange={(e) => setSettings((prev) => ({ ...prev, theme: e.target.value }))}>
-                                            <option value="device">Device</option>
-                                            <option value="light">Light</option>
-                                            <option value="dark">Dark</option>
-                                            <option value="high-contrast">High Contrast</option>
-                                        </select>
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.theme}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, theme: value }))}
+                                            ariaLabel="Theme"
+                                            options={[
+                                                { value: "device", label: "Device" },
+                                                { value: "light", label: "Light" },
+                                                { value: "dark", label: "Dark" },
+                                                { value: "high-contrast", label: "High Contrast" }
+                                            ]}
+                                        />
                                     </label>
                                     <label>
                                         Default View
-                                        <select value={settings.defaultView} onChange={(e) => setSettings((prev) => ({ ...prev, defaultView: e.target.value }))}>
-                                            <option value="details">Details</option>
-                                            <option value="list">List</option>
-                                            <option value="tiles">Tiles</option>
-                                            <option value="extraLargeIcons">Extra Large Icons</option>
-                                            <option value="largeIcons">Large Icons</option>
-                                            <option value="mediumIcons">Medium Icons</option>
-                                            <option value="smallIcons">Small Icons</option>
-                                        </select>
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.defaultView}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, defaultView: value }))}
+                                            ariaLabel="Default view"
+                                            options={[
+                                                { value: "details", label: "Details" },
+                                                { value: "list", label: "List" },
+                                                { value: "tiles", label: "Tiles" },
+                                                { value: "extraLargeIcons", label: "Extra Large Icons" },
+                                                { value: "largeIcons", label: "Large Icons" },
+                                                { value: "mediumIcons", label: "Medium Icons" },
+                                                { value: "smallIcons", label: "Small Icons" }
+                                            ]}
+                                        />
                                     </label>
                                     <label>
                                         Default Sort
-                                        <select value={settings.defaultSort} onChange={(e) => setSettings((prev) => ({ ...prev, defaultSort: e.target.value }))}>
-                                            <option value="name">Name</option>
-                                            <option value="date">Date</option>
-                                            <option value="size">Size</option>
-                                            <option value="type">Type</option>
-                                        </select>
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.defaultSort}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, defaultSort: value }))}
+                                            ariaLabel="Default sort"
+                                            options={[
+                                                { value: "name", label: "Name" },
+                                                { value: "date", label: "Date" },
+                                                { value: "size", label: "Size" },
+                                                { value: "type", label: "Type" }
+                                            ]}
+                                        />
                                     </label>
                                     <label>
                                         Thumbnail Resolution
-                                        <select value={settings.thumbnailResolution} onChange={(e) => setSettings((prev) => ({ ...prev, thumbnailResolution: e.target.value }))}>
-                                            <option value="high">High</option>
-                                            <option value="medium">Medium</option>
-                                            <option value="low">Low</option>
-                                        </select>
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.thumbnailResolution}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, thumbnailResolution: value }))}
+                                            ariaLabel="Thumbnail resolution"
+                                            options={[
+                                                { value: "high", label: "High" },
+                                                { value: "medium", label: "Medium" },
+                                                { value: "low", label: "Low" }
+                                            ]}
+                                        />
                                     </label>
                                 </div>
                                 <button type="button" onClick={handleSaveSettings} disabled={savingSettings} className={styles.primaryButton}>
@@ -744,16 +835,18 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                         disabled={shareSettings.durationUnit === "never"}
                                                         onChange={(event) => setShareSettings((prev) => ({ ...prev, durationValue: event.target.value }))}
                                                     />
-                                                    <select
+                                                    <DropdownSelect
                                                         className={shareStyles.shareSelect}
                                                         value={shareSettings.durationUnit}
-                                                        onChange={(event) => setShareSettings((prev) => ({ ...prev, durationUnit: event.target.value }))}
-                                                    >
-                                                        <option value="never">Never (until canceled)</option>
-                                                        <option value="hours">Hours</option>
-                                                        <option value="days">Days</option>
-                                                        <option value="weeks">Weeks</option>
-                                                    </select>
+                                                        onChange={(value) => setShareSettings((prev) => ({ ...prev, durationUnit: value }))}
+                                                        ariaLabel="Share duration unit"
+                                                        options={[
+                                                            { value: "never", label: "Never (until canceled)" },
+                                                            { value: "hours", label: "Hours" },
+                                                            { value: "days", label: "Days" },
+                                                            { value: "weeks", label: "Weeks" }
+                                                        ]}
+                                                    />
                                                 </div>
                                                 <div className={shareStyles.shareModalFooterInline}>
                                                     <button className={shareStyles.shareSecondaryButton} onClick={() => setEditingShare(false)}>Cancel</button>
@@ -765,7 +858,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                 <p className={shareStyles.shareInfoLine}>Owner: {selectedShare.ownerEmail}</p>
                                                 <p className={shareStyles.shareInfoLine}>Login required: {selectedShare.requireLogin ? "Yes" : "No"}</p>
                                                 <p className={shareStyles.shareInfoLine}>Passcode protected: {selectedShare.hasPasscode ? "Yes" : "No"}</p>
-                                                <p className={shareStyles.shareInfoLine}>Expires: {selectedShare.expiresAt ? new Date(selectedShare.expiresAt).toLocaleString() : "Never"}</p>
+                                                <p className={shareStyles.shareInfoLine}>Expires: {selectedShare.expiresAt ? new Date(selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : "Never"}</p>
                                                 <p className={shareStyles.shareInfoLine}>Allowed users: {(selectedShare.allowedEmails || []).length ? selectedShare.allowedEmails.join(", ") : "Anyone with link"}</p>
                                                 <button className={shareStyles.shareLinkButton} onClick={() => copyShareLink(selectedShare.token)}><Link2 size={15} /> Copy Share Link</button>
                                             </>

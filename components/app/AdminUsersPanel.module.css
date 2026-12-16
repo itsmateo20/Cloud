@@ -42,23 +42,22 @@
     min-height: 0;
     overflow: auto;
     width: 100%;
-    max-width: 1000px;
     margin: 0;
     padding: 24px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
     align-content: start;
     gap: 14px;
-}
-
-.overview>.card {
-    grid-column: 1 / -1;
 }
 
 .cardDescription {
     margin: -2px 0 2px;
     color: var(--alt-text-2);
     font-size: 13px;
+}
+
+.overview>.manageUsersCard:last-child {
+    grid-column: 1 / -1;
 }
 
 .manageUsersCard {
@@ -78,6 +77,10 @@
 .manageUsersCard:hover {
     border-color: var(--accent-color);
     background: color-mix(in srgb, var(--accent-color) 8%, var(--surface));
+}
+
+.mobileSettingTile {
+    display: none;
 }
 
 .manageUsersCard span {
@@ -229,13 +232,16 @@
     cursor: not-allowed;
 }
 
-.card select,
 .card input {
-    background: var(--background);
+    background-color: var(--background);
     color: var(--text);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 8px 10px;
+}
+
+.dropdownSelect {
+    width: 100%;
 }
 
 .primaryButton,
@@ -370,6 +376,22 @@
 }
 
 @media (max-width: 900px) {
+    .overview {
+        grid-template-columns: 1fr;
+    }
+
+    .desktopSettingCard {
+        display: none;
+    }
+
+    .mobileSettingTile {
+        display: flex;
+    }
+
+    .overview>.manageUsersCard:last-child {
+        grid-column: auto;
+    }
+
     .grid {
         grid-template-columns: 1fr;
     }

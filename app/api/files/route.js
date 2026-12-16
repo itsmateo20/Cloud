@@ -73,11 +73,11 @@ export async function GET(req) {
         const [existingFolders, existingFiles] = await Promise.all([
             prisma.folder.findMany({
                 where: { ownerId: userId, path: { in: allPaths.filter((_, i) => itemStats[i].isDirectory) } },
-                include: { favoritedBy: { where: { id: userId }, select: { id: true } } }
+                include: { favouritedBy: { where: { id: userId }, select: { id: true } } }
             }),
             prisma.file.findMany({
                 where: { ownerId: userId, path: { in: allPaths.filter((_, i) => !itemStats[i].isDirectory) } },
-                include: { favoritedBy: { where: { id: userId }, select: { id: true } } }
+                include: { favouritedBy: { where: { id: userId }, select: { id: true } } }
             })
         ]);
 
@@ -111,7 +111,7 @@ export async function GET(req) {
                     type: "folder",
                     hasSubfolders,
                     modified: item.stat.mtime,
-                    isFavorited: existing.favoritedBy.length > 0
+                    isFavourited: existing.favouritedBy.length > 0
                 });
             } else {
                 const newFolder = {
@@ -129,7 +129,7 @@ export async function GET(req) {
                     type: "folder",
                     hasSubfolders,
                     modified: item.stat.mtime,
-                    isFavorited: false
+                    isFavourited: false
                 });
             }
         }
@@ -154,7 +154,7 @@ export async function GET(req) {
                     size: Number(item.stat.size),
                     modified: item.stat.mtime,
                     url: getUserFileUrl(userId, item.path),
-                    isFavorited: existing.favoritedBy.length > 0
+                    isFavourited: existing.favouritedBy.length > 0
                 });
             } else {
                 const newFile = {
@@ -175,7 +175,7 @@ export async function GET(req) {
                     size: Number(item.stat.size),
                     modified: item.stat.mtime,
                     url: getUserFileUrl(userId, item.path),
-                    isFavorited: false
+                    isFavourited: false
                 });
             }
         }

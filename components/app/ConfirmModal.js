@@ -4,6 +4,7 @@
 
 import React, { useEffect, useCallback, useState } from 'react';
 import styles from './ConfirmModal.module.css';
+import { useLanguage } from "@/context/LanguageProvider";
 
 export function ConfirmModal({
     open,
@@ -22,10 +23,11 @@ export function ConfirmModal({
     children = null,
     onClose
 }) {
+    const { t } = useLanguage();
     const resolvedOpen = open ?? isOpen ?? false;
     const resolvedOnCancel = onCancel ?? onClose;
     const resolvedDestructive = destructive ?? isDestructive ?? false;
-    const body = children ?? message;
+    const body = children ?? (typeof message === "string" ? t(message) : message);
 
     const [visible, setVisible] = useState(resolvedOpen);
     const [closing, setClosing] = useState(false);
@@ -71,19 +73,19 @@ export function ConfirmModal({
         <div className={`${styles.backdrop} ${closing ? styles.backdropClosing : ''}`} role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" onMouseDown={(e) => { if (e.target === e.currentTarget) resolvedOnCancel?.(); }}>
             <div className={`${styles.modal} ${closing ? styles.modalClosing : ''}`} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
-                    <h3 id="confirm-modal-title" className={styles.title}>{title}</h3>
+                    <h3 id="confirm-modal-title" className={styles.title}>{t(title)}</h3>
                 </div>
                 <div className={styles.body}>{body}</div>
                 <div className={styles.actions}>
                     {extraActions}
-                    <button className={`${styles.button} ${styles.outline}`} onClick={resolvedOnCancel}>{cancelLabel}</button>
+                    <button className={`${styles.button} ${styles.outline}`} onClick={resolvedOnCancel}>{t(cancelLabel)}</button>
                     <button
                         className={`${styles.button} ${resolvedDestructive ? styles.danger : styles.primary}`}
                         onClick={onConfirm}
                         autoFocus={!isLoading}
                         disabled={isLoading || confirmDisabled}
                     >
-                        {isLoading ? 'Working...' : confirmLabel}
+                        {isLoading ? t('Working...') : t(confirmLabel)}
                     </button>
                 </div>
             </div>

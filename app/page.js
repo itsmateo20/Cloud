@@ -4,6 +4,7 @@
 import style from "@/public/styles/main.module.css";
 
 import { useAuth } from "@/context/AuthProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 import { io } from "socket.io-client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -137,6 +138,7 @@ let socket;
 
 export default function Page() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const fileListRef = useRef(null);
   const sharedAccessRef = useRef(null);
   const privateDiskRef = useRef(null);
@@ -150,7 +152,7 @@ export default function Page() {
   const [mobileViewMode, setMobileViewMode] = useState("list");
   const [sharedAccessViewMode, setSharedAccessViewMode] = useState("grid");
   const [thumbnailResolution, setThumbnailResolution] = useState("medium");
-  const [favorites, setFavorites] = useState({ files: [], folders: [] });
+  const [favourites, setFavourites] = useState({ files: [], folders: [] });
   const [trashItemCount, setTrashItemCount] = useState(0);
   const [storageInfo, setStorageInfo] = useState({ totalSize: 0, totalFiles: 0 });
   const [storageLoading, setStorageLoading] = useState(false);
@@ -219,6 +221,11 @@ export default function Page() {
   const [fadeOutPageLoading, setFadeOutPageLoading] = useState(false);
   const [storageRootChecked, setStorageRootChecked] = useState(false);
   const [storageRootError, setStorageRootError] = useState(null);
+  const [folderTreeInitialLoadComplete, setFolderTreeInitialLoadComplete] = useState(false);
+  const [fileListInitialLoadComplete, setFileListInitialLoadComplete] = useState(false);
+  const [mobileInitialDataChecked, setMobileInitialDataChecked] = useState(false);
+  const markFolderTreeInitialLoadComplete = useCallback(() => setFolderTreeInitialLoadComplete(true), []);
+  const markFileListInitialLoadComplete = useCallback(() => setFileListInitialLoadComplete(true), []);
 
   const isMobile = useIsMobile();
   const latestNotification = toast.toasts[toast.toasts.length - 1];
@@ -245,17 +252,17 @@ export default function Page() {
     showSettings || showShares || showAdminUsers || showTrash ||
     (showSharedWithYou && !sharedAccessActive) ||
     (sharedAccessActive && !sharedAccessReady) ||
-    currentPath === 'favorites' ||
+    currentPath === 'favourites' ||
     (showPrivate && !privateUnlocked)
   );
   const mobileSelectionActive = Boolean(isMobile && !specialControlsDisabled && activeSelection && activeSelection.length > 0);
   const selectedTotalSize = (activeSelection || []).reduce((total, item) => total + (Number(item?.size) || 0), 0);
-  const selectedFavoritedCount = (activeSelection || []).filter((item) => Boolean(item?.isFavorited)).length;
-  const selectedUnfavoritedCount = Math.max(0, (activeSelection?.length || 0) - selectedFavoritedCount);
-  const mobileShouldUnfavorite = activeSelection.length > 0 && selectedUnfavoritedCount === 0;
+  const selectedFavouritedCount = (activeSelection || []).filter((item) => Boolean(item?.isFavourited)).length;
+  const selectedUnfavouritedCount = Math.max(0, (activeSelection?.length || 0) - selectedFavouritedCount);
+  const mobileShouldUnfavorite = activeSelection.length > 0 && selectedUnfavouritedCount === 0;
   const mobileFavoriteActionLabel = mobileShouldUnfavorite ? 'Unfavourite' : 'Favourite';
   const mobileInSpecialPage = Boolean(showSettings || showShares || showSharedWithYou || showAdminUsers || showTrash || (showPrivate && !privateUnlocked));
-  const mobileHidePath = Boolean(mobileInSpecialPage || currentPath === 'favorites');
+  const mobileHidePath = Boolean(mobileInSpecialPage || currentPath === 'favourites');
   const mobilePageTitle = showSettings
     ? 'Settings'
     : showShares
@@ -268,7 +275,7 @@ export default function Page() {
             ? 'Private Storage'
             : showAdminUsers
               ? 'Admin Panel'
-              : (currentPath === '' ? 'Main Storage' : currentPath === 'favorites' ? 'Favourites' : currentPath?.split('/').pop() || 'Files');
+              : (currentPath === '' ? 'Main Storage' : currentPath === 'favourites' ? 'Favourites' : currentPath?.split('/').pop() || 'Files');
 
   const handleStorageRootError = useCallback((error) => {
     if (!error) {
@@ -282,8 +289,21 @@ export default function Page() {
     });
   }, []);
 
+  const initialDataChecksComplete = mobileInitialDataChecked ||
+    (folderTreeInitialLoadComplete && fileListInitialLoadComplete);
+  const startupChecksPending = [
+    loading && 'authentication session',
+    !settingsLoaded && 'user settings',
+    !storageRootChecked && 'storage root',
+    isMobile === null && 'device detection',
+    isMobile === true && !mobileInitialDataChecked && 'mobile favourites/trash',
+    isMobile === false && !folderTreeInitialLoadComplete && 'sidebar favourites/shares/trash',
+    isMobile === false && !fileListInitialLoadComplete && 'main file list',
+  ].filter(Boolean);
+  const startupDebugMessage = startupChecksPending.join(', ') || 'finishing touches';
+
   useEffect(() => {
-    if (loading || !settingsLoaded || !storageRootChecked) {
+    if (loading || !settingsLoaded || !storageRootChecked || !initialDataChecksComplete) {
       setShowPageLoading(true);
       setFadeOutPageLoading(false);
       return;
@@ -295,7 +315,7 @@ export default function Page() {
     }, 420);
 
     return () => clearTimeout(timer);
-  }, [loading, settingsLoaded, storageRootChecked]);
+  }, [loading, settingsLoaded, storageRootChecked, initialDataChecksComplete]);
 
   useEffect(() => {
     const checkStorageRoot = async () => {
@@ -389,24 +409,27 @@ export default function Page() {
         setThumbnailResolution(savedThumbnailResolution);
       }
 
-      setSettingsLoaded(true);
     };
 
     if (!loading) {
-      loadSettings();
+      loadSettings()
+        .catch((error) => console.error('Failed to load settings:', error))
+        .finally(() => setSettingsLoaded(true));
     }
   }, [user, loading]);
 
   useEffect(() => {
     if (!socket) socket = io({ path: `${withBasePath('/socket.io')}/` });
 
+    if (isMobile === null) return;
+
     if (isMobile) setCurrentPath(undefined);
     else setCurrentPath('');
 
     if (isMobile && user) {
-      loadFavorites();
       loadStorageInfo();
-      loadTrashVisibility();
+      Promise.all([loadFavourites(), loadTrashVisibility()])
+        .finally(() => setMobileInitialDataChecked(true));
     }
   }, [isMobile, user]);
 
@@ -460,14 +483,14 @@ export default function Page() {
 
     socket.on('file-updated', handleFileUpdated);
     socket.on('folder-structure-updated', handleFolderStructure);
-    socket.on('favorites-updated', async (payload) => {
+    socket.on('favourites-updated', async (payload) => {
       if (payload && user?.id && payload.userId && payload.userId !== user.id) return;
       try {
-        const response = await api.get('/api/user/favorites');
+        const response = await api.get('/api/user/favourites');
         if (response.success) {
-          setFavorites({ files: response.files || [], folders: response.folders || [] });
+          setFavourites({ files: response.files || [], folders: response.folders || [] });
           const hasAny = (response.files && response.files.length > 0) || (response.folders && response.folders.length > 0);
-          if (!hasAny && currentPath === 'favorites') setCurrentPath('');
+          if (!hasAny && currentPath === 'favourites') setCurrentPath('');
         }
       } catch { }
     });
@@ -486,7 +509,7 @@ export default function Page() {
 
     return () => {
       socket.off('folder-structure-updated', handleFolderStructure);
-      socket.off('favorites-updated');
+      socket.off('favourites-updated');
       socket.off('trash-updated', handleTrashUpdated);
       socket.off('file-updated', handleFileUpdated);
       socket.off('auth-token-recheck', handleAuthTokenRecheck);
@@ -517,11 +540,11 @@ export default function Page() {
     };
   }, []);
 
-  const loadFavorites = async () => {
+  const loadFavourites = async () => {
     try {
-      const response = await api.get('/api/user/favorites');
+      const response = await api.get('/api/user/favourites');
       if (response.success) {
-        setFavorites({
+        setFavourites({
           files: response.files || [],
           folders: response.folders || []
         });
@@ -743,7 +766,7 @@ export default function Page() {
   const getBreadcrumbs = () => {
     const activePath = showPrivate ? privatePath : currentPath;
     const rootName = showPrivate ? 'Private Storage' : 'Main Storage';
-    if (activePath === 'favorites') return [{ name: 'Favourites', path: 'favorites' }];
+    if (activePath === 'favourites') return [{ name: 'Favourites', path: 'favourites' }];
     if (activePath === '' || activePath === undefined) return [{ name: rootName, path: '' }];
 
     const parts = activePath.split('/').filter(Boolean);
@@ -887,7 +910,7 @@ export default function Page() {
     try {
       const result = await api.post('/api/files', JSON.stringify({
         action: 'create_folder',
-        path: currentPath === 'favorites' ? '' : currentPath,
+        path: currentPath === 'favourites' ? '' : currentPath,
         name: newFolderName
       }));
 
@@ -1518,7 +1541,7 @@ export default function Page() {
       e.dataTransfer.dropEffect = 'copy';
     }
 
-    if (currentPath === 'favorites') {
+    if (currentPath === 'favourites') {
       setIsDragInvalid(true);
       setIsGlobalDragOver(false);
     } else {
@@ -1562,8 +1585,8 @@ export default function Page() {
     setIsDragInvalid(false);
     dragCounterRef.current = 0;
 
-    if (currentPath === 'favorites') {
-      toast?.addError('Cannot upload files to favorites');
+    if (currentPath === 'favourites') {
+      toast?.addError('Cannot upload files to favourites');
       return;
     }
 
@@ -1713,7 +1736,7 @@ export default function Page() {
     if (!selectedItems || selectedItems.length === 0) return;
     if (fileListRef.current) {
       fileListRef.current.triggerFavorite(selectedItems, mobileShouldUnfavorite ? 'remove' : 'add');
-      toast.addInfo(selectedItems.length === 1 ? 'Toggled favorite' : 'Favorites updated');
+      toast.addInfo(selectedItems.length === 1 ? 'Toggled favorite' : 'Favourites updated');
     }
   };
 
@@ -1903,7 +1926,7 @@ export default function Page() {
       return;
     }
 
-    if (currentPath === undefined || currentPath === '' || currentPath === 'favorites') {
+    if (currentPath === undefined || currentPath === '' || currentPath === 'favourites') {
 
       setCurrentPath(undefined);
     } else {
@@ -1989,10 +2012,6 @@ export default function Page() {
     );
   }
 
-  if (showPageLoading) {
-    return <Loading fadeOut={fadeOutPageLoading} />;
-  }
-
   return (
     <div
       onDragOver={handleGlobalDragOver}
@@ -2001,6 +2020,7 @@ export default function Page() {
       onDrop={handleGlobalDrop}
       style={{ position: 'relative', height: '100%', width: '100%' }}
     >
+      {showPageLoading && <Loading fadeOut={fadeOutPageLoading} debugMessage={startupDebugMessage} />}
       { }
       {isGlobalDragOver && (
         <div style={{
@@ -2039,7 +2059,7 @@ export default function Page() {
           zIndex: 9999,
           pointerEvents: 'none'
         }}>
-          Cannot upload to favorites
+          Cannot upload to favourites
         </div>
       )}
 
@@ -2112,7 +2132,7 @@ export default function Page() {
           items={propertiesState.items}
           onClose={handleCloseProperties}
         />
-        {!isMobile && (
+        {isMobile === false && (
           <div className={style.desktopContainer}>
             <Controls
               currentPath={currentPath}
@@ -2190,6 +2210,7 @@ export default function Page() {
                   />
                   <FolderTree
                     socket={socket}
+                    onInitialLoadComplete={markFolderTreeInitialLoadComplete}
                     onFolderSelect={showPrivate && privateUnlocked ? (path) => path ? setPrivatePath(path) : handleFolderSelect('') : handleFolderSelect}
                     onOpenShared={handleOpenShared}
                     onOpenTrash={handleOpenTrash}
@@ -2295,6 +2316,7 @@ export default function Page() {
                     key="desktop-explorer"
                     ref={fileListRef}
                     socket={socket}
+                    onInitialLoadComplete={markFileListInitialLoadComplete}
                     currentPath={currentPath}
                     onFolderDoubleClick={handleFolderDoubleClick}
                     onRootLoadError={handleStorageRootError}
@@ -2321,23 +2343,23 @@ export default function Page() {
           onCreate={handleCreateItem}
           initialType={newItemInitialType}
         />
-        {isMobile && (
+        {isMobile === true && (
           <div className={style.mobileContainer}>
             <div className={style.favouritesContainer}>
               <div className={style.favouritesHeader}>
-                <h2 className={style.favouritesTitle}>Favourites</h2>
-                {(favorites.files.length > 0 || favorites.folders.length > 0) && (
+                <h2 className={style.favouritesTitle}>{t("Favourites")}</h2>
+                {(favourites.files.length > 0 || favourites.folders.length > 0) && (
                   <button
                     className={style.viewAllButton}
-                    onClick={() => setCurrentPath('favorites')}
+                    onClick={() => setCurrentPath('favourites')}
                   >
-                    View All
+                    {t("View All")}
                   </button>
                 )}
               </div>
-              {(favorites.files.length > 0 || favorites.folders.length > 0) ? (
+              {(favourites.files.length > 0 || favourites.folders.length > 0) ? (
                 <div className={style.favouritesList}>
-                  {favorites.folders.map((folder) => (
+                  {favourites.folders.map((folder) => (
                     <div
                       key={`folder-${folder.id}`}
                       className={style.favouriteItem}
@@ -2357,7 +2379,7 @@ export default function Page() {
                     </div>
                   ))}
 
-                  {favorites.files.map((file) => (
+                  {favourites.files.map((file) => (
                     <FavoriteFileItem
                       key={`file-${file.id}`}
                       file={file}
@@ -2367,14 +2389,14 @@ export default function Page() {
                 </div>
               ) : (
                 <div className={style.favouritesEmpty}>
-                  <span>No favourites yet</span>
-                  <small>Star files and folders to see them here</small>
+                  <span>{t("No favourites yet")}</span>
+                  <small>{t("Star files and folders to see them here")}</small>
                 </div>
               )}
             </div>
 
             <div className={style.storageContainer}>
-              <h2 className={style.storageTitle}>All storage</h2>
+              <h2 className={style.storageTitle}>{t("All storage")}</h2>
               <div className={style.storageList}>
                 <div
                   className={style.storageItem}
@@ -2390,7 +2412,7 @@ export default function Page() {
                     <HardDrive size={25} />
                   </div>
                   <div className={style.storageInfo}>
-                    <span className={style.storageName}>Main Storage</span>
+                    <span className={style.storageName}>{t("Main Storage")}</span>
                     <span className={style.storageSize}>
                       {storageLoading ? (
                         ''
@@ -2409,8 +2431,8 @@ export default function Page() {
                     <LockKeyhole size={25} />
                   </div>
                   <div className={style.storageInfo}>
-                    <span className={style.storageName}>Private Storage</span>
-                    <span className={style.storageSize}>Secure folder</span>
+                    <span className={style.storageName}>{t("Private Storage")}</span>
+                    <span className={style.storageSize}>{t("Secure folder")}</span>
                   </div>
                 </div>
 
@@ -2422,15 +2444,15 @@ export default function Page() {
                     <Share2 size={25} />
                   </div>
                   <div className={style.storageInfo}>
-                    <span className={style.storageName}>Shared</span>
-                    <span className={style.storageSize}>Shared with you</span>
+                    <span className={style.storageName}>{t("Shared")}</span>
+                    <span className={style.storageSize}>{t("Shared with you")}</span>
                   </div>
                 </div>
 
                 <div
                   className={style.storageItem}
                   onClick={() => {
-                    setCurrentPath('favorites');
+                    setCurrentPath('favourites');
                     setShowSettings(false);
                     setShowShares(false);
                     setShowSharedWithYou(false);
@@ -2441,9 +2463,9 @@ export default function Page() {
                     <Star size={25} />
                   </div>
                   <div className={style.storageInfo}>
-                    <span className={style.storageName}>Favourites</span>
+                    <span className={style.storageName}>{t("Favourites")}</span>
                     <span className={style.storageSize}>
-                      {favorites.files.length + favorites.folders.length} {favorites.files.length + favorites.folders.length === 1 ? 'item' : 'items'}
+                      {favourites.files.length + favourites.folders.length} {favourites.files.length + favourites.folders.length === 1 ? 'item' : 'items'}
                     </span>
                   </div>
                 </div>
@@ -2456,7 +2478,7 @@ export default function Page() {
                     <Trash2 size={25} />
                   </div>
                   <div className={style.storageInfo}>
-                    <span className={style.storageName}>Bin</span>
+                    <span className={style.storageName}>{t("Bin")}</span>
                     <span className={style.storageSize}>
                       {trashItemCount} {trashItemCount === 1 ? 'item' : 'items'} inside
                     </span>
@@ -2476,7 +2498,7 @@ export default function Page() {
                           {mobileInSpecialPage ? <X size={20} /> : <ArrowLeft size={20} />}
                         </button>
                         <h3 className={style.explorerTitle}>
-                          {mobilePageTitle}
+                          {t(mobilePageTitle)}
                         </h3>
                       </div>
                     ) : (
@@ -2665,6 +2687,7 @@ export default function Page() {
                       key="mobile-explorer"
                       ref={fileListRef}
                       socket={socket}
+                      onInitialLoadComplete={markFileListInitialLoadComplete}
                       currentPath={showPrivate ? privatePath : currentPath}
                       onFolderDoubleClick={showPrivate ? setPrivatePath : handleFolderDoubleClick}
                       onRootLoadError={handleStorageRootError}
@@ -2682,7 +2705,7 @@ export default function Page() {
                   )}
                 </div>
 
-                {!mobileSelectionActive && !mobileInSpecialPage && currentPath !== 'favorites' && (
+                {!mobileSelectionActive && !mobileInSpecialPage && currentPath !== 'favourites' && (
                   <button className={style.floatingAddButton} onClick={() => handleUpload()}>
                     <Plus size={35} />
                   </button>
@@ -2699,7 +2722,7 @@ export default function Page() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className={style.sortMenuHeader}>
-                    <h3>Options</h3>
+                    <h3>{t("Options")}</h3>
                     <button onClick={() => setShowSortMenu(false)}>×</button>
                   </div>
                   <div className={style.sortMenuOptions}>
@@ -2709,17 +2732,17 @@ export default function Page() {
                     }}>
                       <span className={style.sortMenuOptionIcon}><Check size={17} /></span>
                       <span>{sharedAccessActive
-                        ? ((Number(sharedAccessRef.current?.getSelectableCount?.() || 0) > 0 && sharedAccessSelectedItems.length >= Number(sharedAccessRef.current?.getSelectableCount?.() || 0)) ? 'Unselect All' : 'Select All')
-                        : ((Number(fileListRef.current?.getSelectableCount?.() || 0) > 0 && selectedItems.length >= Number(fileListRef.current?.getSelectableCount?.() || 0)) ? 'Unselect All' : 'Select All')}</span>
+                        ? ((Number(sharedAccessRef.current?.getSelectableCount?.() || 0) > 0 && sharedAccessSelectedItems.length >= Number(sharedAccessRef.current?.getSelectableCount?.() || 0)) ? t('Unselect All') : t('Select All'))
+                        : ((Number(fileListRef.current?.getSelectableCount?.() || 0) > 0 && selectedItems.length >= Number(fileListRef.current?.getSelectableCount?.() || 0)) ? t('Unselect All') : t('Select All'))}</span>
                     </button>
                     <button onClick={() => {
                       setShowSortMenu(false);
                       setShowSortOptionsMenu(true);
                     }}>
                       <span className={style.sortMenuOptionIcon}><List size={17} /></span>
-                      <span>Sort By</span>
+                      <span>{t("Sort By")}</span>
                     </button>
-                    {currentPath !== 'favorites' && !mobileInSpecialPage && (
+                    {currentPath !== 'favourites' && !mobileInSpecialPage && (
                       <button onClick={() => {
                         setShowSortMenu(false);
                         handleNewFolder();
@@ -2754,7 +2777,7 @@ export default function Page() {
                   <div className={style.popupModalMenuHeader}>
                     <div className={style.dragHandle}></div>
                     <div>
-                      <h3>Sort By</h3>
+                      <h3>{t("Sort By")}</h3>
                       <button onClick={() => {
                         setShowSortOptionsMenu(false);
                         setSortMenuSwipePosition(0);
@@ -2768,28 +2791,28 @@ export default function Page() {
                       className={sortBy === 'name' ? style.active : ''}
                       onClick={() => handleSortByOption('name')}
                     >
-                      Name
+                      {t("Name")}
                       {sortBy === 'name' && <span><Check size={20} strokeWidth={2.5} /></span>}
                     </button>
                     <button
                       className={sortBy === 'size' ? style.active : ''}
                       onClick={() => handleSortByOption('size')}
                     >
-                      File Size
+                      {t("File Size")}
                       {sortBy === 'size' && <span><Check size={20} strokeWidth={2.5} /></span>}
                     </button>
                     <button
                       className={sortBy === 'modified' ? style.active : ''}
                       onClick={() => handleSortByOption('modified')}
                     >
-                      Modified Date
+                      {t("Modified Date")}
                       {sortBy === 'modified' && <span><Check size={20} strokeWidth={2.5} /></span>}
                     </button>
                     <button
                       className={sortBy === 'type' ? style.active : ''}
                       onClick={() => handleSortByOption('type')}
                     >
-                      File Type
+                      {t("File Type")}
                       {sortBy === 'type' && <span><Check size={20} strokeWidth={2.5} /></span>}
                     </button>
                   </div>
@@ -2801,10 +2824,10 @@ export default function Page() {
             {showNewFolderPopup && (
               <div className={style.popupOverlay} onClick={cancelNewFolder}>
                 <div className={style.popup} onClick={(e) => e.stopPropagation()}>
-                  <h3>New folder</h3>
+                  <h3>{t("New folder")}</h3>
                   <input
                     type="text"
-                    placeholder="Enter new folder name"
+                    placeholder={t("Enter new folder name")}
                     value={newFolderName}
                     onChange={(e) => setNewFolderName(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && createNewFolder()}
@@ -2812,10 +2835,10 @@ export default function Page() {
                   />
                   <div className={style.popupButtons}>
                     <button className={style.cancelButton} onClick={cancelNewFolder}>
-                      Cancel
+                      {t("Cancel")}
                     </button>
                     <button className={style.createButton} onClick={createNewFolder}>
-                      Create folder
+                      {t("Create folder")}
                     </button>
                   </div>
                 </div>

@@ -72,14 +72,17 @@
     font-size: 13px;
 }
 
-.input,
-.select {
+.input {
     width: min(320px, 100%);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    background: var(--surface);
+    background-color: var(--surface);
     color: var(--text);
     padding: 9px 10px;
+}
+
+.select {
+    width: min(320px, 100%);
 }
 
 .primaryButton,

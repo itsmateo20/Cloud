@@ -24,14 +24,23 @@
 .header {
     flex-shrink: 0;
     display: flex;
-    padding: 8px 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 0;
     border-bottom: 2px solid var(--border-color);
     font-weight: 600;
     font-size: 12px;
     color: var(--alt-text-2);
-    overflow-x: auto;
+    overflow-x: hidden;
     overflow-y: hidden;
-    min-width: 100%;
+}
+
+.headerTrack {
+    display: flex;
+    position: relative;
+    width: 100%;
+    min-width: 0;
 }
 
 .header::-webkit-scrollbar {
@@ -40,24 +49,30 @@
 }
 
 .headerCell {
+    box-sizing: border-box;
     padding: clamp(2px, 1vw, 6px) var(--spacing-sm);
     text-align: left;
     border-right: 1px solid var(--text);
     position: relative;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     -webkit-user-select: none;
     user-select: none;
-    flex: 0 0 auto;
 }
 
 .headerCell:last-child {
     border-right: none;
+    padding-right: 14px;
 }
 
 .resizeHandle {
     position: absolute;
     top: 0;
-    right: -2px;
-    width: 4px;
+    right: 0;
+    width: 10px;
     height: 100%;
     cursor: col-resize;
     background: transparent;
@@ -66,6 +81,10 @@
 
 .resizeHandle:hover {
     background: var(--accent-color);
+}
+
+.headerCell:last-child .resizeHandle:hover {
+    background: transparent;
 }
 
 .nameCell {
@@ -190,7 +209,7 @@
 @media (max-width: 768px) {
     .header {
         font-size: 11px;
-        padding: 6px 8px;
+        padding: 6px 0;
     }
 
     .item {
@@ -261,7 +280,7 @@
 }
 
 .dragInvalid::after {
-    content: 'Cannot upload to favorites';
+    content: 'Cannot upload to favourites';
     position: fixed;
     top: 0;
     left: 0;
@@ -753,20 +772,23 @@
 .details {
     display: flex;
     flex-direction: column;
+    width: 100%;
     padding: 0;
-    overflow-x: auto;
-    min-width: 100%;
+    overflow-x: hidden;
+    min-width: 0;
 }
 
 .details .item {
     display: flex;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     align-items: center;
     cursor: pointer;
     transition: background-color 0.15s ease;
     border-bottom: 1px solid var(--border-color);
     min-height: 40px;
-    min-width: max-content;
-    padding: 0px 8px;
+    padding: 0;
     font-size: 13px;
 }
 
@@ -779,6 +801,7 @@
 }
 
 .details .cell {
+    box-sizing: border-box;
     padding: 1px var(--spacing-xs);
     display: flex;
     align-items: center;
@@ -786,8 +809,14 @@
     gap: var(--spacing-xs);
     overflow: hidden;
     text-align: left;
-    flex: 0 0 auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 0 1 auto;
+    min-width: 0;
+}
 
+.details .cell:last-child {
+    padding-right: 14px;
 }
 
 .details .itemIcon {
@@ -1613,11 +1642,12 @@
     top: 34px;
     background: var(--background);
     border: 1px solid var(--border-color);
-    border-radius: 8px;
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 100;
-    min-width: 150px;
+    min-width: 180px;
     overflow: hidden;
+    padding: 4px 0;
 }
 
 .shareLoadingCenter {
@@ -1637,16 +1667,18 @@
     text-align: left;
     border: none;
     background: transparent;
-    color: var(--text);
-    padding: 8px 10px;
+    color: var(--text-color);
+    padding: 8px 16px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
 }
 
 .shareDropdownMenu button:hover {
-    background: var(--explorer-hover);
+    background: var(--hover-background);
 }
 
 .shareDangerButton {

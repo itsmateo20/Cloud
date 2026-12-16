@@ -66,6 +66,8 @@ global.io?.emit("file-updated", { userId, action: "delete", path: filePath });
 
 ## Key Commands & Workflows
 
+Run builds and tests only when a change needs targeted validation. Do not run them after every small edit.
+
 ### Database Operations
 ```bash
 # Prisma workflow

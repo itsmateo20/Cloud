@@ -5,7 +5,9 @@
 import React from "react";
 import styles from "./ShareManager.module.css";
 import SoftLoading from "@/components/SoftLoading";
+import { getCurrentLocale } from "@/lib/locale";
 import { Link2, MapPin, Minus, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import DropdownSelect from "./DropdownSelect";
 
 export default function ShareManager({
     shareCreateModal,
@@ -94,11 +96,10 @@ export default function ShareManager({
                                 <>
                                     <label className={styles.shareFieldLabel}>Folder</label>
                                     {shareCreateModal.items.length > 1 ? (
-                                        <select
+                                        <DropdownSelect
                                             className={styles.shareSelect}
                                             value={shareCreateModal.accessFolderPath}
-                                            onChange={(event) => {
-                                                const accessFolderPath = event.target.value;
+                                            onChange={(accessFolderPath) => {
                                                 const folder = shareCreateModal.items.find((item) => item.path === accessFolderPath);
                                                 setShareCreateModal((prev) => ({
                                                     ...prev,
@@ -106,11 +107,11 @@ export default function ShareManager({
                                                     name: folder?.name || prev.name
                                                 }));
                                             }}
-                                        >
-                                            {shareCreateModal.items.filter((item) => item.type === "folder").map((item) => (
-                                                <option key={item.path} value={item.path}>{item.name}</option>
-                                            ))}
-                                        </select>
+                                            ariaLabel="Folder"
+                                            options={shareCreateModal.items
+                                                .filter((item) => item.type === "folder")
+                                                .map((item) => ({ value: item.path, label: item.name }))}
+                                        />
                                     ) : (
                                         <p className={styles.shareInfoLine}>{shareCreateModal.items[0]?.path}</p>
                                     )}
@@ -172,17 +173,16 @@ export default function ShareManager({
                             {shareCreateModal.stage === "append" && (
                                 <>
                                     <label className={styles.shareFieldLabel}>Target Share</label>
-                                    <select
+                                    <DropdownSelect
                                         className={styles.shareSelect}
                                         value={shareCreateModal.targetShareId}
                                         disabled={(shareCreateModal.availableShares || []).length === 0}
-                                        onChange={(e) => setShareCreateModal(prev => ({ ...prev, targetShareId: e.target.value }))}
-                                    >
-                                        {(shareCreateModal.availableShares || []).length === 0 && <option value="">No shares available</option>}
-                                        {(shareCreateModal.availableShares || []).map((share) => (
-                                            <option key={share.id} value={share.id}>{share.name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(targetShareId) => setShareCreateModal(prev => ({ ...prev, targetShareId }))}
+                                        ariaLabel="Target share"
+                                        options={(shareCreateModal.availableShares || []).length === 0
+                                            ? [{ value: "", label: "No shares available" }]
+                                            : (shareCreateModal.availableShares || []).map((share) => ({ value: String(share.id), label: share.name }))}
+                                    />
                                 </>
                             )}
 
@@ -270,16 +270,18 @@ export default function ShareManager({
                                                     onChange={(e) => setShareCreateModal(prev => ({ ...prev, durationValue: e.target.value }))}
                                                 />
                                             )}
-                                            <select
+                                            <DropdownSelect
                                                 className={styles.shareSelect}
                                                 value={shareCreateModal.durationUnit}
-                                                onChange={(e) => setShareCreateModal(prev => ({ ...prev, durationUnit: e.target.value }))}
-                                            >
-                                                <option value="never">Never (until canceled)</option>
-                                                <option value="hours">Hours</option>
-                                                <option value="days">Days</option>
-                                                <option value="weeks">Weeks</option>
-                                            </select>
+                                                onChange={(durationUnit) => setShareCreateModal(prev => ({ ...prev, durationUnit }))}
+                                                ariaLabel="Share duration unit"
+                                                options={[
+                                                    { value: "never", label: "Never (until canceled)" },
+                                                    { value: "hours", label: "Hours" },
+                                                    { value: "days", label: "Days" },
+                                                    { value: "weeks", label: "Weeks" }
+                                                ]}
+                                            />
                                         </div>
                                     </div>
 
@@ -459,12 +461,18 @@ export default function ShareManager({
 
                                                     <div className={styles.shareDurationControls}>
                                                         <input type="number" min="1" className={styles.shareInputSmall} value={shareManager.editForm.durationValue} disabled={shareManager.editForm.durationUnit === "never"} onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, durationValue: e.target.value } }))} />
-                                                        <select className={styles.shareSelect} value={shareManager.editForm.durationUnit} onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, durationUnit: e.target.value } }))}>
-                                                            <option value="never">Never (until canceled)</option>
-                                                            <option value="hours">Hours</option>
-                                                            <option value="days">Days</option>
-                                                            <option value="weeks">Weeks</option>
-                                                        </select>
+                                                        <DropdownSelect
+                                                            className={styles.shareSelect}
+                                                            value={shareManager.editForm.durationUnit}
+                                                            onChange={(durationUnit) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, durationUnit } }))}
+                                                            ariaLabel="Share duration unit"
+                                                            options={[
+                                                                { value: "never", label: "Never (until canceled)" },
+                                                                { value: "hours", label: "Hours" },
+                                                                { value: "days", label: "Days" },
+                                                                { value: "weeks", label: "Weeks" }
+                                                            ]}
+                                                        />
                                                     </div>
 
                                                     <div className={styles.shareModalFooterInline}>
@@ -476,7 +484,7 @@ export default function ShareManager({
                                                 <>
                                                     <p className={styles.shareInfoLine}>Login required: {shareManager.selectedShare.requireLogin ? "Yes" : "No"}</p>
                                                     <p className={styles.shareInfoLine}>Passcode protected: {shareManager.selectedShare.hasPasscode ? "Yes" : "No"}</p>
-                                                    <p className={styles.shareInfoLine}>Expires: {shareManager.selectedShare.expiresAt ? new Date(shareManager.selectedShare.expiresAt).toLocaleString() : "Never"}</p>
+                                                    <p className={styles.shareInfoLine}>Expires: {shareManager.selectedShare.expiresAt ? new Date(shareManager.selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : "Never"}</p>
                                                     <p className={styles.shareInfoLine}>Allowed users: {(shareManager.selectedShare.allowedEmails || []).length ? shareManager.selectedShare.allowedEmails.join(", ") : "Anyone with link"}</p>
                                                     <button className={styles.shareLinkButton} onClick={() => copyShareLink(shareManager.selectedShare.token)}><Link2 size={15} /> Copy Share Link</button>
                                                 </>
@@ -526,7 +534,7 @@ export default function ShareManager({
                                                     <div className={styles.shareLogsList}>
                                                         {shareManager.logs.map((log) => (
                                                             <div key={log.id} className={styles.shareLogRow}>
-                                                                <span className={styles.shareLogPrimary}>{new Date(log.createdAt).toLocaleString()} • {log.action} • {log.outcome}</span>
+                                                                <span className={styles.shareLogPrimary}>{new Date(log.createdAt).toLocaleString(getCurrentLocale())} • {log.action} • {log.outcome}</span>
                                                                 <span className={styles.shareLogSecondary}>{log.viewerEmail || "anonymous"}{log.itemPath ? ` • ${log.itemPath}` : ""}</span>
                                                             </div>
                                                         ))}

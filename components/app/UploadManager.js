@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { Resizable } from "re-resizable";
 import style from './UploadManager.module.css';
 import { useIsMobile } from '@/utils/useIsMobile';
+import { getCurrentLocale } from "@/lib/locale";
 
 const MAX_HISTORY_ITEMS = 200;
 
@@ -388,7 +389,7 @@ export function UploadManager() {
                                                         ) : (
                                                             <span className={style.errorText}>Failed - {upload.error || 'Unknown error'}</span>
                                                         )}
-                                                        <span className={style.uploadTime}>{new Date(upload.endTime || upload.startTime).toLocaleTimeString()}</span>
+                                                        <span className={style.uploadTime}>{new Date(upload.endTime || upload.startTime).toLocaleTimeString(getCurrentLocale())}</span>
                                                     </div>
                                                 </div>
                                             ))}

@@ -290,6 +290,10 @@
   font-size: 14px;
 }
 
+.languageSelect {
+  width: min(100%, 320px);
+}
+
 .fieldLabel {
   margin-top: 14px;
 }

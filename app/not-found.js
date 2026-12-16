@@ -41,7 +41,7 @@ export async function generateMetadata() {
                     type: "image/png",
                 },
             ],
-            locale: "en_US",
+            locale: "en_GB",
             type: "website",
         },
         twitter: {

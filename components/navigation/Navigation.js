@@ -11,10 +11,12 @@ import Link from "next/link";
 import { useIsMobile } from "@/utils/useIsMobile";
 
 import UserProfileDropdown from "./UserProfileDropdown";
+import { useLanguage } from "@/context/LanguageProvider";
 import { AlignJustify, Search } from "lucide-react";
 
 export function Navigation({ user, sideNav = false, currentPath, onOpenSettings, onOpenShares, onOpenAdminUsers }) {
     const isMobile = useIsMobile();
+    const { t } = useLanguage();
     const deviceResolved = typeof isMobile === "boolean";
     const pathname = usePathname();
     const navRef = useRef(null);
@@ -289,10 +291,10 @@ export function Navigation({ user, sideNav = false, currentPath, onOpenSettings,
                                 strokeWidth={2}
                                 onClick={toggleNavigation}
                                 data-hamburger-button="true"
-                                aria-label="Toggle navigation"
+                                aria-label={t("Toggle navigation")}
                                 aria-expanded={isOpened}
                             />
-                            <h1 className={style.searchTitle}>Search</h1>
+                            <h1 className={style.searchTitle}>{t("Search")}</h1>
                         </div>
                         <Search size={20} color="var(--text)" strokeWidth={2} />
                     </div>

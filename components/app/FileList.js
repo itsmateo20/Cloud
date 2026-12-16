@@ -5,6 +5,7 @@ import React, { useRef, useState, useEffect, forwardRef, useImperativeHandle, us
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import { RAW_IMAGE_EXTENSIONS } from "@/lib/mimeTypes";
+import { getCurrentLocale } from "@/lib/locale";
 import { rawImageDataToJpegBlob } from "@/utils/rawPreview";
 import { downloadFile, downloadFolder, downloadPrivateFile } from "@/utils/downloadUtils";
 import styles from "./FileList.module.css";
@@ -14,6 +15,7 @@ import { ContextMenu } from "./ContextMenu";
 import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from './ToastProvider';
 import { FileViewer } from "./FileViewer";
+import { useLanguage } from "@/context/LanguageProvider";
 import {
     Image,
     FileText,
@@ -308,7 +310,8 @@ const formatDate = (date) => {
             return '—';
         }
 
-        return dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const locale = getCurrentLocale();
+        return dateObj.toLocaleDateString(locale) + ' ' + dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     } catch (error) {
         return '—';
     }
@@ -450,6 +453,7 @@ const FileList = forwardRef(({
     onFilesUpload,
     onProperties,
     onNavigateToFile,
+    onInitialLoadComplete,
     sortBy = 'name',
     viewMode = 'list',
     user,
@@ -459,6 +463,8 @@ const FileList = forwardRef(({
     trashEnabled = true,
     privateMode = false,
 }, ref) => {
+    const detailColumnOrder = ["name", "dateModified", "type", "size"];
+    const { t } = useLanguage();
     const toast = (() => { try { return useToast(); } catch { return null; } })();
     const thumbnailSize = useMemo(() => getThumbnailSizeParam(thumbnailResolution), [thumbnailResolution]);
     const [rawThumbnailRevision, setRawThumbnailRevision] = useState(0);
@@ -514,6 +520,7 @@ const FileList = forwardRef(({
     const [files, setFiles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [showLoadingOverlay, setShowLoadingOverlay] = useState(false);
+    const initialLoadCompleteRef = useRef(false);
     const [selectedItems, setSelectedItems] = useState(new Set());
     const [lastSelectedItem, setLastSelectedItem] = useState(null);
     const longPressTimerRef = useRef(null);
@@ -550,8 +557,13 @@ const FileList = forwardRef(({
     const [resizing, setResizing] = useState({
         isResizing: false,
         startX: 0,
-        startWidth: 0,
-        column: null
+        columnWidth: 0,
+        neighborWidth: 0,
+        availableWidth: 0,
+        totalWidth: 0,
+        column: null,
+        neighbor: null,
+        mode: null
     });
 
     const [marqueeSelection, setMarqueeSelection] = useState(null);
@@ -1035,29 +1047,80 @@ const FileList = forwardRef(({
 
     const handleResizeStart = (e, column) => {
         e.preventDefault();
+        const totalWidth = Object.values(columnWidths).reduce((total, width) => total + width, 0);
+        const availableWidth = headerInnerRef.current?.getBoundingClientRect().width || 0;
+        if (column === "size") {
+            setResizing({
+                isResizing: true,
+                startX: e.clientX,
+                columnWidth: columnWidths[column],
+                neighborWidth: 0,
+                availableWidth,
+                totalWidth,
+                column,
+                neighbor: null,
+                mode: "free"
+            });
+            return;
+        }
+
+        const neighbor = detailColumnOrder[detailColumnOrder.indexOf(column) + 1];
+        if (!neighbor) return;
         setResizing({
             isResizing: true,
             startX: e.clientX,
-            startWidth: columnWidths[column],
-            column
+            columnWidth: columnWidths[column],
+            neighborWidth: columnWidths[neighbor],
+            availableWidth,
+            totalWidth: Object.values(columnWidths).reduce((total, width) => total + width, 0),
+            column,
+            neighbor,
+            mode: "pair"
         });
     };
 
     const handleResizeMove = useCallback((e) => {
         if (!resizing.isResizing) return;
 
-        const deltaX = e.clientX - resizing.startX;
-        const target = resizing.column;
-        const proposed = Math.max(minColumnWidths[target], resizing.startWidth + deltaX);
-        setColumnWidths(prev => ({ ...prev, [target]: proposed }));
+        if (resizing.mode === "free") {
+            const maxWidth = Math.max(
+                resizing.columnWidth,
+                minColumnWidths[resizing.column],
+                resizing.availableWidth - (resizing.totalWidth - resizing.columnWidth)
+            );
+            const width = Math.min(
+                maxWidth,
+                Math.max(minColumnWidths[resizing.column], resizing.columnWidth + e.clientX - resizing.startX)
+            );
+            setColumnWidths(prev => ({ ...prev, [resizing.column]: width }));
+            return;
+        }
+
+        const shrinkRatio = resizing.totalWidth > resizing.availableWidth && resizing.availableWidth > 0
+            ? resizing.availableWidth / resizing.totalWidth
+            : 1;
+        const requestedDelta = (e.clientX - resizing.startX) / shrinkRatio;
+        const minDelta = minColumnWidths[resizing.column] - resizing.columnWidth;
+        const maxDelta = resizing.neighborWidth - minColumnWidths[resizing.neighbor];
+        const delta = Math.min(maxDelta, Math.max(minDelta, requestedDelta));
+        setColumnWidths(prev => ({
+            ...prev,
+            [resizing.column]: resizing.columnWidth + delta,
+            [resizing.neighbor]: resizing.neighborWidth - delta
+        }));
     }, [resizing]);
 
     const handleResizeEnd = useCallback(() => {
         setResizing({
             isResizing: false,
             startX: 0,
-            startWidth: 0,
-            column: null
+            columnWidth: 0,
+            neighborWidth: 0,
+            availableWidth: 0,
+            totalWidth: 0,
+            column: null,
+            neighbor: null,
+            mode: null
         });
     }, []);
 
@@ -1097,7 +1160,7 @@ const FileList = forwardRef(({
                 switch (column) {
                     case 'name': text = it.name || ''; break;
                     case 'dateModified': text = formatDate(it.modified || it.updatedAt || it.createdAt) || ''; break;
-                    case 'type': text = it.type === 'folder' ? 'File folder' : getFileType(it.name); break;
+                    case 'type': text = it.type === 'folder' ? t('File folder') : t(getFileType(it.name)); break;
                     case 'size': text = it.type === 'folder' ? '—' : formatFileSize(it.size || 0); break;
                 }
                 const w = measureText(text);
@@ -1111,16 +1174,16 @@ const FileList = forwardRef(({
     useEffect(() => {
         if (!socket) return;
 
-        const handleFavoritesUpdated = () => {
-            if (currentPath === 'favorites') {
+        const handleFavouritesUpdated = () => {
+            if (currentPath === 'favourites') {
                 refreshContent();
             }
         };
 
-        socket.on('favorites-updated', handleFavoritesUpdated);
+        socket.on('favourites-updated', handleFavouritesUpdated);
 
         return () => {
-            socket.off('favorites-updated', handleFavoritesUpdated);
+            socket.off('favourites-updated', handleFavouritesUpdated);
         };
     }, [socket, currentPath]);
 
@@ -1153,9 +1216,9 @@ const FileList = forwardRef(({
                     : requestData);
 
                 if (response.success) {
-                    if (item.isFavorited) {
+                    if (item.isFavourited) {
                         const newPath = item.path.replace(item.name, newName);
-                        await api.post('/api/user/favorites', {
+                        await api.post('/api/user/favourites', {
                             action: 'update-path',
                             items: [{
                                 oldPath: item.path,
@@ -1185,9 +1248,9 @@ const FileList = forwardRef(({
                     const response = await api.post(privateMode ? '/api/user/private/files' : '/api/files/rename', privateMode
                         ? { action: 'rename', ...requestData }
                         : requestData);
-                    if (response.success && item.isFavorited) {
+                    if (response.success && item.isFavourited) {
                         const newPath = item.path.replace(item.name, finalName);
-                        await api.post('/api/user/favorites', {
+                        await api.post('/api/user/favourites', {
                             action: 'update-path',
                             items: [{
                                 oldPath: item.path,
@@ -1257,14 +1320,15 @@ const FileList = forwardRef(({
     };
 
     const loadContents = useCallback(async () => {
-        if (currentPath === 'favorites') return;
+        if (currentPath === undefined) return;
+        if (currentPath === 'favourites') return;
         setLoading(true);
         try {
 
             const cacheParam = process.env.NODE_ENV === 'development' ? `&_t=${Date.now()}` : '';
             const endpoint = privateMode ? "/api/user/private/files" : "/api/files";
-            const data = await api.get(`${endpoint}?path=${encodeURIComponent(currentPath)}${cacheParam}`);
-
+            const url = `${endpoint}?path=${encodeURIComponent(currentPath)}${cacheParam}`;
+            const data = await api.get(url);
             if (!data?.success) {
                 if (currentPath === '' && data?.code !== 'unauthorized') {
                     onRootLoadError?.({
@@ -1305,12 +1369,16 @@ const FileList = forwardRef(({
             }
         } finally {
             setLoading(false);
+            if (!initialLoadCompleteRef.current) {
+                initialLoadCompleteRef.current = true;
+                onInitialLoadComplete?.();
+            }
         }
-    }, [currentPath, onRootLoadError, privateMode]);
+    }, [currentPath, onInitialLoadComplete, onRootLoadError, privateMode]);
 
     const refreshContent = useCallback(() => {
-        if (currentPath === "favorites") {
-            api.get("/api/user/favorites")
+        if (currentPath === "favourites") {
+            api.get("/api/user/favourites")
                 .then(data => {
                     if (data.success) {
                         setFiles(data.files || []);
@@ -1382,19 +1450,19 @@ const FileList = forwardRef(({
     }));
 
     useEffect(() => {
-        if (currentPath === "favorites") {
-            api.get("/api/user/favorites")
+        if (currentPath === "favourites") {
+            api.get("/api/user/favourites")
                 .then(async data => {
                     if (data.success) {
                         setFiles(data.files || []);
                         setFolders(data.folders || []);
                         try {
-                            const cleanupResponse = await api.post('/api/user/favorites', {
+                            const cleanupResponse = await api.post('/api/user/favourites', {
                                 action: 'cleanup-orphaned'
                             });
 
                             if (cleanupResponse.success && cleanupResponse.cleaned > 0) {
-                                const refreshData = await api.get("/api/user/favorites");
+                                const refreshData = await api.get("/api/user/favourites");
                                 if (refreshData.success) {
                                     setFiles(refreshData.files || []);
                                     setFolders(refreshData.folders || []);
@@ -1972,29 +2040,29 @@ const FileList = forwardRef(({
                 case 'favorite-multi-add': {
                     const items = context;
                     for (const item of items) {
-                        if (!item.isFavorited) {
+                        if (!item.isFavourited) {
                             try {
-                                await api.post('/api/user/favorites', {
+                                await api.post('/api/user/favourites', {
                                     fileId: item.type === 'file' ? item.id : undefined,
                                     folderId: item.type === 'folder' ? item.id : undefined,
                                     action: 'add'
                                 });
                                 if (item.type === 'file') {
-                                    setFiles(prev => prev.map(f => f.path === item.path ? { ...f, isFavorited: true } : f));
+                                    setFiles(prev => prev.map(f => f.path === item.path ? { ...f, isFavourited: true } : f));
                                 } else {
-                                    setFolders(prev => prev.map(f => f.path === item.path ? { ...f, isFavorited: true } : f));
+                                    setFolders(prev => prev.map(f => f.path === item.path ? { ...f, isFavourited: true } : f));
                                 }
                             } catch (e) { console.error('Error updating favorite status:', e); }
                         }
                     }
                     refreshContent();
-                    toast?.addInfo('Added to favorites');
+                    toast?.addInfo('Added to favourites');
                     break;
                 }
                 case 'favorite-multi-remove': {
-                    const { items, fromFavoritesPath } = context;
-                    if (fromFavoritesPath) {
-                        const response = await api.post('/api/user/favorites', {
+                    const { items, fromFavouritesPath } = context;
+                    if (fromFavouritesPath) {
+                        const response = await api.post('/api/user/favourites', {
                             action: 'remove',
                             items: items.map(item => ({ name: item.name, path: item.path, isFolder: item.isFolder || item.type === 'folder' }))
                         });
@@ -2005,31 +2073,31 @@ const FileList = forwardRef(({
                             setLastSelectedItem(null);
 
                             if (socket && socket.emit) {
-                                socket.emit('favorites-updated', { userId: user?.id });
+                                socket.emit('favourites-updated', { userId: user?.id });
                             }
                             refreshContent();
-                            toast?.addInfo('Removed from favorites');
-                        } else toast?.addError(response.message || 'Failed to remove from favorites');
+                            toast?.addInfo('Removed from favourites');
+                        } else toast?.addError(response.message || 'Failed to remove from favourites');
                     } else {
                         for (const item of items) {
-                            if (item.isFavorited) {
+                            if (item.isFavourited) {
                                 try {
-                                    await api.post('/api/user/favorites', {
+                                    await api.post('/api/user/favourites', {
                                         fileId: item.type === 'file' ? item.id : undefined,
                                         folderId: item.type === 'folder' ? item.id : undefined,
                                         action: 'remove'
                                     });
-                                    if (item.type === 'file') setFiles(prev => prev.map(f => f.path === item.path ? { ...f, isFavorited: false } : f));
-                                    else setFolders(prev => prev.map(f => f.path === item.path ? { ...f, isFavorited: false } : f));
-                                } catch (e) { console.error('Error removing from favorites:', e); }
+                                    if (item.type === 'file') setFiles(prev => prev.map(f => f.path === item.path ? { ...f, isFavourited: false } : f));
+                                    else setFolders(prev => prev.map(f => f.path === item.path ? { ...f, isFavourited: false } : f));
+                                } catch (e) { console.error('Error removing from favourites:', e); }
                             }
                         }
 
                         if (socket && socket.emit) {
-                            socket.emit('favorites-updated', { userId: user?.id });
+                            socket.emit('favourites-updated', { userId: user?.id });
                         }
                         refreshContent();
-                        toast?.addInfo('Removed from favorites');
+                        toast?.addInfo('Removed from favourites');
                     }
                     break;
                 }
@@ -2061,18 +2129,18 @@ const FileList = forwardRef(({
 
             case 'favorite':
                 try {
-                    const action = file.isFavorited ? 'remove' : 'add';
-                    await api.post('/api/user/favorites', {
+                    const action = file.isFavourited ? 'remove' : 'add';
+                    await api.post('/api/user/favourites', {
                         fileId: file.id,
                         action
                     });
 
                     setFiles(prev => prev.map(f =>
-                        f.path === file.path ? { ...f, isFavorited: !f.isFavorited } : f
+                        f.path === file.path ? { ...f, isFavourited: !f.isFavourited } : f
                     ));
 
                     if (socket && socket.emit) {
-                        socket.emit('favorites-updated', { userId: user?.id });
+                        socket.emit('favourites-updated', { userId: user?.id });
                     }
                     refreshContent();
                 } catch (error) {
@@ -2152,9 +2220,9 @@ const FileList = forwardRef(({
             case 'favorite':
                 if (items.length === 1) {
                     const item = items[0];
-                    const favoriteAction = item.isFavorited ? 'remove' : 'add';
+                    const favoriteAction = item.isFavourited ? 'remove' : 'add';
                     try {
-                        await api.post('/api/user/favorites', {
+                        await api.post('/api/user/favourites', {
                             fileId: item.type === 'file' ? item.id : undefined,
                             folderId: item.type === 'folder' ? item.id : undefined,
                             action: favoriteAction
@@ -2162,16 +2230,16 @@ const FileList = forwardRef(({
 
                         if (item.type === 'file') {
                             setFiles(prev => prev.map(f =>
-                                f.path === item.path ? { ...f, isFavorited: !f.isFavorited } : f
+                                f.path === item.path ? { ...f, isFavourited: !f.isFavourited } : f
                             ));
                         } else {
                             setFolders(prev => prev.map(f =>
-                                f.path === item.path ? { ...f, isFavorited: !f.isFavorited } : f
+                                f.path === item.path ? { ...f, isFavourited: !f.isFavourited } : f
                             ));
                         }
 
                         if (socket && socket.emit) {
-                            socket.emit('favorites-updated', { userId: user?.id });
+                            socket.emit('favourites-updated', { userId: user?.id });
                         }
 
                         refreshContent();
@@ -2181,8 +2249,8 @@ const FileList = forwardRef(({
                     }
                 } else {
                     openConfirm({
-                        title: 'Add Favorites',
-                        message: `Add ${items.length} items to favorites?`,
+                        title: 'Add Favourites',
+                        message: `Add ${items.length} items to favourites?`,
                         confirmLabel: 'Add',
                         context: items,
                         action: 'favorite-multi-add'
@@ -2192,9 +2260,9 @@ const FileList = forwardRef(({
 
             case 'add-favorite':
                 for (const item of items) {
-                    if (!item.isFavorited) {
+                    if (!item.isFavourited) {
                         try {
-                            await api.post('/api/user/favorites', {
+                            await api.post('/api/user/favourites', {
                                 fileId: item.type === 'file' ? item.id : undefined,
                                 folderId: item.type === 'folder' ? item.id : undefined,
                                 action: 'add'
@@ -2202,11 +2270,11 @@ const FileList = forwardRef(({
 
                             if (item.type === 'file') {
                                 setFiles(prev => prev.map(f =>
-                                    f.path === item.path ? { ...f, isFavorited: true } : f
+                                    f.path === item.path ? { ...f, isFavourited: true } : f
                                 ));
                             } else {
                                 setFolders(prev => prev.map(f =>
-                                    f.path === item.path ? { ...f, isFavorited: true } : f
+                                    f.path === item.path ? { ...f, isFavourited: true } : f
                                 ));
                             }
                         } catch (error) {
@@ -2216,17 +2284,17 @@ const FileList = forwardRef(({
                 }
 
                 if (socket && socket.emit) {
-                    socket.emit('favorites-updated', { userId: user?.id });
+                    socket.emit('favourites-updated', { userId: user?.id });
                 }
                 refreshContent();
                 break;
 
             case 'remove-favorite':
                 openConfirm({
-                    title: 'Remove Favorites',
-                    message: `Remove ${items.length === 1 ? `"${items[0].name}"` : `${items.length} items`} from favorites?`,
+                    title: 'Remove Favourites',
+                    message: `Remove ${items.length === 1 ? `"${items[0].name}"` : `${items.length} items`} from favourites?`,
                     confirmLabel: 'Remove',
-                    context: { items, fromFavoritesPath: currentPath === 'favorites' },
+                    context: { items, fromFavouritesPath: currentPath === 'favourites' },
                     action: 'favorite-multi-remove'
                 });
                 break;
@@ -2318,9 +2386,6 @@ const FileList = forwardRef(({
     const scrollContainerRef = useRef(null);
     const headerInnerRef = useRef(null);
     const [virtual, setVirtual] = useState({ start: 0, end: 0, itemHeight: 35, containerHeight: 0 });
-    const totalColumnWidth = useMemo(() => (
-        (columnWidths.name || 0) + (columnWidths.dateModified || 0) + (columnWidths.type || 0) + (columnWidths.size || 0)
-    ), [columnWidths]);
 
     const isVirtualizableView = false;
     const allRenderableItems = useMemo(() => isVirtualizableView ? [...sortedFolders, ...sortedFiles] : null, [isVirtualizableView, sortedFolders, sortedFiles]);
@@ -2414,7 +2479,7 @@ const FileList = forwardRef(({
             )}
             {!sharesOnly && viewMode === 'details' && (
                 <div className={styles.header}>
-                    <div className={styles.headerTrack} ref={headerInnerRef} style={{ display: 'flex', position: 'relative', width: `${totalColumnWidth}px` }}>
+                    <div className={styles.headerTrack} ref={headerInnerRef}>
                         <div className={styles.headerCell} style={{ width: `${columnWidths.name}px` }}>
                             Name
                             <div
@@ -2439,7 +2504,10 @@ const FileList = forwardRef(({
                                 onDoubleClick={() => autoSizeColumn('type')}
                             />
                         </div>
-                        <div className={styles.headerCell} style={{ width: `${columnWidths.size}px` }}>
+                        <div
+                            className={styles.headerCell}
+                            style={{ width: `${columnWidths.size}px` }}
+                        >
                             Size
                             <div
                                 className={styles.resizeHandle}
@@ -2488,7 +2556,7 @@ const FileList = forwardRef(({
                                 onTouchMove={handleItemTouchMove}
                                 onTouchEnd={handleItemTouchEnd}
                                 onTouchCancel={handleItemTouchEnd}
-                                style={{ cursor: 'pointer', opacity: 1, ...(viewMode === 'details' ? { width: `${totalColumnWidth}px` } : {}) }}
+                                style={{ cursor: 'pointer', opacity: 1 }}
                             >
                                 {isIconView ? (
                                     <>
@@ -2516,7 +2584,7 @@ const FileList = forwardRef(({
                                             ) : (
                                                 <span>{folder.name}</span>
                                             )}
-                                            {folder.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                            {folder.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                         </div>
                                     </>
                                 ) : isTilesView ? (
@@ -2542,10 +2610,10 @@ const FileList = forwardRef(({
                                                 ) : (
                                                     <span>{folder.name}</span>
                                                 )}
-                                                {folder.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                                {folder.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                             </div>
                                             <div className={styles.itemDetails}>
-                                                File folder
+                                                {t('File folder')}
                                             </div>
                                         </div>
                                     </>
@@ -2570,7 +2638,7 @@ const FileList = forwardRef(({
                                                 ) : (
                                                     <span>{folder.name}</span>
                                                 )}
-                                                {folder.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                                {folder.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                             </div>
                                         </div>
                                     </div>
@@ -2599,7 +2667,7 @@ const FileList = forwardRef(({
                                                     {folder.name}
                                                 </span>
                                             )}
-                                            {folder.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                            {folder.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                         </div>
                                         {viewMode === 'details' && (
                                             <>
@@ -2607,7 +2675,7 @@ const FileList = forwardRef(({
                                                     {formatDate(folder.modified || folder.updatedAt || folder.modifiedAt || folder.createdAt)}
                                                 </div>
                                                 <div className={styles.cell} style={{ width: `${columnWidths.type}px` }}>
-                                                    File folder
+                                                    {t('File folder')}
                                                 </div>
                                                 <div className={styles.cell} style={{ width: `${columnWidths.size}px` }}>
                                                     —
@@ -2659,7 +2727,6 @@ const FileList = forwardRef(({
                                 onTouchMove={handleItemTouchMove}
                                 onTouchEnd={handleItemTouchEnd}
                                 onTouchCancel={handleItemTouchEnd}
-                                style={viewMode === 'details' ? { width: `${totalColumnWidth}px` } : undefined}
                             >
                                 {isIconView ? (
                                     <>
@@ -2691,7 +2758,7 @@ const FileList = forwardRef(({
                                             ) : (
                                                 <span>{file.name}</span>
                                             )}
-                                            {file.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                            {file.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                         </div>
                                     </>
                                 ) : isTilesView ? (
@@ -2723,10 +2790,10 @@ const FileList = forwardRef(({
                                                 ) : (
                                                     <span>{file.name}</span>
                                                 )}
-                                                {file.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                                {file.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                             </div>
                                             <div className={styles.itemDetails}>
-                                                {getFileType(file.name)}<br />
+                                                {t(getFileType(file.name))}<br />
                                                 {formatFileSize(file.size)}
                                             </div>
                                         </div>
@@ -2751,7 +2818,7 @@ const FileList = forwardRef(({
                                                 ) : (
                                                     <span>{file.name}</span>
                                                 )}
-                                                {file.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                                {file.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                             </div>
                                             <div className={styles.gridFileSize}>
                                                 {formatFileSize(file.size)}
@@ -2795,7 +2862,7 @@ const FileList = forwardRef(({
                                             ) : (
                                                 <span className={styles.itemName}>{file.name}</span>
                                             )}
-                                            {file.isFavorited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
+                                            {file.isFavourited && <span className={styles.favoriteIcon}><Star size={13} fill="currentColor" /></span>}
                                         </div>
                                         {viewMode === 'details' && (
                                             <>
@@ -2803,7 +2870,7 @@ const FileList = forwardRef(({
                                                     {formatDate(file.modified || file.modifiedAt || file.createdAt)}
                                                 </div>
                                                 <div className={styles.cell} style={{ width: `${columnWidths.type}px` }}>
-                                                    {getFileType(file.name)}
+                                                    {t(getFileType(file.name))}
                                                 </div>
                                                 <div className={styles.cell} style={{ width: `${columnWidths.size}px` }}>
                                                     {formatFileSize(file.size)}

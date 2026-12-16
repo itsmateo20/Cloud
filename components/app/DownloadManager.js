@@ -6,6 +6,7 @@ import { Resizable } from "re-resizable";
 import style from './DownloadManager.module.css';
 import { useIsMobile } from '@/utils/useIsMobile';
 import { downloadManager } from '@/utils/downloadUtils';
+import { getCurrentLocale } from "@/lib/locale";
 
 const MAX_HISTORY_ITEMS = 200;
 
@@ -418,7 +419,7 @@ export function DownloadManager() {
                                                             </span>
                                                         )}
                                                         <span className={style.downloadTime}>
-                                                            {new Date(download.endTime || download.startTime).toLocaleTimeString()}
+                                                            {new Date(download.endTime || download.startTime).toLocaleTimeString(getCurrentLocale())}
                                                         </span>
                                                     </div>
                                                 </div>

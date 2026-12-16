@@ -4,6 +4,7 @@
 import style from "@/public/styles/login.module.css";
 
 import { useAuth } from "@/context/AuthProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 
@@ -25,6 +26,7 @@ import { getError } from "@/public/error/errors";
 
 export default function Page() {
     const { loading, softLoading, user, login, authWithGoogle, authWithGithub, authWithDiscord, loginWithPasskey } = useAuth();
+    const { language, t } = useLanguage();
     const isMobile = useIsMobile();
 
     const [email, setEmail] = useState("");
@@ -67,10 +69,10 @@ export default function Page() {
             if (response?.code === "account_deleted") {
                 return;
             }
-            const errorMsg = await getError(response?.code, { detailed: false, lang: "en" });
+            const errorMsg = await getError(response?.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
             setError(errorMsg.message);
         } else {
-            const errorMsg = await getError("password_requirements_false", { detailed: false, lang: "en" });
+            const errorMsg = await getError("password_requirements_false", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
             setError(errorMsg.message);
         }
     };
@@ -99,11 +101,11 @@ export default function Page() {
 
     return (
         <Layout mainStyle={style.main} loading={loading} user={user} showNavigation={isMobile === false}>
-            <h1 className={style.title}>Login</h1>
-            <h2 className={style.subtitle}>Login into your cloud storage account</h2>
+            <h1 className={style.title}>{t("Login")}</h1>
+            <h2 className={style.subtitle}>{t("Login into your cloud storage account")}</h2>
             <form onSubmit={handleLogin}>
                 <fieldset className={style.inputWithText}>
-                    <legend>Email</legend>
+                    <legend>{t("Email")}</legend>
                     <input
                         type="email"
                         name="email"
@@ -114,7 +116,7 @@ export default function Page() {
                 </fieldset>
 
                 <fieldset className={style.inputWithText}>
-                    <legend>Password</legend>
+                    <legend>{t("Password")}</legend>
                     <input
                         name="password"
                         type={isVisible ? "text" : "password"}
@@ -142,7 +144,7 @@ export default function Page() {
                     </button>
                 </fieldset>
 
-                <h2 className={style.or}>or</h2>
+                <h2 className={style.or}>{t("or")}</h2>
 
                 <div className={style.thirdPartyAuth}>
                     <GoogleAuth auth={authWithGoogle} type="login" enabled={authProviders.google} />
@@ -151,10 +153,10 @@ export default function Page() {
                     <PasskeyAuth auth={loginWithPasskey}/>
                 </div>
 
-                <button type="submit" className={style.loginButton} disabled={softLoading}>{softLoading ? <SoftLoading /> : "Log In"}</button>
+                <button type="submit" className={style.loginButton} disabled={softLoading}>{softLoading ? <SoftLoading /> : t("Log In")}</button>
             </form>
-            {smtpConfigured && <Link href="/forgot-password" className={style.signupLink}>Forgot your password?</Link>}
-            {signupEnabled && <Link href="/signup" className={style.signupLink}>Don't have an account yet? Sign Up</Link>}
+            {smtpConfigured && <Link href="/forgot-password" className={style.signupLink}>{t("Forgot your password?")}</Link>}
+            {signupEnabled && <Link href="/signup" className={style.signupLink}>{t("Don't have an account yet? Sign Up")}</Link>}
 
             {error && <p className="error">{error}</p>}
         </Layout>

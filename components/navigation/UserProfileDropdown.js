@@ -3,6 +3,7 @@
 "use client";
 
 import { useAuth } from "@/context/AuthProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 
 import { useEffect, useState, useRef } from "react";
 import gravatar from "gravatar";
@@ -17,6 +18,7 @@ import { Cog, LogOut, Settings, User, Share2, Users } from "lucide-react";
 
 export default function UserProfileDropdown({ user, mobile, onOpenSettings, onOpenShares, onOpenAdminUsers, onCloseNavigation }) {
     const { signout } = useAuth();
+    const { t } = useLanguage();
     const userProfileRef = useRef(null);
     const userDropdownRef = useRef(null);
     const hideTimeoutRef = useRef(null);
@@ -85,21 +87,21 @@ export default function UserProfileDropdown({ user, mobile, onOpenSettings, onOp
                 </div>
                 <div className={`${nav.userProfileMobileListItem} ${nav.userProfileMobileSettings}`} onClick={() => handleMobileAction(onOpenSettings)}>
                     <Settings size={25} strokeWidth={2} />
-                    <h1>Settings</h1>
+                    <h1>{t("Settings")}</h1>
                 </div>
                 <div className={`${nav.userProfileMobileListItem} ${nav.userProfileMobileSettings}`} onClick={() => handleMobileAction(() => window.open(`https://gravatar.com/emails/`, '_blank'))}>
                     <User size={25} strokeWidth={2} />
-                    <h1>Edit Gravatar</h1>
+                    <h1>{t("Edit Gravatar")}</h1>
                 </div>
                 {user?.admin && (
                     <div className={`${nav.userProfileMobileListItem} ${nav.userProfileMobileSettings}`} onClick={() => handleMobileAction(onOpenAdminUsers)}>
                         <Users size={25} strokeWidth={2} />
-                        <h1>Admin Panel</h1>
+                        <h1>{t("Admin Panel")}</h1>
                     </div>
                 )}
                 <div className={`${nav.userProfileMobileListItem} ${nav.userProfileMobileLogout}`} onClick={() => handleMobileAction(signout)}>
                     <LogOut size={23} strokeWidth={2} />
-                    <h1>Logout</h1>
+                    <h1>{t("Logout")}</h1>
                 </div>
             </div>
         );
@@ -141,12 +143,12 @@ export default function UserProfileDropdown({ user, mobile, onOpenSettings, onOp
                 }}
             >
                 <ul>
-                    <li onClick={onOpenSettings}><span>Settings</span><Cog size={22} strokeWidth={3} /></li>
-                    <li onClick={() => window.open(`https://en.gravatar.com/emails/`, '_blank')}><span>Edit Gravatar</span><User size={22} strokeWidth={3} /></li>
-                    {user?.admin && <li onClick={onOpenAdminUsers}><span>Admin Panel</span><Users size={22} strokeWidth={3} /></li>}
+                    <li onClick={onOpenSettings}><span>{t("Settings")}</span><Cog size={22} strokeWidth={3} /></li>
+                    <li onClick={() => window.open(`https://en.gravatar.com/emails/`, '_blank')}><span>{t("Edit Gravatar")}</span><User size={22} strokeWidth={3} /></li>
+                    {user?.admin && <li onClick={onOpenAdminUsers}><span>{t("Admin Panel")}</span><Users size={22} strokeWidth={3} /></li>}
                 </ul>
                 <ul>
-                    <li onClick={() => signout()}><span>Logout</span><LogOut size={22} strokeWidth={3} /></li>
+                    <li onClick={() => signout()}><span>{t("Logout")}</span><LogOut size={22} strokeWidth={3} /></li>
                 </ul>
             </div>
         </div>

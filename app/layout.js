@@ -3,6 +3,7 @@ import fonts from "@/app/fonts";
 import "@/public/styles/globals.css";
 
 import { AuthProvider } from "@/context/AuthProvider";
+import { LanguageProvider } from "@/context/LanguageProvider";
 import { ToastProvider } from "@/components/app/ToastProvider";
 import { getSiteUrl } from "@/lib/getSiteUrl";
 import { withBasePath } from "@/lib/basePath";
@@ -61,7 +62,7 @@ export async function generateMetadata() {
           type: "image/png",
         },
       ],
-      locale: "en_US",
+      locale: "en_GB",
       type: "website",
     },
     twitter: {
@@ -90,16 +91,18 @@ export const viewport = {
 
 export default async function RootLayout({ children }) {
   return (
-    <html lang="en" className={fonts.join(' ')}>
+    <html lang="en-GB" className={fonts.join(' ')}>
       <body>
         <ThemeColorSync />
-        <ToastProvider>
-          <AuthProvider>
-            {children}
-            <DownloadManager />
-            <UploadManager />
-          </AuthProvider>
-        </ToastProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <ToastProvider>
+              {children}
+              <DownloadManager />
+              <UploadManager />
+            </ToastProvider>
+          </LanguageProvider>
+        </AuthProvider>
       </body>
     </html>
   );

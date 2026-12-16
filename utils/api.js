@@ -123,6 +123,8 @@ async function makeRequest(method, url, body = null, customHeadersOrOptions = nu
     }
 }
 
+const inFlightGetRequests = new Map();
+
 export const api = {
     post: async (url, body = null, headers = null) => {
         try {
@@ -134,11 +136,34 @@ export const api = {
     },
 
     get: async (url, headers = null) => {
+        if (headers !== null) {
+            try {
+                const response = await makeRequest('GET', url, null, headers);
+                return await handleResponse(response);
+            } catch (error) {
+                return error;
+            }
+        }
+
+        const existingRequest = inFlightGetRequests.get(url);
+        if (existingRequest) return existingRequest;
+
+        const request = (async () => {
+            try {
+                const response = await makeRequest('GET', url);
+                return await handleResponse(response);
+            } catch (error) {
+                return error;
+            }
+        })();
+        inFlightGetRequests.set(url, request);
+
         try {
-            const response = await makeRequest('GET', url, null, headers);
-            return await handleResponse(response);
-        } catch (error) {
-            return error;
+            return await request;
+        } finally {
+            if (inFlightGetRequests.get(url) === request) {
+                inFlightGetRequests.delete(url);
+            }
         }
     },
 

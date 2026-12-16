@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { RotateCcw, Trash2, RefreshCw, Eye } from "lucide-react";
 import { api } from "@/utils/api";
+import { useLanguage } from "@/context/LanguageProvider";
 import SoftLoading from "@/components/SoftLoading";
 import { FileViewer } from "@/components/app/FileViewer";
 import ConfirmModal from "@/components/app/ConfirmModal";
 import styles from "./Shared.module.css";
+import { getCurrentLocale } from "@/lib/locale";
 
 export default function TrashView({ toast }) {
+    const { t } = useLanguage();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [busyId, setBusyId] = useState("");
@@ -88,36 +91,36 @@ export default function TrashView({ toast }) {
     return (
         <div className={styles.shared}>
             <div className={styles.sharedHeader}>
-                <h3>Bin</h3>
+                <h3>{t("Bin")}</h3>
                 <div className={styles.trashHeaderActions}>
                     <button type="button" className={styles.dangerButton} onClick={() => setDeleteAllConfirm(true)} disabled={loading || Boolean(busyId) || items.length === 0}>
-                        <Trash2 size={15} /> Delete all
+                        <Trash2 size={15} /> {t("Delete all")}
                     </button>
                     <button type="button" className={styles.secondaryButton} onClick={loadItems} disabled={loading || Boolean(busyId)}>
-                        <RefreshCw size={15} /> Refresh
+                        <RefreshCw size={15} /> {t("Refresh")}
                     </button>
                 </div>
             </div>
             <div className={styles.sharedMainContent}>
                 {loading ? <div className={styles.loadingCenter}><SoftLoading /></div> : items.length === 0 ? (
-                    <p className={styles.emptyHint}>The bin is empty.</p>
+                    <p className={styles.emptyHint}>{t("The bin is empty.")}</p>
                 ) : items.map((item) => (
                     <div key={item.id} className={styles.itemRow}>
                         <div>
                             <div className={styles.itemTitle}>{item.name}</div>
-                            <div className={styles.itemMeta}>{item.type} • Deleted {new Date(item.deletedAt).toLocaleString()} • Original location: {item.originalPath}</div>
+                            <div className={styles.itemMeta}>{item.type} • Deleted {new Date(item.deletedAt).toLocaleString(getCurrentLocale())} • Original location: {item.originalPath}</div>
                         </div>
                         <div className={styles.mainHeaderRow}>
                             {item.type === "file" && (
                                 <button type="button" className={styles.secondaryButton} onClick={() => setPreviewIndex(previewFiles.findIndex((file) => file.trashId === item.id))} disabled={Boolean(busyId)}>
-                                    <Eye size={15} /> Preview
+                                    <Eye size={15} /> {t("Preview")}
                                 </button>
                             )}
                             <button type="button" className={styles.secondaryButton} onClick={() => act(item.id, "restore")} disabled={Boolean(busyId)}>
-                                <RotateCcw size={15} /> Restore
+                                <RotateCcw size={15} /> {t("Restore")}
                             </button>
                             <button type="button" className={styles.dangerButton} onClick={() => setDeleteConfirm(item)} disabled={Boolean(busyId)}>
-                                <Trash2 size={15} /> Delete forever
+                                <Trash2 size={15} /> {t("Delete forever")}
                             </button>
                         </div>
                     </div>
@@ -135,9 +138,9 @@ export default function TrashView({ toast }) {
             )}
             <ConfirmModal
                 open={deleteAllConfirm}
-                title="Empty Bin"
+                title={t("Empty Bin")}
                 message={`Permanently delete all ${items.length} items in the Bin? This cannot be undone.`}
-                confirmLabel="Delete all"
+                confirmLabel={t("Delete all")}
                 destructive
                 isLoading={busyId === "all"}
                 onCancel={() => setDeleteAllConfirm(false)}
@@ -145,9 +148,9 @@ export default function TrashView({ toast }) {
             />
             <ConfirmModal
                 open={Boolean(deleteConfirm)}
-                title="Delete forever"
+                title={t("Delete forever")}
                 message={deleteConfirm ? `Permanently delete "${deleteConfirm.name}"? This cannot be undone.` : ""}
-                confirmLabel="Delete"
+                confirmLabel={t("Delete")}
                 destructive
                 isLoading={busyId === deleteConfirm?.id}
                 onCancel={() => setDeleteConfirm(null)}

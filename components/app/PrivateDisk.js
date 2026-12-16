@@ -6,6 +6,7 @@ import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import SoftLoading from "@/components/SoftLoading";
 import styles from "./PrivateDisk.module.css";
+import DropdownSelect from "./DropdownSelect";
 
 const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile = false }, ref) {
     const diskName = mobile ? "Private Storage" : "Private Disk";
@@ -89,10 +90,16 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                 </p>
 
                 {!status?.configured ? (
-                    <select className={styles.select} value={unlockType} onChange={(event) => setUnlockType(event.target.value)}>
-                        <option value="pin">PIN</option>
-                        <option value="password">Password</option>
-                    </select>
+                    <DropdownSelect
+                        className={styles.select}
+                        value={unlockType}
+                        onChange={setUnlockType}
+                        ariaLabel="Unlock method"
+                        options={[
+                            { value: "pin", label: "PIN" },
+                            { value: "password", label: "Password" }
+                        ]}
+                    />
                 ) : (
                     <p className={styles.typeIndicator}>Method: <strong>{unlockType.toUpperCase()}</strong></p>
                 )}

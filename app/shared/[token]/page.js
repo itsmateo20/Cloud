@@ -9,6 +9,7 @@ import SoftLoading from "@/components/SoftLoading";
 import { withBasePath } from "@/lib/basePath";
 import loadingStyles from "@/public/styles/loading.module.css";
 import styles from "./page.module.css";
+import { getCurrentLocale } from "@/lib/locale";
 
 function getFileType(name) {
     const ext = String(name || "").split(".").pop()?.toLowerCase();
@@ -111,7 +112,7 @@ export default function SharedPage() {
                     <h1 className={styles.heroTitle}>{share.name}</h1>
                     <p className={styles.subtleText}>
                         {share.requireLogin ? "Login protected share" : "Public share"}
-                        {share.expiresAt ? ` • Expires ${new Date(share.expiresAt).toLocaleString()}` : ""}
+                        {share.expiresAt ? ` • Expires ${new Date(share.expiresAt).toLocaleString(getCurrentLocale())}` : ""}
                     </p>
                 </div>
                 <div className={styles.headerActions}>

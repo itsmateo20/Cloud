@@ -9,6 +9,7 @@ import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import ConfirmModal from "@/components/app/ConfirmModal";
 import styles from "./Shared.module.css";
+import { getCurrentLocale } from "@/lib/locale";
 
 function encodePasscode(passcode) {
     const value = String(passcode || "");
@@ -416,7 +417,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                 ) : (
                     <>
                         <div className={styles.mainHeaderRow}>
-                            <div><h4>{selectedShareData.name}</h4><p className={styles.metaLine}>{selectedShareData.expiresAt ? `Expires ${new Date(selectedShareData.expiresAt).toLocaleString()}` : "No expiration"}</p></div>
+                            <div><h4>{selectedShareData.name}</h4><p className={styles.metaLine}>{selectedShareData.expiresAt ? `Expires ${new Date(selectedShareData.expiresAt).toLocaleString(getCurrentLocale())}` : "No expiration"}</p></div>
                             <div>
                                 <button type="button" className={styles.dangerButton} onClick={() => setLeaveConfirm({ open: true, share: selectedMeta, loading: false })}><LogOut size={15} /> Remove me from this share</button>
                                 <a href={withBasePath(`/api/shares/access/${selectedShareData.token}/download-all${passcodeQuery(selectedPasscode)}`)} className={styles.secondaryButton}><Download size={15} /> Download all</a>

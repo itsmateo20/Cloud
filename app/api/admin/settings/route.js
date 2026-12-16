@@ -3,6 +3,8 @@ import prisma from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ensureAdminSession } from "@/lib/adminAuth";
 
+const validDefaultLanguages = ["en_UK", "pl_PL"];
+
 function publicSettings(settings) {
     return {
         ...settings,
@@ -32,10 +34,14 @@ export async function POST(req) {
         (!Number.isInteger(Number(body.smtpPort)) || Number(body.smtpPort) < 1 || Number(body.smtpPort) > 65535)) {
         return NextResponse.json({ success: false, code: "invalid_smtp_port", message: "SMTP port must be between 1 and 65535." }, { status: 400 });
     }
+    if (body.defaultLanguage !== undefined && !validDefaultLanguages.includes(body.defaultLanguage)) {
+        return NextResponse.json({ success: false, code: "invalid_default_language", message: "Default language must be en_UK or pl_PL." }, { status: 400 });
+    }
 
     const settings = await prisma.appSettings.upsert({
         where: { id: 1 },
         update: {
+            ...(body.defaultLanguage !== undefined ? { defaultLanguage: body.defaultLanguage } : {}),
             ...(typeof body.signupEnabled === "boolean" ? { signupEnabled: body.signupEnabled } : {}),
             ...(typeof body.googleAuthEnabled === "boolean" ? { googleAuthEnabled: body.googleAuthEnabled } : {}),
             ...(typeof body.githubAuthEnabled === "boolean" ? { githubAuthEnabled: body.githubAuthEnabled } : {}),
@@ -55,6 +61,7 @@ export async function POST(req) {
         },
         create: {
             id: 1,
+            defaultLanguage: body.defaultLanguage || "en_UK",
             signupEnabled: body.signupEnabled !== false,
             googleAuthEnabled: body.googleAuthEnabled !== false,
             githubAuthEnabled: body.githubAuthEnabled !== false,

@@ -13,6 +13,8 @@ import { withBasePath } from '@/lib/basePath';
 import { useIsMobile } from '@/utils/useIsMobile';
 import { rawImageDataToJpegBlob } from '@/utils/rawPreview';
 import { getMimeType, RAW_IMAGE_EXTENSIONS } from '@/lib/mimeTypes';
+import { getCurrentLocale } from "@/lib/locale";
+import { useLanguage } from "@/context/LanguageProvider";
 import Prism from 'prismjs';
 import { marked } from 'marked';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -69,6 +71,17 @@ import {
     FileText
 } from 'lucide-react';
 
+const FILE_TYPE_TRANSLATION_KEYS = {
+    unknown: 'File',
+    image: 'Image',
+    video: 'Video',
+    audio: 'Audio',
+    raw: 'Raw Image',
+    text: 'Text Document',
+    code: 'Code',
+    pdf: 'PDF Document'
+};
+
 export function FileViewer({
     isOpen,
     currentFileIndex,
@@ -80,6 +93,7 @@ export function FileViewer({
     mobile = false
 }) {
     const isMobile = useIsMobile();
+    const { t } = useLanguage();
     const isMobileView = mobile === true || isMobile === true;
     const [isLoading, setIsLoading] = useState(true);
     const [showDropdown, setShowDropdown] = useState(false);
@@ -399,7 +413,8 @@ export function FileViewer({
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
-        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        const locale = getCurrentLocale();
+        return date.toLocaleDateString(locale) + ' ' + date.toLocaleTimeString(locale);
     };
 
     const hasGPSData = (file) => {
@@ -1911,7 +1926,7 @@ export function FileViewer({
                                                 onClick={() => handleAction('favorite')}
                                                 title="Favorite"
                                             >
-                                                <Star size={20} fill={currentFile.isFavorited ? "currentColor" : "none"} />
+                                                <Star size={20} fill={currentFile.isFavourited ? "currentColor" : "none"} />
                                             </button>
 
                                             <div className={style.dropdown} ref={dropdownRef}>
@@ -2205,7 +2220,7 @@ export function FileViewer({
                         </div>
                         <div className={style.fileInfoItem}>
                             <span>Type:</span>
-                            <span>{getFileType(currentFile.name)}</span>
+                            <span>{t(FILE_TYPE_TRANSLATION_KEYS[getFileType(currentFile.name)] || 'File')}</span>
                         </div>
                         {currentFile.name && currentFile.name.includes('.') && (
                             <div className={style.fileInfoItem}>
@@ -2318,7 +2333,7 @@ export function FileViewer({
                                 </div>
                                 <div className={style.fileInfoItem}>
                                     <span>Type:</span>
-                                    <span>{getFileType(currentFile.name)}</span>
+                                    <span>{t(FILE_TYPE_TRANSLATION_KEYS[getFileType(currentFile.name)] || 'File')}</span>
                                 </div>
                                 {currentFile.name && currentFile.name.includes('.') && (
                                     <div className={style.fileInfoItem}>

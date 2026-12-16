@@ -1,4 +1,4 @@
-// app/api/user/favorites/route.js
+// app/api/user/favourites/route.js
 
 import { getSession } from "@/lib/session";
 import prisma from "@/lib/db";
@@ -10,20 +10,20 @@ export async function GET() {
 
     const favoriteFiles = await prisma.user.findUnique({
         where: { id: session.user.id },
-        include: { favoritedFiles: true, favoritedFolders: true }
+        include: { favouritedFiles: true, favouritedFolders: true }
     });
     const validFiles = [];
     const validFolders = [];
     const orphanedFileIds = [];
     const orphanedFolderIds = [];
-    for (const file of favoriteFiles.favoritedFiles) {
+    for (const file of favoriteFiles.favouritedFiles) {
         try {
             validFiles.push(file);
         } catch (error) {
             orphanedFileIds.push(file.id);
         }
     }
-    for (const folder of favoriteFiles.favoritedFolders) {
+    for (const folder of favoriteFiles.favouritedFolders) {
         try {
             validFolders.push(folder);
         } catch (error) {
@@ -34,7 +34,7 @@ export async function GET() {
         await prisma.user.update({
             where: { id: session.user.id },
             data: {
-                favoritedFiles: {
+                favouritedFiles: {
                     disconnect: orphanedFileIds.map(id => ({ id }))
                 }
             }
@@ -45,7 +45,7 @@ export async function GET() {
         await prisma.user.update({
             where: { id: session.user.id },
             data: {
-                favoritedFolders: {
+                favouritedFolders: {
                     disconnect: orphanedFolderIds.map(id => ({ id }))
                 }
             }
@@ -87,7 +87,7 @@ export async function POST(req) {
                     if (folder) {
                         await prisma.user.update({
                             where: { id: session.user.id },
-                            data: { favoritedFolders: { connect: { id: folder.id } } }
+                            data: { favouritedFolders: { connect: { id: folder.id } } }
                         });
                     }
                 } else {
@@ -101,14 +101,14 @@ export async function POST(req) {
                     if (file) {
                         await prisma.user.update({
                             where: { id: session.user.id },
-                            data: { favoritedFiles: { connect: { id: file.id } } }
+                            data: { favouritedFiles: { connect: { id: file.id } } }
                         });
                     }
                 }
             }
             try {
                 const room = `user:${session.user.id}`;
-                global.io?.to(room).emit('favorites-updated', { userId: session.user.id });
+                global.io?.to(room).emit('favourites-updated', { userId: session.user.id });
             } catch { }
         } else if (action === "remove") {
             for (const item of items) {
@@ -131,22 +131,22 @@ export async function POST(req) {
                     if (folder) {
                         await prisma.user.update({
                             where: { id: session.user.id },
-                            data: { favoritedFolders: { disconnect: { id: folder.id } } }
+                            data: { favouritedFolders: { disconnect: { id: folder.id } } }
                         });
                     } else {
-                        const userWithFavorites = await prisma.user.findUnique({
+                        const userWithFavourites = await prisma.user.findUnique({
                             where: { id: session.user.id },
-                            include: { favoritedFolders: true }
+                            include: { favouritedFolders: true }
                         });
 
-                        const folderToRemove = userWithFavorites.favoritedFolders.find(f =>
+                        const folderToRemove = userWithFavourites.favouritedFolders.find(f =>
                             f.name === item.name || f.path === item.path
                         );
 
                         if (folderToRemove) {
                             await prisma.user.update({
                                 where: { id: session.user.id },
-                                data: { favoritedFolders: { disconnect: { id: folderToRemove.id } } }
+                                data: { favouritedFolders: { disconnect: { id: folderToRemove.id } } }
                             });
                         }
                     }
@@ -169,22 +169,22 @@ export async function POST(req) {
                     if (file) {
                         await prisma.user.update({
                             where: { id: session.user.id },
-                            data: { favoritedFiles: { disconnect: { id: file.id } } }
+                            data: { favouritedFiles: { disconnect: { id: file.id } } }
                         });
                     } else {
-                        const userWithFavorites = await prisma.user.findUnique({
+                        const userWithFavourites = await prisma.user.findUnique({
                             where: { id: session.user.id },
-                            include: { favoritedFiles: true }
+                            include: { favouritedFiles: true }
                         });
 
-                        const fileToRemove = userWithFavorites.favoritedFiles.find(f =>
+                        const fileToRemove = userWithFavourites.favouritedFiles.find(f =>
                             f.name === item.name || f.path === item.path
                         );
 
                         if (fileToRemove) {
                             await prisma.user.update({
                                 where: { id: session.user.id },
-                                data: { favoritedFiles: { disconnect: { id: fileToRemove.id } } }
+                                data: { favouritedFiles: { disconnect: { id: fileToRemove.id } } }
                             });
                         }
                     }
@@ -192,7 +192,7 @@ export async function POST(req) {
             }
             try {
                 const room = `user:${session.user.id}`;
-                global.io?.to(room).emit('favorites-updated', { userId: session.user.id });
+                global.io?.to(room).emit('favourites-updated', { userId: session.user.id });
             } catch { }
         } else if (action === "update-path") {
             for (const item of items) {
@@ -234,17 +234,17 @@ export async function POST(req) {
             }
             try {
                 const room = `user:${session.user.id}`;
-                global.io?.to(room).emit('favorites-updated', { userId: session.user.id });
+                global.io?.to(room).emit('favourites-updated', { userId: session.user.id });
             } catch { }
         } else if (action === "cleanup-orphaned") {
             const allFavoriteFiles = await prisma.user.findUnique({
                 where: { id: session.user.id },
-                include: { favoritedFiles: true, favoritedFolders: true }
+                include: { favouritedFiles: true, favouritedFolders: true }
             });
 
             const orphanedFileIds = [];
             const orphanedFolderIds = [];
-            for (const file of allFavoriteFiles.favoritedFiles) {
+            for (const file of allFavoriteFiles.favouritedFiles) {
                 const exists = await prisma.file.findFirst({
                     where: {
                         id: file.id,
@@ -256,7 +256,7 @@ export async function POST(req) {
                     orphanedFileIds.push(file.id);
                 }
             }
-            for (const folder of allFavoriteFiles.favoritedFolders) {
+            for (const folder of allFavoriteFiles.favouritedFolders) {
                 const exists = await prisma.folder.findFirst({
                     where: {
                         id: folder.id,
@@ -272,7 +272,7 @@ export async function POST(req) {
                 await prisma.user.update({
                     where: { id: session.user.id },
                     data: {
-                        favoritedFiles: {
+                        favouritedFiles: {
                             disconnect: orphanedFileIds.map(id => ({ id }))
                         }
                     }
@@ -283,7 +283,7 @@ export async function POST(req) {
                 await prisma.user.update({
                     where: { id: session.user.id },
                     data: {
-                        favoritedFolders: {
+                        favouritedFolders: {
                             disconnect: orphanedFolderIds.map(id => ({ id }))
                         }
                     }
@@ -293,7 +293,7 @@ export async function POST(req) {
             return NextResponse.json({
                 success: true,
                 cleaned: orphanedFileIds.length + orphanedFolderIds.length,
-                message: `Removed ${orphanedFileIds.length + orphanedFolderIds.length} orphaned favorites`
+                message: `Removed ${orphanedFileIds.length + orphanedFolderIds.length} orphaned favourites`
             }, { status: 200 });
         }
 
@@ -308,31 +308,31 @@ export async function POST(req) {
             if (fileId) {
                 await prisma.user.update({
                     where: { id: session.user.id },
-                    data: { favoritedFiles: { connect: { id: fileId } } }
+                    data: { favouritedFiles: { connect: { id: fileId } } }
                 });
             } else {
                 await prisma.user.update({
                     where: { id: session.user.id },
-                    data: { favoritedFolders: { connect: { id: folderId } } }
+                    data: { favouritedFolders: { connect: { id: folderId } } }
                 });
             }
         } else if (action === "remove") {
             if (fileId) {
                 await prisma.user.update({
                     where: { id: session.user.id },
-                    data: { favoritedFiles: { disconnect: { id: fileId } } }
+                    data: { favouritedFiles: { disconnect: { id: fileId } } }
                 });
             } else {
                 await prisma.user.update({
                     where: { id: session.user.id },
-                    data: { favoritedFolders: { disconnect: { id: folderId } } }
+                    data: { favouritedFolders: { disconnect: { id: folderId } } }
                 });
             }
         }
 
         try {
             const room = `user:${session.user.id}`;
-            global.io?.to(room).emit('favorites-updated', { userId: session.user.id });
+            global.io?.to(room).emit('favourites-updated', { userId: session.user.id });
         } catch { }
         return NextResponse.json({ success: true }, { status: 200 });
     }

@@ -6,6 +6,24 @@ import React, { useEffect, useCallback, useRef, useState } from 'react';
 import styles from './FilePropertiesModal.module.css';
 import { X, Copy, Star, FileText, Image, Video, Music, Archive, Camera } from 'lucide-react';
 import { useIsMobile } from '@/utils/useIsMobile';
+import { getCurrentLocale } from "@/lib/locale";
+import { useLanguage } from "@/context/LanguageProvider";
+
+const FILE_TYPE_TRANSLATION_KEYS = {
+    folder: 'File folder',
+    file: 'File',
+    image: 'Image',
+    raw: 'Raw Image',
+    'raw image': 'Raw Image',
+    video: 'Video',
+    audio: 'Audio',
+    document: 'Document',
+    code: 'Code',
+    archive: 'Archive',
+    executable: 'Executable',
+    other: 'Other',
+    unknown: 'Unknown'
+};
 
 function formatSize(size) {
     if (size == null) return '—';
@@ -57,6 +75,7 @@ function getMimeTypeCategory(filename) {
 
 export default function FilePropertiesModal({ open, items = [], onClose }) {
     const isMobile = useIsMobile();
+    const { t } = useLanguage();
     const [visible, setVisible] = useState(open);
     const [closing, setClosing] = useState(false);
     const [metadata, setMetadata] = useState({});
@@ -203,7 +222,8 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
     const dateString = (ts) => {
         if (!ts) return '—';
         const date = new Date(ts);
-        return date.toLocaleString() + ` (${date.toLocaleDateString()})`;
+        const locale = getCurrentLocale();
+        return date.toLocaleString(locale) + ` (${date.toLocaleDateString(locale)})`;
     };
 
     const formatAge = (ts) => {
@@ -243,7 +263,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                     <div className={styles.titleRow}>
                         {!multiple && getFileIcon(first.name, first.isDirectory)}
                         <h3 className={styles.title}>{multiple ? `${items.length} items selected` : first.name}</h3>
-                        {!multiple && first.isFavorited && <Star size={16} className={styles.favoriteStar} />}
+                        {!multiple && first.isFavourited && <Star size={16} className={styles.favoriteStar} />}
                     </div>
                     <button className={styles.closeBtn} onClick={closeModal}><X size={18} /></button>
                 </div>
@@ -258,7 +278,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                         <div className={styles.kv}>
                             <div className={styles.kvLabel}>Type</div>
                             <div className={styles.kvValue}>
-                                {multiple ? `${distinctTypes.length} types` : first.type || (first.isDirectory ? 'Folder' : metadata.category || 'File')}
+                                {multiple ? `${distinctTypes.length} types` : t(FILE_TYPE_TRANSLATION_KEYS[String(first.type || (first.isDirectory ? 'folder' : metadata.category || 'File')).toLowerCase()] || first.type || metadata.category || 'File')}
                             </div>
                         </div>
                         {!multiple && !(first.isDirectory || first.type === 'folder') && metadata.extension && (
@@ -277,7 +297,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                             <div className={styles.kvValue}>
                                 {multiple ? formatSize(totalSize) : formatSize(first.size)}
                                 {!multiple && first.size && (
-                                    <span className={styles.sizeDetails}> ({first.size?.toLocaleString()} bytes)</span>
+                                    <span className={styles.sizeDetails}> ({first.size?.toLocaleString(getCurrentLocale())} bytes)</span>
                                 )}
                             </div>
                         </div>
@@ -320,7 +340,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                             {metadata.itemCount != null && (
                                 <div className={styles.kv}>
                                     <div className={styles.kvLabel}>Items</div>
-                                    <div className={styles.kvValue}>{metadata.itemCount.toLocaleString()} item{metadata.itemCount !== 1 ? 's' : ''}</div>
+                                    <div className={styles.kvValue}>{metadata.itemCount.toLocaleString(getCurrentLocale())} item{metadata.itemCount !== 1 ? 's' : ''}</div>
                                 </div>
                             )}
                             {metadata.hasSubfolders != null && (
@@ -335,7 +355,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                                     <div className={styles.kvValue}>
                                         {formatSize(metadata.folderSize)}
                                         {metadata.folderSize > 0 && (
-                                            <span className={styles.sizeDetails}> ({metadata.folderSize.toLocaleString()} bytes)</span>
+                                            <span className={styles.sizeDetails}> ({metadata.folderSize.toLocaleString(getCurrentLocale())} bytes)</span>
                                         )}
                                     </div>
                                 </div>

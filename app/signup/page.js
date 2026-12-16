@@ -4,6 +4,7 @@
 import style from "@/public/styles/signup.module.css";
 
 import { useAuth } from "@/context/AuthProvider";
+import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 
@@ -24,6 +25,7 @@ import { getError } from "@/public/error/errors";
 
 export default function Page() {
     const { loading, softLoading, user, signup, authWithGoogle, authWithGithub, authWithDiscord } = useAuth();
+    const { language, t } = useLanguage();
     const isMobile = useIsMobile();
 
     const [email, setEmail] = useState("");
@@ -67,10 +69,10 @@ export default function Page() {
             setError("");
             if (passwordRequirements.uppercase && passwordRequirements.lowercase && passwordRequirements.number && passwordRequirements.special && passwordRequirements.minLength && passwordRequirements.matching) {
                 const response = await signup(email, password);
-                const errorMsg = await getError(response?.code, { detailed: false, lang: "en" });
+                const errorMsg = await getError(response?.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
                 setError(errorMsg.message);
             } else {
-                const errorMsg = await getError("password_requirements_false", { detailed: false, lang: "en" });
+                const errorMsg = await getError("password_requirements_false", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
                 setError(errorMsg.message);
             }
         }
@@ -102,13 +104,13 @@ export default function Page() {
 
     return (
         <Layout mainStyle={style.main} loading={loading} user={user} showNavigation={isMobile === false}>
-            <h1 className={style.title}>{isFirstAdmin ? "Create Admin Account" : "Signup"}</h1>
-            <h2 className={style.subtitle}>{isFirstAdmin ? "Set up the first administrator account for Cloud" : "Make an account for your cloud storage"}</h2>
-            {!signupEnabled && <p className="error">Sign up has been disabled by an administrator.</p>}
+            <h1 className={style.title}>{isFirstAdmin ? t("Create Admin Account") : t("Signup")}</h1>
+            <h2 className={style.subtitle}>{isFirstAdmin ? t("Set up the first administrator account for Cloud") : t("Make an account for your cloud storage")}</h2>
+            {!signupEnabled && <p className="error">{t("Sign up has been disabled by an administrator.")}</p>}
             {signupEnabled && <>
                 <form onSubmit={handleSignup}>
                     <fieldset className={style.inputWithText}>
-                        <legend>Email</legend>
+                        <legend>{t("Email")}</legend>
                         <input
                             type="email"
                             name="email"
@@ -117,7 +119,7 @@ export default function Page() {
                             required />
                     </fieldset>
                     <fieldset className={style.inputWithText}>
-                        <legend>Password</legend>
+                        <legend>{t("Password")}</legend>
                         <input
                             name="password"
                             type={isVisible ? "text" : "password"}
@@ -129,7 +131,7 @@ export default function Page() {
                         <button
                             type="button"
                             onClick={toggleVisibility}
-                            aria-label="Toggle Password Visibility"
+                            aria-label={t("Toggle Password Visibility")}
                         >
                             <Image
                                 src={
@@ -146,7 +148,7 @@ export default function Page() {
                     </fieldset>
 
                     <fieldset className={style.inputWithText}>
-                        <legend>Repeat Password</legend>
+                        <legend>{t("Repeat Password")}</legend>
                         <input
                             name="repeatPassword"
                             type={isVisible ? "text" : "password"}
@@ -158,7 +160,7 @@ export default function Page() {
                         <button
                             type="button"
                             onClick={toggleVisibility}
-                            aria-label="Toggle Repeat Password Visibility"
+                            aria-label={t("Toggle Repeat Password Visibility")}
                         >
                             <Image
                                 src={
@@ -175,17 +177,17 @@ export default function Page() {
                     </fieldset>
 
                     <div className={style.passwordRequirements}>
-                        <h1>{passwordRequirements.uppercase ? <Check size={20} /> : <X size={20} />} Uppercase letter</h1>
-                        <h1>{passwordRequirements.lowercase ? <Check size={20} /> : <X size={20} />} Lowercase letter</h1>
-                        <h1>{passwordRequirements.number ? <Check size={20} /> : <X size={20} />} Number</h1>
-                        <h1>{passwordRequirements.special ? <Check size={20} /> : <X size={20} />} Special character</h1>
-                        <h1>{passwordRequirements.minLength ? <Check size={20} /> : <X size={20} />} 8 characters</h1>
-                        <h1>{passwordRequirements.matching ? <Check size={20} /> : <X size={20} />} Match passwords</h1>
+                        <h1>{passwordRequirements.uppercase ? <Check size={20} /> : <X size={20} />} {t("Uppercase letter")}</h1>
+                        <h1>{passwordRequirements.lowercase ? <Check size={20} /> : <X size={20} />} {t("Lowercase letter")}</h1>
+                        <h1>{passwordRequirements.number ? <Check size={20} /> : <X size={20} />} {t("Number")}</h1>
+                        <h1>{passwordRequirements.special ? <Check size={20} /> : <X size={20} />} {t("Special character")}</h1>
+                        <h1>{passwordRequirements.minLength ? <Check size={20} /> : <X size={20} />} {t("8 characters")}</h1>
+                        <h1>{passwordRequirements.matching ? <Check size={20} /> : <X size={20} />} {t("Match passwords")}</h1>
                     </div>
 
                     {authProviders.google || authProviders.github || authProviders.discord ? (
                         <>
-                            <h2 className={style.or}>or</h2>
+                            <h2 className={style.or}>{t("or")}</h2>
                             <div className={style.thirdPartyAuth}>
                                 <GoogleAuth auth={authWithGoogle} type="signup" enabled={authProviders.google} />
                                 <GithubAuth auth={authWithGithub} type="signup" enabled={authProviders.github} />
@@ -196,9 +198,9 @@ export default function Page() {
                         <div style={{ marginTop: "80px" }} />
                     )}
 
-                    <button type="submit" className={style.signupButton} disabled={softLoading}>{softLoading ? <SoftLoading /> : "Sign Up"}</button>
+                    <button type="submit" className={style.signupButton} disabled={softLoading}>{softLoading ? <SoftLoading /> : t("Sign Up")}</button>
                 </form>
-                <Link href="/login" className={style.loginLink}>Already have an account? Log In</Link>
+                <Link href="/login" className={style.loginLink}>{t("Already have an account? Log In")}</Link>
 
                 {error && <p className="error">{error}</p>}
             </>}

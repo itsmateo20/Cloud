@@ -87,7 +87,6 @@ export const AuthProvider = ({ children, locked = true }) => {
 
                 const sessionRes = await api.post("/api/auth/session");
                 const isAuthenticated = sessionRes.success;
-
                 if (!isAuthenticated && sessionRes?.code === "token_revoked") {
                     if (pathname !== "/logged-out") {
                         router.push("/logged-out?reason=remote");
@@ -117,7 +116,6 @@ export const AuthProvider = ({ children, locked = true }) => {
                 }
 
             } catch (error) {
-
             } finally {
                 setLoading(false);
             }

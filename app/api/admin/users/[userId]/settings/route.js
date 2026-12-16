@@ -10,6 +10,13 @@ const validViews = ["extraLargeIcons", "largeIcons", "mediumIcons", "smallIcons"
 const validSorts = ["name", "date", "size", "type"];
 const validQualities = ["best", "medium", "low"];
 const validThumbnailResolutions = ["high", "medium", "low"];
+const validLanguages = ["en_UK", "en_GB", "en_US", "pl_PL", "en", "pl"];
+
+const normalizeStoredLanguage = (language) => {
+    if (language === "pl") return "pl_PL";
+    if (["en", "en_US", "en_GB"].includes(language)) return "en_UK";
+    return language;
+};
 
 function validateSettings(data) {
     if (data.theme && !validThemes.includes(data.theme)) return "Invalid theme";
@@ -18,6 +25,7 @@ function validateSettings(data) {
     if (data.imageQuality && !validQualities.includes(data.imageQuality)) return "Invalid image quality";
     if (data.uploadQuality && !validQualities.includes(data.uploadQuality)) return "Invalid upload quality";
     if (data.thumbnailResolution && !validThumbnailResolutions.includes(data.thumbnailResolution)) return "Invalid thumbnail resolution";
+    if (data.language !== undefined && !validLanguages.includes(data.language)) return "Invalid language";
     return null;
 }
 
@@ -42,11 +50,15 @@ export async function GET(_req, context) {
 
         let settings = user.settings;
         if (!settings) {
+            const appSettings = await prisma.appSettings.findUnique({
+                where: { id: 1 },
+                select: { defaultLanguage: true }
+            });
             settings = await prisma.userSettings.create({
                 data: {
                     userId,
                     theme: "device",
-                    language: "en_US",
+                    language: appSettings?.defaultLanguage || "en_UK",
                     defaultView: "details",
                     defaultSort: "name",
                     imageQuality: "best",
@@ -54,6 +66,14 @@ export async function GET(_req, context) {
                     thumbnailResolution: "medium",
                 }
             });
+        } else {
+            const normalizedLanguage = normalizeStoredLanguage(settings.language);
+            if (settings.language !== normalizedLanguage) {
+                settings = await prisma.userSettings.update({
+                    where: { userId },
+                    data: { language: normalizedLanguage }
+                });
+            }
         }
 
         return NextResponse.json({ success: true, settings });
@@ -84,20 +104,26 @@ export async function POST(req, context) {
 
         const updateData = {};
         if (payload.theme !== undefined) updateData.theme = payload.theme;
-        if (payload.language !== undefined) updateData.language = payload.language;
+        if (payload.language !== undefined) updateData.language = normalizeStoredLanguage(payload.language);
         if (payload.defaultView !== undefined) updateData.defaultView = payload.defaultView;
         if (payload.defaultSort !== undefined) updateData.defaultSort = payload.defaultSort;
         if (payload.imageQuality !== undefined) updateData.imageQuality = payload.imageQuality;
         if (payload.uploadQuality !== undefined) updateData.uploadQuality = payload.uploadQuality;
         if (payload.thumbnailResolution !== undefined) updateData.thumbnailResolution = payload.thumbnailResolution;
 
+        const appSettings = payload.language === undefined
+            ? await prisma.appSettings.findUnique({
+                where: { id: 1 },
+                select: { defaultLanguage: true }
+            })
+            : null;
         const settings = await prisma.userSettings.upsert({
             where: { userId },
             update: updateData,
             create: {
                 userId,
                 theme: payload.theme || "device",
-                language: payload.language || "en_US",
+                language: normalizeStoredLanguage(payload.language || appSettings?.defaultLanguage || "en_UK"),
                 defaultView: payload.defaultView || "details",
                 defaultSort: payload.defaultSort || "name",
                 imageQuality: payload.imageQuality || "best",
