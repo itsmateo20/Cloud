@@ -4,8 +4,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './NewItemModal.module.css';
 import { X, FolderPlus, FileIcon, FileText, AlertCircle } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageProvider';
 
 export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], initialType = 'folder' }) {
+    const { t } = useLanguage();
     const [name, setName] = useState('');
     const [type, setType] = useState(initialType || 'folder');
     const [error, setError] = useState('');
@@ -51,11 +53,11 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
 
     const validate = (raw) => {
         const trimmed = raw.trim();
-        if (!trimmed) return 'Name required';
-        if (ILLEGAL.test(trimmed)) return 'Name contains illegal characters ( \\ / : * ? " < > | )';
-        if (trimmed.includes('..')) return 'Name cannot contain ..';
-        if (existingNames.map(n => n.toLowerCase()).includes(trimmed.toLowerCase())) return 'An item with that name already exists';
-        if (trimmed.length > 255) return 'Name too long';
+        if (!trimmed) return t('Name required');
+        if (ILLEGAL.test(trimmed)) return t('Name contains illegal characters');
+        if (trimmed.includes('..')) return t('Name cannot contain ..');
+        if (existingNames.map(n => n.toLowerCase()).includes(trimmed.toLowerCase())) return t('An item with that name already exists');
+        if (trimmed.length > 255) return t('Name too long');
         return '';
     };
 
@@ -71,13 +73,13 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
         try {
             const res = await onCreate({ type, name: trimmed });
             if (!res?.success) {
-                setError(res?.error || 'Creation failed');
+                setError(res?.error || t('Creation failed'));
                 setIsSubmitting(false);
                 return;
             }
             onClose();
         } catch (err) {
-            setError(err.message || 'Unexpected error');
+            setError(err.message || t('Unexpected error'));
             setIsSubmitting(false);
         }
     };
@@ -130,14 +132,14 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
         <div className={`${styles.overlay} ${closing ? styles.overlayClosing : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <form className={`${styles.modal} ${closing ? styles.modalClosing : ''}`} onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
                 <div className={styles.header}>
-                    <h2 className={styles.title}>Create New Item</h2>
-                    <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
+                    <h2 className={styles.title}>{t('Create New Item')}</h2>
+                    <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t('Close')}>
                         <X size={18} />
                     </button>
                 </div>
 
                 <div className={styles.fieldGroup}>
-                    <label className={styles.label} htmlFor="new-item-name">Name</label>
+                    <label className={styles.label} htmlFor="new-item-name">{t('Name')}</label>
                     <div className={styles.inputRow}>
                         <div className={styles.inputWrapper}>
                             <input
@@ -145,38 +147,38 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
                                 ref={inputRef}
                                 className={styles.input}
                                 value={name}
-                                placeholder={type === 'folder' ? 'New folder' : type === 'file' ? 'New file' : 'New text document'}
+                                placeholder={type === 'folder' ? t('New folder') : type === 'file' ? t('New file') : t('New text document')}
                                 onChange={(e) => handleNameChange(e.target.value)}
                                 autoComplete="off"
                                 spellCheck={false}
                             />
                         </div>
                     </div>
-                    <div className={styles.hint}>Illegal: \\ / : * ? " &lt; &gt; | — duplicates ignored (case-insensitive)</div>
+                    <div className={styles.hint}>{t('Illegal characters hint')}</div>
                     {error && (
                         <div className={styles.error}><AlertCircle size={14} style={{ marginRight: 4 }} /> {error}</div>
                     )}
                 </div>
 
                 <div className={styles.fieldGroup}>
-                    <span className={styles.label}>Type</span>
+                    <span className={styles.label}>{t('Type')}</span>
                     <div className={styles.typeSelector}>
                         <button type="button" className={`${styles.typeOption} ${type === 'folder' ? styles.typeOptionActive : ''}`} onClick={() => setTypeAndMaybeAdjustName('folder')}>
-                            <FolderPlus size={16} /> Folder
+                            <FolderPlus size={16} /> {t('Folder')}
                         </button>
                         <button type="button" className={`${styles.typeOption} ${type === 'file' ? styles.typeOptionActive : ''}`} onClick={() => setTypeAndMaybeAdjustName('file')}>
-                            <FileIcon size={16} /> File
+                            <FileIcon size={16} /> {t('File')}
                         </button>
                         <button type="button" className={`${styles.typeOption} ${type === 'text' ? styles.typeOptionActive : ''}`} onClick={() => setTypeAndMaybeAdjustName('text')}>
-                            <FileText size={16} /> Text
+                            <FileText size={16} /> {t('Text')}
                         </button>
                     </div>
                 </div>
 
                 <div className={styles.footer}>
-                    <button type="button" className={styles.secondaryBtn} onClick={onClose} disabled={isSubmitting}>Cancel</button>
+                    <button type="button" className={styles.secondaryBtn} onClick={onClose} disabled={isSubmitting}>{t('Cancel')}</button>
                     <button type="submit" className={styles.primaryBtn} disabled={isSubmitting || !!validate(name.trim())}>
-                        {isSubmitting ? <div className={styles.spinner} /> : 'Create'}
+                        {isSubmitting ? <div className={styles.spinner} /> : t('Create')}
                     </button>
                 </div>
             </form>

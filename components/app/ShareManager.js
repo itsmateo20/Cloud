@@ -8,6 +8,7 @@ import SoftLoading from "@/components/SoftLoading";
 import { getCurrentLocale } from "@/lib/locale";
 import { Link2, MapPin, Minus, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import DropdownSelect from "./DropdownSelect";
+import { useLanguage } from "@/context/LanguageProvider";
 
 export default function ShareManager({
     shareCreateModal,
@@ -29,6 +30,7 @@ export default function ShareManager({
     clearShareLogs,
     reloadLogs
 }) {
+    const { t } = useLanguage();
     const hasNoShares = !shareManager.loading && shareManager.shares.length === 0;
 
     return (
@@ -39,12 +41,12 @@ export default function ShareManager({
                         <div className={styles.createModalHeader}>
                             <h3>
                                 {shareCreateModal.stage === "mode"
-                                    ? "Share Options"
+                                    ? t("Share Options")
                                     : shareCreateModal.stage === "append"
-                                        ? "Append to Existing Share"
+                                        ? t("Append to Existing Share")
                                         : shareCreateModal.stage === "access"
-                                            ? "Share Folder Access"
-                                            : "Create Share"}
+                                            ? t("Share Folder Access")
+                                            : t("Create Share")}
                             </h3>
                             <button className={styles.closeButton} onClick={() => setShareCreateModal(prev => ({ ...prev, visible: false }))}>x</button>
                         </div>
@@ -56,8 +58,8 @@ export default function ShareManager({
                                         className={styles.shareModeChoiceCard}
                                         onClick={() => setShareCreateModal((prev) => ({ ...prev, mode: "new", stage: "create" }))}
                                     >
-                                        <strong>Share</strong>
-                                        <span>Create a new share and configure access options.</span>
+                                        <strong>{t("Share")}</strong>
+                                        <span>{t("Create a new share and configure access options.")}</span>
                                     </button>
                                     <button
                                         type="button"
@@ -65,11 +67,11 @@ export default function ShareManager({
                                         disabled={(shareCreateModal.availableShares || []).length === 0}
                                         onClick={() => setShareCreateModal((prev) => ({ ...prev, mode: "append", stage: "append" }))}
                                     >
-                                        <strong>Append to existing share</strong>
+                                        <strong>{t("Append to existing share")}</strong>
                                         <span>
                                             {(shareCreateModal.availableShares || []).length === 0
-                                                ? "No active shares available"
-                                                : "Add selected items to an existing share"}
+                                                ? t("No active shares available")
+                                                : t("Add selected items to an existing share")}
                                         </span>
                                     </button>
                                     {shareCreateModal.items.length > 0 &&
@@ -81,12 +83,12 @@ export default function ShareManager({
                                                     ...prev,
                                                     mode: "access",
                                                     stage: "access",
-                                                    name: prev.items.find((item) => item.path === prev.accessFolderPath)?.name || prev.items[0]?.name || "Shared Folder",
+                                                    name: prev.items.find((item) => item.path === prev.accessFolderPath)?.name || prev.items[0]?.name || t("Shared Folder"),
                                                     allowedEmails: []
                                                 }))}
                                             >
-                                                <strong>Share Access</strong>
-                                                <span>Grant selected folders to specific users.</span>
+                                                <strong>{t("Share Access")}</strong>
+                                                <span>{t("Grant selected folders to specific users.")}</span>
                                             </button>
                                         )}
                                 </div>
@@ -94,7 +96,7 @@ export default function ShareManager({
 
                             {shareCreateModal.stage === "access" && (
                                 <>
-                                    <label className={styles.shareFieldLabel}>Folder</label>
+                                    <label className={styles.shareFieldLabel}>{t("Folder")}</label>
                                     {shareCreateModal.items.length > 1 ? (
                                         <DropdownSelect
                                             className={styles.shareSelect}
@@ -107,7 +109,7 @@ export default function ShareManager({
                                                     name: folder?.name || prev.name
                                                 }));
                                             }}
-                                            ariaLabel="Folder"
+                                            ariaLabel={t("Folder")}
                                             options={shareCreateModal.items
                                                 .filter((item) => item.type === "folder")
                                                 .map((item) => ({ value: item.path, label: item.name }))}
@@ -116,17 +118,17 @@ export default function ShareManager({
                                         <p className={styles.shareInfoLine}>{shareCreateModal.items[0]?.path}</p>
                                     )}
 
-                                    <label className={styles.shareFieldLabel}>Share Name</label>
+                                    <label className={styles.shareFieldLabel}>{t("Share Name")}</label>
                                     <input
                                         className={styles.shareInput}
                                         value={shareCreateModal.name}
                                         onChange={(event) => setShareCreateModal((prev) => ({ ...prev, name: event.target.value }))}
                                     />
 
-                                    <label className={styles.shareFieldLabel}>User Emails</label>
+                                    <label className={styles.shareFieldLabel}>{t("User Emails")}</label>
                                     <div className={styles.shareEmailEditor}>
                                         {(shareCreateModal.allowedEmails || []).length === 0 ? (
-                                            <p className={styles.shareEmailHint}>Add account emails to grant access to this folder.</p>
+                                            <p className={styles.shareEmailHint}>{t("Add account emails to grant access to this folder.")}</p>
                                         ) : (
                                             (shareCreateModal.allowedEmails || []).map((email, idx) => (
                                                 <div key={`access-email-${idx}`} className={styles.shareEmailRow}>
@@ -149,7 +151,7 @@ export default function ShareManager({
                                                             nextEmails.splice(idx, 1);
                                                             return { ...prev, allowedEmails: nextEmails };
                                                         })}
-                                                        aria-label={`Remove email ${email || idx + 1}`}
+                                                        aria-label={`${t("Remove email")} ${email || idx + 1}`}
                                                     >
                                                         <Minus size={14} />
                                                     </button>
@@ -164,7 +166,7 @@ export default function ShareManager({
                                                 allowedEmails: [...(prev.allowedEmails || []), ""]
                                             }))}
                                         >
-                                            <Plus size={14} /> Add email
+                                            <Plus size={14} /> {t("Add email")}
                                         </button>
                                     </div>
                                 </>
@@ -172,15 +174,15 @@ export default function ShareManager({
 
                             {shareCreateModal.stage === "append" && (
                                 <>
-                                    <label className={styles.shareFieldLabel}>Target Share</label>
+                                    <label className={styles.shareFieldLabel}>{t("Target Share")}</label>
                                     <DropdownSelect
                                         className={styles.shareSelect}
                                         value={shareCreateModal.targetShareId}
                                         disabled={(shareCreateModal.availableShares || []).length === 0}
                                         onChange={(targetShareId) => setShareCreateModal(prev => ({ ...prev, targetShareId }))}
-                                        ariaLabel="Target share"
+                                        ariaLabel={t("Target share")}
                                         options={(shareCreateModal.availableShares || []).length === 0
-                                            ? [{ value: "", label: "No shares available" }]
+                                            ? [{ value: "", label: t("No shares available") }]
                                             : (shareCreateModal.availableShares || []).map((share) => ({ value: String(share.id), label: share.name }))}
                                     />
                                 </>
@@ -188,7 +190,7 @@ export default function ShareManager({
 
                             {shareCreateModal.stage === "create" && (
                                 <>
-                                    <label className={styles.shareFieldLabel}>Share Name</label>
+                                    <label className={styles.shareFieldLabel}>{t("Share Name")}</label>
                                     <input
                                         className={styles.shareInput}
                                         value={shareCreateModal.name}
@@ -201,15 +203,15 @@ export default function ShareManager({
                                             checked={shareCreateModal.requireLogin}
                                             onChange={(e) => setShareCreateModal(prev => ({ ...prev, requireLogin: e.target.checked }))}
                                         />
-                                        <span>Require login</span>
+                                        <span>{t("Require login")}</span>
                                     </label>
 
                                     {shareCreateModal.requireLogin && (
                                         <>
-                                            <label className={styles.shareFieldLabel}>Allowed Emails</label>
+                                            <label className={styles.shareFieldLabel}>{t("Allowed Emails")}</label>
                                             <div className={styles.shareEmailEditor}>
                                                 {(shareCreateModal.allowedEmails || []).length === 0 ? (
-                                                    <p className={styles.shareEmailHint}>No email restrictions added. Use + to add one.</p>
+                                                    <p className={styles.shareEmailHint}>{t("No email restrictions added. Use + to add one.")}</p>
                                                 ) : (
                                                     (shareCreateModal.allowedEmails || []).map((email, idx) => (
                                                         <div key={`create-email-${idx}`} className={styles.shareEmailRow}>
@@ -243,23 +245,23 @@ export default function ShareManager({
                                                     className={styles.shareEmailAddButton}
                                                     onClick={() => setShareCreateModal((prev) => ({ ...prev, allowedEmails: [...(prev.allowedEmails || []), ""] }))}
                                                 >
-                                                    <Plus size={14} /> Add email
+                                                    <Plus size={14} /> {t("Add email")}
                                                 </button>
                                             </div>
                                         </>
                                     )}
 
-                                    <label className={styles.shareFieldLabel}>Password / Passcode (optional)</label>
+                                    <label className={styles.shareFieldLabel}>{t("Password / Passcode (optional)")}</label>
                                     <input
                                         type="password"
                                         className={styles.shareInput}
                                         value={shareCreateModal.passcode}
                                         onChange={(e) => setShareCreateModal(prev => ({ ...prev, passcode: e.target.value }))}
-                                        placeholder="Leave blank for no passcode"
+                                        placeholder={t("Leave blank for no passcode")}
                                     />
 
                                     <div className={styles.shareDurationRow}>
-                                        <label className={styles.shareFieldLabel}>Duration</label>
+                                        <label className={styles.shareFieldLabel}>{t("Duration")}</label>
                                         <div className={styles.shareDurationControls}>
                                             {shareCreateModal.durationUnit !== "never" && (
                                                 <input
@@ -274,19 +276,19 @@ export default function ShareManager({
                                                 className={styles.shareSelect}
                                                 value={shareCreateModal.durationUnit}
                                                 onChange={(durationUnit) => setShareCreateModal(prev => ({ ...prev, durationUnit }))}
-                                                ariaLabel="Share duration unit"
+                                                ariaLabel={t("Share duration unit")}
                                                 options={[
-                                                    { value: "never", label: "Never (until canceled)" },
-                                                    { value: "hours", label: "Hours" },
-                                                    { value: "days", label: "Days" },
-                                                    { value: "weeks", label: "Weeks" }
+                                                    { value: "never", label: t("Never (until canceled)") },
+                                                    { value: "hours", label: t("Hours") },
+                                                    { value: "days", label: t("Days") },
+                                                    { value: "weeks", label: t("Weeks") }
                                                 ]}
                                             />
                                         </div>
                                     </div>
 
                                     <div className={styles.shareItemsPreview}>
-                                        <strong>Items in this share</strong>
+                                        <strong>{t("Items in this share")}</strong>
                                         <ul>
                                             {shareCreateModal.items.map((item) => (
                                                 <li key={`${item.path}-${item.type}`}>{item.name}</li>
@@ -307,7 +309,7 @@ export default function ShareManager({
                                     setShareCreateModal(prev => ({ ...prev, stage: "mode" }));
                                 }}
                             >
-                                {shareCreateModal.stage === "mode" ? "Cancel" : "Back"}
+                                {shareCreateModal.stage === "mode" ? t("Cancel") : t("Back")}
                             </button>
                             {shareCreateModal.stage !== "mode" && (
                                 <button
@@ -321,8 +323,8 @@ export default function ShareManager({
                                     }
                                 >
                                     {shareCreateModal.submitting
-                                        ? (shareCreateModal.stage === "append" ? "Appending..." : "Creating...")
-                                        : (shareCreateModal.stage === "append" ? "Append" : shareCreateModal.stage === "access" ? "Share Access" : "Create Share")}
+                                        ? (shareCreateModal.stage === "append" ? t("Appending...") : t("Creating..."))
+                                        : (shareCreateModal.stage === "append" ? t("Append") : shareCreateModal.stage === "access" ? t("Share Access") : t("Create Share"))}
                                 </button>
                             )}
                         </div>
@@ -334,7 +336,7 @@ export default function ShareManager({
                 <div ref={shareManagerModalRef} className={`${styles.shares} ${sharesOnly ? styles.sharesStandalone : ""}`}>
                     {!sharesOnly && (
                         <div className={styles.sharesHeader}>
-                            <h3>Shared</h3>
+                            <h3>{t("Shared")}</h3>
                         </div>
                     )}
                     <div className={styles.sharesContent}>
@@ -344,7 +346,7 @@ export default function ShareManager({
                             </div>
                         ) : hasNoShares ? (
                             <div className={styles.emptyState}>
-                                <p className={styles.emptyStateMessage}>There aren&apos;t any active shares.</p>
+                                <p className={styles.emptyStateMessage}>{t("There aren't any active shares.")}</p>
                             </div>
                         ) : (
                             <>
@@ -353,7 +355,7 @@ export default function ShareManager({
                                         <div key={share.id} className={`${styles.shareRow} ${shareManager.selectedShare?.id === share.id ? styles.shareRowActive : ""}`}>
                                             <button className={styles.shareRowMain} onClick={() => openShareDetails(share.id)}>
                                                 <span className={styles.shareRowTitle}>{share.name}</span>
-                                                <span className={styles.shareRowMeta}>{share.itemCount} item(s)</span>
+                                                <span className={styles.shareRowMeta}>{share.itemCount} {t("item(s)")}</span>
                                             </button>
                                             <div className={styles.shareRowActionsWrap}>
                                                 <button
@@ -370,9 +372,9 @@ export default function ShareManager({
                                                 </button>
                                                 {shareRowMenuId === share.id && (
                                                     <div className={styles.shareDropdownMenu} onClick={(e) => e.stopPropagation()}>
-                                                        <button onClick={() => { setShareManager(prev => ({ ...prev, editing: true })); setShareRowMenuId(null); }}><Pencil size={14} /> Edit</button>
-                                                        <button onClick={() => { copyShareLink(share.token); setShareRowMenuId(null); }}><Link2 size={14} /> Copy Link</button>
-                                                        <button className={styles.shareDangerButton} onClick={() => deleteShare(share.id)}><Trash2 size={14} /> Cancel Share</button>
+                                                        <button onClick={() => { setShareManager(prev => ({ ...prev, editing: true })); setShareRowMenuId(null); }}><Pencil size={14} /> {t("Edit")}</button>
+                                                        <button onClick={() => { copyShareLink(share.token); setShareRowMenuId(null); }}><Link2 size={14} /> {t("Copy Link")}</button>
+                                                        <button className={styles.shareDangerButton} onClick={() => deleteShare(share.id)}><Trash2 size={14} /> {t("Cancel Share")}</button>
                                                     </div>
                                                 )}
                                             </div>
@@ -382,25 +384,25 @@ export default function ShareManager({
 
                                 <div className={styles.sharesMainContent}>
                                     {!shareManager.selectedShare ? (
-                                        <p>Select a share to see files and settings.</p>
+                                        <p>{t("Select a share to see files and settings.")}</p>
                                     ) : (
                                         <>
                                             <h4>{shareManager.selectedShare.name}</h4>
 
                                             {shareManager.editing ? (
                                                 <div className={styles.shareEditForm}>
-                                                    <label className={styles.shareFieldLabel}>Share Name</label>
+                                                    <label className={styles.shareFieldLabel}>{t("Share Name")}</label>
                                                     <input className={styles.shareInput} value={shareManager.editForm.name} onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, name: e.target.value } }))} />
 
                                                     <label className={styles.shareCheckboxRow}>
                                                         <input type="checkbox" checked={shareManager.editForm.requireLogin} onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, requireLogin: e.target.checked } }))} />
-                                                        <span>Require login</span>
+                                                        <span>{t("Require login")}</span>
                                                     </label>
 
-                                                    <label className={styles.shareFieldLabel}>Allowed Emails</label>
+                                                    <label className={styles.shareFieldLabel}>{t("Allowed Emails")}</label>
                                                     <div className={styles.shareEmailEditor}>
                                                         {(shareManager.editForm.allowedEmails || []).length === 0 ? (
-                                                            <p className={styles.shareEmailHint}>No email restrictions added. Use + to add one.</p>
+                                                            <p className={styles.shareEmailHint}>{t("No email restrictions added. Use + to add one.")}</p>
                                                         ) : (
                                                             (shareManager.editForm.allowedEmails || []).map((email, idx) => (
                                                                 <div key={`edit-email-${idx}`} className={styles.shareEmailRow}>
@@ -437,17 +439,17 @@ export default function ShareManager({
                                                                 editForm: { ...prev.editForm, allowedEmails: [...(prev.editForm.allowedEmails || []), ""] }
                                                             }))}
                                                         >
-                                                            <Plus size={14} /> Add email
+                                                            <Plus size={14} /> {t("Add email")}
                                                         </button>
                                                     </div>
 
-                                                    <label className={styles.shareFieldLabel}>Set New Passcode</label>
+                                                    <label className={styles.shareFieldLabel}>{t("Set New Passcode")}</label>
                                                     <input
                                                         type="password"
                                                         className={styles.shareInput}
                                                         value={shareManager.editForm.passcode}
                                                         onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, passcode: e.target.value } }))}
-                                                        placeholder="Leave blank to keep current"
+                                                        placeholder={t("Leave blank to keep current")}
                                                     />
 
                                                     <label className={styles.shareCheckboxRow}>
@@ -456,7 +458,7 @@ export default function ShareManager({
                                                             checked={shareManager.editForm.clearPasscode}
                                                             onChange={(e) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, clearPasscode: e.target.checked } }))}
                                                         />
-                                                        <span>Remove passcode protection</span>
+                                                        <span>{t("Remove passcode protection")}</span>
                                                     </label>
 
                                                     <div className={styles.shareDurationControls}>
@@ -465,33 +467,33 @@ export default function ShareManager({
                                                             className={styles.shareSelect}
                                                             value={shareManager.editForm.durationUnit}
                                                             onChange={(durationUnit) => setShareManager(prev => ({ ...prev, editForm: { ...prev.editForm, durationUnit } }))}
-                                                            ariaLabel="Share duration unit"
+                                                            ariaLabel={t("Share duration unit")}
                                                             options={[
-                                                                { value: "never", label: "Never (until canceled)" },
-                                                                { value: "hours", label: "Hours" },
-                                                                { value: "days", label: "Days" },
-                                                                { value: "weeks", label: "Weeks" }
+                                                                { value: "never", label: t("Never (until canceled)") },
+                                                                { value: "hours", label: t("Hours") },
+                                                                { value: "days", label: t("Days") },
+                                                                { value: "weeks", label: t("Weeks") }
                                                             ]}
                                                         />
                                                     </div>
 
                                                     <div className={styles.shareModalFooterInline}>
-                                                        <button className={styles.shareSecondaryButton} onClick={() => setShareManager(prev => ({ ...prev, editing: false }))}>Cancel</button>
-                                                        <button className={styles.sharePrimaryButton} onClick={saveShareSettings}>Save</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={() => setShareManager(prev => ({ ...prev, editing: false }))}>{t("Cancel")}</button>
+                                                        <button className={styles.sharePrimaryButton} onClick={saveShareSettings}>{t("Save")}</button>
                                                     </div>
                                                 </div>
                                             ) : (
                                                 <>
-                                                    <p className={styles.shareInfoLine}>Login required: {shareManager.selectedShare.requireLogin ? "Yes" : "No"}</p>
-                                                    <p className={styles.shareInfoLine}>Passcode protected: {shareManager.selectedShare.hasPasscode ? "Yes" : "No"}</p>
-                                                    <p className={styles.shareInfoLine}>Expires: {shareManager.selectedShare.expiresAt ? new Date(shareManager.selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : "Never"}</p>
-                                                    <p className={styles.shareInfoLine}>Allowed users: {(shareManager.selectedShare.allowedEmails || []).length ? shareManager.selectedShare.allowedEmails.join(", ") : "Anyone with link"}</p>
-                                                    <button className={styles.shareLinkButton} onClick={() => copyShareLink(shareManager.selectedShare.token)}><Link2 size={15} /> Copy Share Link</button>
+                                                    <p className={styles.shareInfoLine}>{t("Login required")} {shareManager.selectedShare.requireLogin ? t("Yes") : t("No")}</p>
+                                                    <p className={styles.shareInfoLine}>{t("Passcode protected")} {shareManager.selectedShare.hasPasscode ? t("Yes") : t("No")}</p>
+                                                    <p className={styles.shareInfoLine}>{t("Expires")}: {shareManager.selectedShare.expiresAt ? new Date(shareManager.selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : t("Never")}</p>
+                                                    <p className={styles.shareInfoLine}>{t("Allowed users")}: {(shareManager.selectedShare.allowedEmails || []).length ? shareManager.selectedShare.allowedEmails.join(", ") : t("Anyone with link")}</p>
+                                                    <button className={styles.shareLinkButton} onClick={() => copyShareLink(shareManager.selectedShare.token)}><Link2 size={15} /> {t("Copy Share Link")}</button>
                                                 </>
                                             )}
 
                                             <div className={styles.shareItemsSection}>
-                                                <h5>Shared Items</h5>
+                                                <h5>{t("Shared Items")}</h5>
                                                 {(shareManager.selectedShare.items || []).map((item) => (
                                                     <div key={item.id} className={styles.shareItemRow}>
                                                         <div>
@@ -500,10 +502,10 @@ export default function ShareManager({
                                                         </div>
                                                         <div className={styles.shareItemButtons}>
                                                             <button className={styles.shareSecondaryButton} onClick={() => jumpToItemLocation(item.path)}>
-                                                                <MapPin size={14} /> Show location of file
+                                                                <MapPin size={14} /> {t("Show location of file")}
                                                             </button>
                                                             <button className={styles.shareDangerFlatButton} onClick={() => removeItemFromShare(item.id)}>
-                                                                <Trash2 size={14} /> Remove file from sharing
+                                                                <Trash2 size={14} /> {t("Remove file from sharing")}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -512,13 +514,13 @@ export default function ShareManager({
 
                                             <div className={styles.shareLogsSection}>
                                                 <div className={styles.shareLogsHeaderRow}>
-                                                    <h5>Access Logs</h5>
+                                                    <h5>{t("Access Logs")}</h5>
                                                     <div className={styles.shareLogButtonsRow}>
-                                                        <button className={styles.shareSecondaryButton} onClick={clearShareLogs}>Clear Logs</button>
-                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(10)}>show max 10</button>
-                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(50)}>show max 50</button>
-                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(100)}>show max 100</button>
-                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(Math.max(1, Number(shareManager.customLogLimit) || 1))}>show max custom</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={clearShareLogs}>{t("Clear Logs")}</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(10)}>{t("Show max 10")}</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(50)}>{t("Show max 50")}</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(100)}>{t("Show max 100")}</button>
+                                                        <button className={styles.shareSecondaryButton} onClick={() => reloadLogs(Math.max(1, Number(shareManager.customLogLimit) || 1))}>{t("Show max custom")}</button>
                                                         <input
                                                             type="number"
                                                             min="1"
@@ -529,7 +531,7 @@ export default function ShareManager({
                                                     </div>
                                                 </div>
                                                 {(shareManager.logs || []).length === 0 ? (
-                                                    <p className={styles.shareInfoLine}>No log entries yet.</p>
+                                                    <p className={styles.shareInfoLine}>{t("No log entries yet.")}</p>
                                                 ) : (
                                                     <div className={styles.shareLogsList}>
                                                         {shareManager.logs.map((log) => (

@@ -10,6 +10,7 @@ import { withBasePath } from "@/lib/basePath";
 import loadingStyles from "@/public/styles/loading.module.css";
 import styles from "./page.module.css";
 import { getCurrentLocale } from "@/lib/locale";
+import { useLanguage } from "@/context/LanguageProvider";
 
 function getFileType(name) {
     const ext = String(name || "").split(".").pop()?.toLowerCase();
@@ -24,6 +25,7 @@ function getFileType(name) {
 }
 
 export default function SharedPage() {
+    const { t } = useLanguage();
     const params = useParams();
     const token = params?.token;
 
@@ -112,7 +114,7 @@ export default function SharedPage() {
                     <h1 className={styles.heroTitle}>{share.name}</h1>
                     <p className={styles.subtleText}>
                         {share.requireLogin ? "Login protected share" : "Public share"}
-                        {share.expiresAt ? ` • Expires ${new Date(share.expiresAt).toLocaleString(getCurrentLocale())}` : ""}
+                        {share.expiresAt ? ` • ${t("Expires")} ${new Date(share.expiresAt).toLocaleString(getCurrentLocale())}` : ""}
                     </p>
                 </div>
                 <div className={styles.headerActions}>

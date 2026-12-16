@@ -6,9 +6,11 @@ import SoftLoading from "@/components/SoftLoading";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import ConfirmModal from "@/components/app/ConfirmModal";
+import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./SharedAccessFolders.module.css";
 
 const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, viewMode = "grid", sortBy = "name", mobile = false, onSelectionChange, onReadyChange }, ref) {
+    const { t } = useLanguage();
     const [loading, setLoading] = useState(true);
     const [shares, setShares] = useState([]);
     const [selectedShareId, setSelectedShareId] = useState(null);
@@ -417,13 +419,13 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
             {(!mobile || !mobileShareOpened) && (
             <aside className={`${styles.shareList} ${mobile ? styles.mobileSharePicker : ""}`}>
                 <div className={styles.shareListHeader}>
-                    <span>Shared folders</span>
+                    <span>{t("Shared folders")}</span>
                     <span>{shares.length}</span>
                 </div>
                 {loading ? (
                     <div className={styles.loadingCenter}><SoftLoading /></div>
                 ) : shares.length === 0 ? (
-                    <p className={styles.emptyText}>No shared folders yet.</p>
+                    <p className={styles.emptyText}>{t("No shared folders yet.")}</p>
                 ) : shares.map((share) => (
                     <div key={share.id} className={`${styles.shareRow} ${Number(selectedShareId) === Number(share.id) ? styles.activeShare : ""}`}>
                         <button type="button" className={styles.shareOpen} onClick={() => openShare(share)}>
@@ -451,18 +453,18 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
                             }}
                         >
                             <ArrowLeft size={18} />
-                            <span>All folders</span>
+                            <span>{t("All folders")}</span>
                         </button>
                         <div className={styles.mobileDetailHeading}>
                             <strong>{getShareLabel(selectedShare)}</strong>
-                            <span>{selectedShare?.isOwner ? "Shared by you" : "Shared with you"}</span>
+                            <span>{selectedShare?.isOwner ? t("Shared by you") : t("Shared with you")}</span>
                         </div>
                     </div>
                 )}
                 {!selectedShare ? (
                     <div className={styles.emptyMain}>
                         <FolderUsers size={48} />
-                        <p>Select a shared folder.</p>
+                        <p>{t("Select a shared folder.")}</p>
                     </div>
                 ) : (
                     <>
@@ -484,7 +486,7 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
                         {browsing ? (
                             <div className={styles.loadingCenter}><SoftLoading /></div>
                         ) : browseItems.length === 0 ? (
-                            <p className={styles.emptyText}>This folder is empty.</p>
+                            <p className={styles.emptyText}>{t("This folder is empty.")}</p>
                         ) : (
                             <div
                                 ref={itemContainerRef}
@@ -526,16 +528,16 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
             {createOpen && (
                 <div className={styles.modalOverlay}>
                     <div className={styles.modal}>
-                        <div className={styles.modalHeader}><h4>Share a folder</h4><button type="button" onClick={() => setCreateOpen(false)}><X size={18} /></button></div>
-                        <label>Folder path</label>
+                        <div className={styles.modalHeader}><h4>{t("Share a folder")}</h4><button type="button" onClick={() => setCreateOpen(false)}><X size={18} /></button></div>
+                        <label>{t("Folder path")}</label>
                         <input value={createFolderPath} onChange={(event) => setCreateFolderPath(event.target.value)} placeholder="Example: Projects/My Folder" />
-                        <label>Share name</label>
+                        <label>{t("Share name")}</label>
                         <input value={createName} onChange={(event) => setCreateName(event.target.value)} placeholder="Shared Folder" />
-                        <label>User emails</label>
+                        <label>{t("User emails")}</label>
                         <textarea value={createEmails} onChange={(event) => setCreateEmails(event.target.value)} placeholder="person@example.com" />
                         <div className={styles.modalActions}>
-                            <button type="button" onClick={() => setCreateOpen(false)}>Cancel</button>
-                            <button type="button" className={styles.primaryButton} disabled={createBusy} onClick={createShare}>Share folder</button>
+                            <button type="button" onClick={() => setCreateOpen(false)}>{t("Cancel")}</button>
+                            <button type="button" className={styles.primaryButton} disabled={createBusy} onClick={createShare}>{t("Share folder")}</button>
                         </div>
                     </div>
                 </div>
@@ -571,11 +573,11 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
 
             <ConfirmModal
                 open={leaveConfirm.open}
-                title={leaveConfirm.share?.isOwner ? "Remove shared folder" : "Leave shared folder"}
+                title={leaveConfirm.share?.isOwner ? t("Remove shared folder") : t("Leave shared folder")}
                 message={leaveConfirm.share?.isOwner
-                    ? `Remove "${leaveConfirm.share?.name || "this shared folder"}" from shared access? Other members will lose access, but the folder and its contents will remain.`
-                    : `Are you sure you want to leave "${leaveConfirm.share?.name || "this shared folder"}"? You will lose access to its contents.`}
-                confirmLabel={leaveConfirm.share?.isOwner ? "Remove share" : "Leave share"}
+                    ? `${t("Remove")} "${leaveConfirm.share?.name || t("this shared folder")}" ${t("from shared access")}? ${t("Other members will lose access, but the folder and its contents will remain.")}`
+                    : `${t("Are you sure you want to leave")} "${leaveConfirm.share?.name || t("this shared folder")}"? ${t("You will lose access to its contents.")}`}
+                confirmLabel={leaveConfirm.share?.isOwner ? t("Remove share") : t("Leave share")}
                 destructive
                 isLoading={leaveConfirm.loading}
                 onCancel={() => setLeaveConfirm((current) => ({ ...current, open: false, loading: false }))}
@@ -584,11 +586,11 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
 
             <ConfirmModal
                 open={deleteConfirm.open}
-                title={deleteConfirm.items.length === 1 ? "Delete item" : "Delete selected items"}
+                title={deleteConfirm.items.length === 1 ? t("Delete item") : t("Delete selected items")}
                 message={deleteConfirm.items.length === 1
-                    ? `Delete "${deleteConfirm.items[0]?.name}"? This cannot be undone.`
-                    : `Delete ${deleteConfirm.items.length} selected items? This cannot be undone.`}
-                confirmLabel="Delete"
+                    ? `${t("Delete")} "${deleteConfirm.items[0]?.name}"? ${t("This cannot be undone.")}`
+                    : `${t("Delete")} ${deleteConfirm.items.length} ${t("selected items")}? ${t("This cannot be undone.")}`}
+                confirmLabel={t("Delete")}
                 destructive
                 isLoading={deleteConfirm.loading}
                 onCancel={() => setDeleteConfirm({ open: false, items: [], loading: false })}

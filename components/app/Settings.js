@@ -698,7 +698,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                 </SettingCard>
                 <SettingCard
                   title={t("Theme")}
-                  description={t("Choose how Cloud looks to you")}
+                  description={t("Choose the theme used throughout the app.")}
                 >
                   <div className={style.optionGrid}>
                     {themeOptions.map(option => (

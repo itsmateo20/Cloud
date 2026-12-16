@@ -998,30 +998,30 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
             <ConfirmModal
                 open={showRemoveConfirm}
-                title="Remove Account"
-                message={`Remove ${selectedUser?.email || "this user"} and all of their files? This cannot be undone.`}
-                confirmLabel="Remove Account"
-                cancelLabel="Cancel"
+                title={t("Remove Account")}
+                message={`${t("Remove")} ${selectedUser?.email || t("this user")} ${t("and all of their files")}? ${t("This cannot be undone.")}`}
+                confirmLabel={t("Remove Account")}
+                cancelLabel={t("Cancel")}
                 destructive
                 onCancel={() => setShowRemoveConfirm(false)}
                 onConfirm={removeUser}
             />
             <ConfirmModal
                 open={showRemoveShareConfirm}
-                title="Remove Share Link"
-                message={`Remove "${selectedShare?.name || "this share link"}"? Anyone using the link will lose access.`}
-                confirmLabel="Remove Share Link"
-                cancelLabel="Cancel"
+                title={t("Remove Share Link")}
+                message={`${t("Remove")} "${selectedShare?.name || t("this share link")}"? ${t("Anyone using the link will lose access.")}`}
+                confirmLabel={t("Remove Share Link")}
+                cancelLabel={t("Cancel")}
                 destructive
                 onCancel={() => setShowRemoveShareConfirm(false)}
                 onConfirm={removeShare}
             />
             <ConfirmModal
                 open={Boolean(sharedAccessFolderToRemove)}
-                title="Revoke Shared Access"
-                message={`Remove "${sharedAccessFolderToRemove?.name || "this shared folder"}"? All members will lose access.`}
-                confirmLabel="Revoke Access"
-                cancelLabel="Cancel"
+                title={t("Revoke Shared Access")}
+                message={`${t("Remove")} "${sharedAccessFolderToRemove?.name || t("this shared folder")}"? ${t("All members will lose access.")}`}
+                confirmLabel={t("Revoke Access")}
+                cancelLabel={t("Cancel")}
                 destructive
                 onCancel={() => setSharedAccessFolderToRemove(null)}
                 onConfirm={removeSharedAccessFolder}

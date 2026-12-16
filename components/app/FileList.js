@@ -2118,8 +2118,8 @@ const FileList = forwardRef(({
 
             case 'delete':
                 openConfirm({
-                    title: 'Delete File',
-                    message: `Are you sure you want to delete "${file.name}"? This action cannot be undone.`,
+                    title: t('Delete File'),
+                    message: `${t('Are you sure you want to delete')} "${file.name}"? ${t('This action cannot be undone.')}`,
                     destructive: true,
                     confirmLabel: 'Delete',
                     context: file,
@@ -2208,8 +2208,8 @@ const FileList = forwardRef(({
 
             case 'delete':
                 openConfirm({
-                    title: `Delete ${items.length} Item${items.length > 1 ? 's' : ''}`,
-                    message: `Are you sure you want to delete ${items.length} item(s)? This cannot be undone.`,
+                    title: `${t('Delete')} ${items.length} ${items.length > 1 ? t('Items') : t('Item')}`,
+                    message: `${t('Are you sure you want to delete')} ${items.length} ${t('item(s)')}? ${t('This cannot be undone.')}`,
                     destructive: true,
                     confirmLabel: 'Delete',
                     context: items,
@@ -2249,8 +2249,8 @@ const FileList = forwardRef(({
                     }
                 } else {
                     openConfirm({
-                        title: 'Add Favourites',
-                        message: `Add ${items.length} items to favourites?`,
+                        title: t('Add Favourites'),
+                        message: `${t('Add')} ${items.length} ${t('items')} ${t('to favourites')}?`,
                         confirmLabel: 'Add',
                         context: items,
                         action: 'favorite-multi-add'
@@ -2291,8 +2291,8 @@ const FileList = forwardRef(({
 
             case 'remove-favorite':
                 openConfirm({
-                    title: 'Remove Favourites',
-                    message: `Remove ${items.length === 1 ? `"${items[0].name}"` : `${items.length} items`} from favourites?`,
+                    title: t('Remove Favourites'),
+                    message: `${t('Remove')} ${items.length === 1 ? `"${items[0].name}"` : `${items.length} ${t('items')}`} ${t('from favourites')}?`,
                     confirmLabel: 'Remove',
                     context: { items, fromFavouritesPath: currentPath === 'favourites' },
                     action: 'favorite-multi-remove'

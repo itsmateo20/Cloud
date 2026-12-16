@@ -75,7 +75,7 @@ function getMimeTypeCategory(filename) {
 
 export default function FilePropertiesModal({ open, items = [], onClose }) {
     const isMobile = useIsMobile();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [visible, setVisible] = useState(open);
     const [closing, setClosing] = useState(false);
     const [metadata, setMetadata] = useState({});
@@ -233,11 +233,31 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
         const diffMs = now - then;
         const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-        if (diffDays === 0) return 'Today';
-        if (diffDays === 1) return 'Yesterday';
-        if (diffDays < 30) return `${diffDays} days ago`;
-        if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
-        return `${Math.floor(diffDays / 365)} years ago`;
+        if (language === 'pl_PL') {
+            if (diffDays === 0) return t('Today');
+            if (diffDays === 1) return '1 dzień temu';
+            if (diffDays < 30) return `${diffDays} dni temu`;
+            if (diffDays < 365) {
+                const months = Math.floor(diffDays / 30);
+                if (months === 1) return '1 miesiąc temu';
+                if (months >= 2 && months <= 4) return `${months} miesiące temu`;
+                return `${months} miesięcy temu`;
+            }
+            const years = Math.floor(diffDays / 365);
+            if (years === 1) return '1 rok temu';
+            const lastTwo = years % 100;
+            const lastOne = years % 10;
+            if (lastOne >= 2 && lastOne <= 4 && (lastTwo < 12 || lastTwo > 14)) {
+                return `${years} lata temu`;
+            }
+            return `${years} lat temu`;
+        }
+
+        if (diffDays === 0) return t('Today');
+        if (diffDays === 1) return t('Yesterday');
+        if (diffDays < 30) return `${diffDays} ${t('days ago')}`;
+        if (diffDays < 365) return `${Math.floor(diffDays / 30)} ${t('months ago')}`;
+        return `${Math.floor(diffDays / 365)} ${t('years ago')}`;
     };
 
     return (
@@ -262,62 +282,62 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                 <div className={styles.header}>
                     <div className={styles.titleRow}>
                         {!multiple && getFileIcon(first.name, first.isDirectory)}
-                        <h3 className={styles.title}>{multiple ? `${items.length} items selected` : first.name}</h3>
+                        <h3 className={styles.title}>{multiple ? `${items.length} ${t("items selected")}` : first.name}</h3>
                         {!multiple && first.isFavourited && <Star size={16} className={styles.favoriteStar} />}
                     </div>
                     <button className={styles.closeBtn} onClick={closeModal}><X size={18} /></button>
                 </div>
                 <div className={styles.body} ref={bodyRef}>
                     <div className={styles.section}>
-                        <div className={styles.sectionTitle}>General</div>
+                        <div className={styles.sectionTitle}>{t("General")}</div>
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Name</div>
-                            <div className={styles.kvValue}>{multiple ? '— (multiple)' : first.name}</div>
+                            <div className={styles.kvLabel}>{t("Name")}</div>
+                            <div className={styles.kvValue}>{multiple ? `— (${t("multiple")})` : first.name}</div>
                             {!multiple && <button className={styles.copyBtn} onClick={() => copy(first.name)}><Copy size={14} /></button>}
                         </div>
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Type</div>
+                            <div className={styles.kvLabel}>{t("Type")}</div>
                             <div className={styles.kvValue}>
-                                {multiple ? `${distinctTypes.length} types` : t(FILE_TYPE_TRANSLATION_KEYS[String(first.type || (first.isDirectory ? 'folder' : metadata.category || 'File')).toLowerCase()] || first.type || metadata.category || 'File')}
+                                {multiple ? `${distinctTypes.length} ${t("types")}` : t(FILE_TYPE_TRANSLATION_KEYS[String(first.type || (first.isDirectory ? 'folder' : metadata.category || 'File')).toLowerCase()] || first.type || metadata.category || 'File')}
                             </div>
                         </div>
                         {!multiple && !(first.isDirectory || first.type === 'folder') && metadata.extension && (
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>Extension</div>
+                                <div className={styles.kvLabel}>{t("Extension")}</div>
                                 <div className={styles.kvValue}>.{metadata.extension.toLowerCase()}</div>
                             </div>
                         )}
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Location</div>
-                            <div className={styles.kvValue}>{multiple ? '— (multiple)' : first.path || '/'}</div>
+                            <div className={styles.kvLabel}>{t("Location")}</div>
+                            <div className={styles.kvValue}>{multiple ? `— (${t("multiple")})` : first.path || '/'}</div>
                             {!multiple && <button className={styles.copyBtn} onClick={() => copy(first.path || '/')}><Copy size={14} /></button>}
                         </div>
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Size</div>
+                            <div className={styles.kvLabel}>{t("Size")}</div>
                             <div className={styles.kvValue}>
                                 {multiple ? formatSize(totalSize) : formatSize(first.size)}
                                 {!multiple && first.size && (
-                                    <span className={styles.sizeDetails}> ({first.size?.toLocaleString(getCurrentLocale())} bytes)</span>
+                                    <span className={styles.sizeDetails}> ({first.size?.toLocaleString(getCurrentLocale())} {t("bytes")})</span>
                                 )}
                             </div>
                         </div>
                     </div>
 
                     <div className={styles.section}>
-                        <div className={styles.sectionTitle}>Dates</div>
+                        <div className={styles.sectionTitle}>{t("Dates")}</div>
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Created</div>
+                            <div className={styles.kvLabel}>{t("Created")}</div>
                             <div className={styles.kvValue}>
-                                {multiple ? '— (varies)' : dateString(metadata.created || first.createdAt)}
+                                {multiple ? `— (${t("varies")})` : dateString(metadata.created || first.createdAt)}
                                 {!multiple && metadata.created && (
                                     <span className={styles.ageInfo}> • {formatAge(metadata.created)}</span>
                                 )}
                             </div>
                         </div>
                         <div className={styles.kv}>
-                            <div className={styles.kvLabel}>Modified</div>
+                            <div className={styles.kvLabel}>{t("Modified")}</div>
                             <div className={styles.kvValue}>
-                                {multiple ? '— (varies)' : dateString(first.modified || first.modifiedAt || first.updatedAt)}
+                                {multiple ? `— (${t("varies")})` : dateString(first.modified || first.modifiedAt || first.updatedAt)}
                                 {!multiple && first.modified && (
                                     <span className={styles.ageInfo}> • {formatAge(first.modified)}</span>
                                 )}
@@ -325,7 +345,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                         </div>
                         {!multiple && metadata.accessed && (
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>Accessed</div>
+                                <div className={styles.kvLabel}>{t("Accessed")}</div>
                                 <div className={styles.kvValue}>
                                     {dateString(metadata.accessed)}
                                     <span className={styles.ageInfo}> • {formatAge(metadata.accessed)}</span>
@@ -336,33 +356,33 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && (first.isDirectory || first.type === 'folder') && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Folder Details</div>
+                            <div className={styles.sectionTitle}>{t("Folder Details")}</div>
                             {metadata.itemCount != null && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Items</div>
-                                    <div className={styles.kvValue}>{metadata.itemCount.toLocaleString(getCurrentLocale())} item{metadata.itemCount !== 1 ? 's' : ''}</div>
+                                    <div className={styles.kvLabel}>{t("Items")}</div>
+                                    <div className={styles.kvValue}>{metadata.itemCount.toLocaleString(getCurrentLocale())} {metadata.itemCount !== 1 ? t("items") : t("item")}</div>
                                 </div>
                             )}
                             {metadata.hasSubfolders != null && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Contains Subfolders</div>
-                                    <div className={styles.kvValue}>{metadata.hasSubfolders ? 'Yes' : 'No'}</div>
+                                    <div className={styles.kvLabel}>{t("Contains Subfolders")}</div>
+                                    <div className={styles.kvValue}>{metadata.hasSubfolders ? t("Yes") : t("No")}</div>
                                 </div>
                             )}
                             {metadata.folderSize != null && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Total Size</div>
+                                    <div className={styles.kvLabel}>{t("Total Size")}</div>
                                     <div className={styles.kvValue}>
                                         {formatSize(metadata.folderSize)}
                                         {metadata.folderSize > 0 && (
-                                            <span className={styles.sizeDetails}> ({metadata.folderSize.toLocaleString(getCurrentLocale())} bytes)</span>
+                                            <span className={styles.sizeDetails}> ({metadata.folderSize.toLocaleString(getCurrentLocale())} {t("bytes")})</span>
                                         )}
                                     </div>
                                 </div>
                             )}
                             {metadata.lastActivity && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Last Activity</div>
+                                    <div className={styles.kvLabel}>{t("Last Activity")}</div>
                                     <div className={styles.kvValue}>
                                         {dateString(metadata.lastActivity)}
                                         <span className={styles.ageInfo}> • {formatAge(metadata.lastActivity)}</span>
@@ -371,7 +391,7 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                             )}
                             {metadata.permissions && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Permissions</div>
+                                    <div className={styles.kvLabel}>{t("Permissions")}</div>
                                     <div className={styles.kvValue}>{metadata.permissions}</div>
                                 </div>
                             )}
@@ -380,22 +400,22 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && !(first.isDirectory || first.type === 'folder') && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Technical Details</div>
+                            <div className={styles.sectionTitle}>{t("Technical Details")}</div>
                             {metadata.encoding && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Encoding</div>
+                                    <div className={styles.kvLabel}>{t("Encoding")}</div>
                                     <div className={styles.kvValue}>{metadata.encoding}</div>
                                 </div>
                             )}
                             {metadata.permissions && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Permissions</div>
+                                    <div className={styles.kvLabel}>{t("Permissions")}</div>
                                     <div className={styles.kvValue}>{metadata.permissions}</div>
                                 </div>
                             )}
                             {first.mime && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>MIME Type</div>
+                                    <div className={styles.kvLabel}>{t("MIME Type")}</div>
                                     <div className={styles.kvValue}>{first.mime}</div>
                                     <button className={styles.copyBtn} onClick={() => copy(first.mime)}><Copy size={14} /></button>
                                 </div>
@@ -405,10 +425,10 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && metadata.exif && metadata.exif.gps && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Location</div>
+                            <div className={styles.sectionTitle}>{t("Location")}</div>
                             {metadata.exif.gps.latitude && metadata.exif.gps.longitude && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>GPS Coordinates</div>
+                                    <div className={styles.kvLabel}>{t("GPS Coordinates")}</div>
                                     <div className={styles.kvValue}>
                                         {metadata.exif.gps.latitude.toFixed(6)}, {metadata.exif.gps.longitude.toFixed(6)}
                                         <button className={styles.copyBtn} onClick={() => copy(`${metadata.exif.gps.latitude}, ${metadata.exif.gps.longitude}`)}><Copy size={14} /></button>
@@ -417,13 +437,13 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
                             )}
                             {metadata.exif.gps.altitude && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Altitude</div>
-                                    <div className={styles.kvValue}>{metadata.exif.gps.altitude.toFixed(2)} meters</div>
+                                    <div className={styles.kvLabel}>{t("Altitude")}</div>
+                                    <div className={styles.kvValue}>{metadata.exif.gps.altitude.toFixed(2)} {t("meters")}</div>
                                 </div>
                             )}
                             {metadata.exif.gps.location && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Location</div>
+                                    <div className={styles.kvLabel}>{t("Location")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.gps.location}</div>
                                 </div>
                             )}
@@ -432,40 +452,40 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && metadata.exif && (metadata.exif.camera || metadata.exif.dateTime) && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Camera Information</div>
+                            <div className={styles.sectionTitle}>{t("Camera Information")}</div>
                             {metadata.exif.camera?.make && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Camera Make</div>
+                                    <div className={styles.kvLabel}>{t("Camera Make")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.camera.make}</div>
                                 </div>
                             )}
                             {metadata.exif.camera?.model && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Camera Model</div>
+                                    <div className={styles.kvLabel}>{t("Camera Model")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.camera.model}</div>
                                 </div>
                             )}
                             {metadata.exif.dateTime && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Date Taken</div>
+                                    <div className={styles.kvLabel}>{t("Date Taken")}</div>
                                     <div className={styles.kvValue}>{dateString(metadata.exif.dateTime)}</div>
                                 </div>
                             )}
                             {metadata.exif.camera?.lens && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Lens</div>
+                                    <div className={styles.kvLabel}>{t("Lens")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.camera.lens}</div>
                                 </div>
                             )}
                             {metadata.exif.camera?.settings && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Camera Settings</div>
+                                    <div className={styles.kvLabel}>{t("Camera Settings")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.camera.settings}</div>
                                 </div>
                             )}
                             {metadata.exif.camera?.software && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Software</div>
+                                    <div className={styles.kvLabel}>{t("Software")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.camera.software}</div>
                                 </div>
                             )}
@@ -474,52 +494,52 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && metadata.exif && (metadata.exif.image || metadata.exif.settings) && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Image Details</div>
+                            <div className={styles.sectionTitle}>{t("Image Details")}</div>
                             {metadata.exif.image?.width && metadata.exif.image?.height && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Dimensions</div>
-                                    <div className={styles.kvValue}>{metadata.exif.image.width} × {metadata.exif.image.height} pixels</div>
+                                    <div className={styles.kvLabel}>{t("Dimensions")}</div>
+                                    <div className={styles.kvValue}>{metadata.exif.image.width} × {metadata.exif.image.height} {t("pixels")}</div>
                                 </div>
                             )}
                             {metadata.exif.settings?.iso && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>ISO</div>
+                                    <div className={styles.kvLabel}>{t("ISO")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.settings.iso}</div>
                                 </div>
                             )}
                             {metadata.exif.settings?.aperture && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Aperture</div>
+                                    <div className={styles.kvLabel}>{t("Aperture")}</div>
                                     <div className={styles.kvValue}>f/{metadata.exif.settings.aperture}</div>
                                 </div>
                             )}
                             {metadata.exif.settings?.shutterSpeed && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Shutter Speed</div>
+                                    <div className={styles.kvLabel}>{t("Shutter Speed")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.settings.shutterSpeed}</div>
                                 </div>
                             )}
                             {metadata.exif.settings?.flash && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Flash</div>
+                                    <div className={styles.kvLabel}>{t("Flash")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.settings.flash}</div>
                                 </div>
                             )}
                             {metadata.exif.settings?.whiteBalance && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>White Balance</div>
+                                    <div className={styles.kvLabel}>{t("White Balance")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.settings.whiteBalance}</div>
                                 </div>
                             )}
                             {metadata.exif.image?.orientation && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Orientation</div>
+                                    <div className={styles.kvLabel}>{t("Orientation")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.image.orientation}</div>
                                 </div>
                             )}
                             {metadata.exif.image?.colorSpace && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Color Space</div>
+                                    <div className={styles.kvLabel}>{t("Color Space")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.image.colorSpace}</div>
                                 </div>
                             )}
@@ -528,28 +548,28 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {!multiple && metadata.exif && metadata.exif.device && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Device Information</div>
+                            <div className={styles.sectionTitle}>{t("Device Information")}</div>
                             {metadata.exif.device?.manufacturer && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Manufacturer</div>
+                                    <div className={styles.kvLabel}>{t("Manufacturer")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.device.manufacturer}</div>
                                 </div>
                             )}
                             {metadata.exif.device?.model && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>Device Model</div>
+                                    <div className={styles.kvLabel}>{t("Device Model")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.device.model}</div>
                                 </div>
                             )}
                             {metadata.exif.device?.osVersion && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>OS Version</div>
+                                    <div className={styles.kvLabel}>{t("OS Version")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.device.osVersion}</div>
                                 </div>
                             )}
                             {metadata.exif.device?.appVersion && (
                                 <div className={styles.kv}>
-                                    <div className={styles.kvLabel}>App Version</div>
+                                    <div className={styles.kvLabel}>{t("App Version")}</div>
                                     <div className={styles.kvValue}>{metadata.exif.device.appVersion}</div>
                                 </div>
                             )}
@@ -558,25 +578,28 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
 
                     {multiple && (
                         <div className={styles.section}>
-                            <div className={styles.sectionTitle}>Selection Summary</div>
+                            <div className={styles.sectionTitle}>{t("Selection Summary")}</div>
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>Items</div>
+                                <div className={styles.kvLabel}>{t("Items")}</div>
                                 <div className={styles.kvValue}>{items.length}</div>
                             </div>
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>File Types</div>
+                                <div className={styles.kvLabel}>{t("File Types")}</div>
                                 <div className={styles.kvValue}>
                                     <div className={styles.inlineBadges}>
-                                        {distinctTypes.map(t => <span key={t} className={styles.badge}>{t}</span>)}
+                                        {distinctTypes.map((badgeType) => {
+                                            const badgeKey = FILE_TYPE_TRANSLATION_KEYS[String(badgeType).toLowerCase()] || badgeType;
+                                            return <span key={badgeType} className={styles.badge}>{t(badgeKey)}</span>;
+                                        })}
                                     </div>
                                 </div>
                             </div>
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>Folders</div>
+                                <div className={styles.kvLabel}>{t("Folders")}</div>
                                 <div className={styles.kvValue}>{items.filter(i => i.isDirectory).length}</div>
                             </div>
                             <div className={styles.kv}>
-                                <div className={styles.kvLabel}>Files</div>
+                                <div className={styles.kvLabel}>{t("Files")}</div>
                                 <div className={styles.kvValue}>{items.filter(i => !i.isDirectory).length}</div>
                             </div>
                         </div>

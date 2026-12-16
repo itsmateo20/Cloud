@@ -108,7 +108,7 @@ export default function TrashView({ toast }) {
                     <div key={item.id} className={styles.itemRow}>
                         <div>
                             <div className={styles.itemTitle}>{item.name}</div>
-                            <div className={styles.itemMeta}>{item.type} • Deleted {new Date(item.deletedAt).toLocaleString(getCurrentLocale())} • Original location: {item.originalPath}</div>
+                            <div className={styles.itemMeta}>{t(item.type === "file" ? "File" : "Folder")} • {t("Deleted")} {new Date(item.deletedAt).toLocaleString(getCurrentLocale())} • {t("Original location")}: {item.originalPath}</div>
                         </div>
                         <div className={styles.mainHeaderRow}>
                             {item.type === "file" && (
@@ -139,7 +139,7 @@ export default function TrashView({ toast }) {
             <ConfirmModal
                 open={deleteAllConfirm}
                 title={t("Empty Bin")}
-                message={`Permanently delete all ${items.length} items in the Bin? This cannot be undone.`}
+                message={`${t("Permanently delete all")} ${items.length} ${t("items")} ${t("in the Bin")}? ${t("This cannot be undone.")}`}
                 confirmLabel={t("Delete all")}
                 destructive
                 isLoading={busyId === "all"}
@@ -149,7 +149,7 @@ export default function TrashView({ toast }) {
             <ConfirmModal
                 open={Boolean(deleteConfirm)}
                 title={t("Delete forever")}
-                message={deleteConfirm ? `Permanently delete "${deleteConfirm.name}"? This cannot be undone.` : ""}
+                message={deleteConfirm ? `${t("Permanently delete")} "${deleteConfirm.name}"? ${t("This cannot be undone.")}` : ""}
                 confirmLabel={t("Delete")}
                 destructive
                 isLoading={busyId === deleteConfirm?.id}

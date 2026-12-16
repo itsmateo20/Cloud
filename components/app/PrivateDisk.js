@@ -5,11 +5,13 @@ import { KeyRound, LockKeyhole, LockOpen, FolderClosed, FileText } from "lucide-
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import SoftLoading from "@/components/SoftLoading";
+import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./PrivateDisk.module.css";
 import DropdownSelect from "./DropdownSelect";
 
 const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile = false }, ref) {
-    const diskName = mobile ? "Private Storage" : "Private Disk";
+    const { t } = useLanguage();
+    const diskName = mobile ? t("Private Storage") : t("Private Disk");
     const [status, setStatus] = useState(null);
     const [unlockType, setUnlockType] = useState("pin");
     const [secret, setSecret] = useState("");
@@ -28,7 +30,7 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                 setUnlockType(response.type);
             }
         } else {
-            setError(response?.message || `Failed to load ${diskName}`);
+            setError(response?.message || `${t("Failed to load")} ${diskName}`);
         }
         setLoading(false);
     };
@@ -36,7 +38,7 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
     const loadFiles = async (folderPath = currentPath) => {
         const response = await api.get(`/api/user/private/files?path=${encodeURIComponent(folderPath)}`);
         if (response?.success) setItems(response);
-        else setError(response?.message || `${diskName} is locked`);
+        else setError(response?.message || `${diskName} ${t("is locked")}`);
     };
 
     useEffect(() => { loadStatus(); }, []);
@@ -60,13 +62,13 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
         setError("");
         const response = await api.post("/api/user/private", { action, type: unlockType, secret });
         if (!response?.success) {
-            setError(response?.message || `Unable to unlock ${diskName}`);
+            setError(response?.message || `${t("Unable to unlock")} ${diskName}`);
             return;
         }
 
         setSecret("");
         setStatus({ configured: true, unlocked: true, type: unlockType });
-        toast?.addSuccess(action === "setup" ? `${diskName} created` : `${diskName} unlocked`);
+        toast?.addSuccess(action === "setup" ? `${diskName} ${t("created")}` : `${diskName} ${t("unlocked")}`);
     };
 
     if (loading) return <div className={styles.loading}><SoftLoading /></div>;
@@ -82,11 +84,11 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                 }}
             >
                 <LockKeyhole size={28} />
-                <h4>{status?.configured ? `Unlock ${diskName}` : `Set up ${diskName}`}</h4>
+                <h4>{status?.configured ? `${t("Unlock")} ${diskName}` : `${t("Set up")} ${diskName}`}</h4>
                 <p className={styles.description}>
                     {status?.configured
-                        ? `Enter your unlock ${unlockType} to view this private folder.`
-                        : "Choose how you want to protect your private folder."}
+                        ? `${t("Enter your unlock")} ${unlockType === "pin" ? t("PIN") : t("Password")} ${t("to view this private folder")}`
+                        : t("Choose how you want to protect your private folder")}
                 </p>
 
                 {!status?.configured ? (
@@ -94,14 +96,14 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                         className={styles.select}
                         value={unlockType}
                         onChange={setUnlockType}
-                        ariaLabel="Unlock method"
+                        ariaLabel={t("Unlock method")}
                         options={[
-                            { value: "pin", label: "PIN" },
-                            { value: "password", label: "Password" }
+                            { value: "pin", label: t("PIN") },
+                            { value: "password", label: t("Password") }
                         ]}
                     />
                 ) : (
-                    <p className={styles.typeIndicator}>Method: <strong>{unlockType.toUpperCase()}</strong></p>
+                    <p className={styles.typeIndicator}>{t("Method")} <strong>{unlockType.toUpperCase()}</strong></p>
                 )}
 
                 <input
@@ -112,11 +114,11 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                     autoComplete={status?.configured ? "current-password" : "new-password"}
                     value={secret}
                     onChange={(event) => setSecret(unlockType === "pin" ? event.target.value.replace(/[^0-9]/g, "") : event.target.value)}
-                    placeholder={unlockType === "pin" ? "PIN" : "Password"}
+                    placeholder={unlockType === "pin" ? t("PIN") : t("Password")}
                 />
                 {error && <p className={styles.error}>{error}</p>}
                 <button type="submit" className={styles.primaryButton}>
-                    <KeyRound size={15} /> {status?.configured ? "Unlock" : `Create ${diskName}`}
+                    <KeyRound size={15} /> {status?.configured ? t("Unlock") : `${t("Create")} ${diskName}`}
                 </button>
             </form>
         </div>
@@ -132,7 +134,7 @@ const PrivateDisk = forwardRef(function PrivateDisk({ toast, onUnlocked, mobile 
                 {error && <p className={styles.error}>{error}</p>}
                 {(items?.folders || []).map((item) => <button type="button" key={item.path} className={styles.item} onClick={() => setCurrentPath(item.path)}><FolderClosed size={18} /><span className={styles.itemName}>{item.name}</span></button>)}
                 {(items?.files || []).map((item) => <div key={item.path} className={styles.item}><FileText size={18} /><span className={styles.itemName}>{item.name}</span><span className={styles.itemMeta}>{item.size} bytes</span></div>)}
-                {!items?.folders?.length && !items?.files?.length && <p className={styles.empty}>{diskName} is empty.</p>}
+                {!items?.folders?.length && !items?.files?.length && <p className={styles.empty}>{diskName} {t("is empty")}</p>}
             </div>
         </div>
     );

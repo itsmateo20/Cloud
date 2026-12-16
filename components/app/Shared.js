@@ -8,6 +8,7 @@ import SoftLoading from "@/components/SoftLoading";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import ConfirmModal from "@/components/app/ConfirmModal";
+import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./Shared.module.css";
 import { getCurrentLocale } from "@/lib/locale";
 
@@ -79,13 +80,14 @@ export default function Shared({
     onSharedAccessSelectionChange,
     onSharedAccessReadyChange
 }) {
+    const { t } = useLanguage();
     const subtab = initialSubtab;
 
     return (
         <div className={`${styles.shared} ${styles.sharedTabbed}`}>
             <div className={styles.sharedHeader}>
-                <h3>Shared</h3>
-                <div className={styles.subtabs} role="tablist" aria-label="Shared views">
+                <h3>{t("Shared")}</h3>
+                <div className={styles.subtabs} role="tablist" aria-label={t("Shared views")}>
                     <button
                         type="button"
                         role="tab"
@@ -93,8 +95,8 @@ export default function Shared({
                         className={subtab === "to" ? styles.activeSubtab : ""}
                         onClick={() => setInitialSubtab?.("to")}
                     >
-                        <span className={styles.subtabDesktopLabel}>Shared (to you)</span>
-                        <span className={styles.subtabMobileLabel}>For you</span>
+                        <span className={styles.subtabDesktopLabel}>{t("Shared (to you)")}</span>
+                        <span className={styles.subtabMobileLabel}>{t("For you")}</span>
                     </button>
                     <button
                         type="button"
@@ -103,8 +105,8 @@ export default function Shared({
                         className={subtab === "by" ? styles.activeSubtab : ""}
                         onClick={() => setInitialSubtab?.("by")}
                     >
-                        <span className={styles.subtabDesktopLabel}>Shared (by you)</span>
-                        <span className={styles.subtabMobileLabel}>By you</span>
+                        <span className={styles.subtabDesktopLabel}>{t("Shared (by you)")}</span>
+                        <span className={styles.subtabMobileLabel}>{t("By you")}</span>
                     </button>
                     <button
                         type="button"
@@ -113,8 +115,8 @@ export default function Shared({
                         className={subtab === "access" ? styles.activeSubtab : ""}
                         onClick={() => setInitialSubtab?.("access")}
                     >
-                        <span className={styles.subtabDesktopLabel}>Shared Access</span>
-                        <span className={styles.subtabMobileLabel}>Access</span>
+                        <span className={styles.subtabDesktopLabel}>{t("Shared Access")}</span>
+                        <span className={styles.subtabMobileLabel}>{t("Access")}</span>
                     </button>
                 </div>
             </div>
@@ -151,6 +153,7 @@ export default function Shared({
 }
 
 function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChange }) {
+    const { t } = useLanguage();
     const [loading, setLoading] = useState(true);
     const [shares, setShares] = useState([]);
     const [selectedShareId, setSelectedShareId] = useState(null);
@@ -389,26 +392,26 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                             }}
                         >
                             <ArrowLeft size={18} />
-                            <span>All shares</span>
+                            <span>{t("All shares")}</span>
                         </button>
                         <div className={styles.mobileDetailHeading}>
                             <strong>{selectedMeta?.name}</strong>
-                            <span>{selectedMeta?.ownerEmail || "Shared with you"}</span>
+                            <span>{selectedMeta?.ownerEmail || t("Shared with you")}</span>
                         </div>
                     </div>
                 )}
                 {!selectedMeta ? (
-                    <p className={styles.emptyHint}>Select a share to view or download files.</p>
+                    <p className={styles.emptyHint}>{t("Select a share to view or download files.")}</p>
                 ) : selectedMeta.hasPasscode && !selectedPasscode ? (
                     <div className={styles.passcodePanel}>
                         <h4>{selectedMeta.name}</h4>
-                        <p className={styles.emptyHint}>This share is passcode protected.</p>
+                        <p className={styles.emptyHint}>{t("This share is passcode protected.")}</p>
                         {loadError && <p className={styles.errorText}>{loadError}</p>}
-                        <input type="password" className={styles.input} value={passcodeInput} placeholder="Enter passcode" onChange={(event) => setPasscodeInput(event.target.value)} />
+                        <input type="password" className={styles.input} value={passcodeInput} placeholder={t("Enter passcode")} onChange={(event) => setPasscodeInput(event.target.value)} />
                         <button type="button" className={styles.primaryButton} onClick={() => {
                             const next = passcodeInput.trim();
                             if (next) setPasscodes((current) => ({ ...current, [selectedMeta.id]: next }));
-                        }}>Unlock share</button>
+                        }}>{t("Unlock share")}</button>
                     </div>
                 ) : loadingSelected ? (
                     <div className={styles.loadingCenter}><SoftLoading /></div>
@@ -417,10 +420,10 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                 ) : (
                     <>
                         <div className={styles.mainHeaderRow}>
-                            <div><h4>{selectedShareData.name}</h4><p className={styles.metaLine}>{selectedShareData.expiresAt ? `Expires ${new Date(selectedShareData.expiresAt).toLocaleString(getCurrentLocale())}` : "No expiration"}</p></div>
+                            <div><h4>{selectedShareData.name}</h4><p className={styles.metaLine}>{selectedShareData.expiresAt ? `${t("Expires")} ${new Date(selectedShareData.expiresAt).toLocaleString(getCurrentLocale())}` : t("No expiration")}</p></div>
                             <div>
-                                <button type="button" className={styles.dangerButton} onClick={() => setLeaveConfirm({ open: true, share: selectedMeta, loading: false })}><LogOut size={15} /> Remove me from this share</button>
-                                <a href={withBasePath(`/api/shares/access/${selectedShareData.token}/download-all${passcodeQuery(selectedPasscode)}`)} className={styles.secondaryButton}><Download size={15} /> Download all</a>
+                                <button type="button" className={styles.dangerButton} onClick={() => setLeaveConfirm({ open: true, share: selectedMeta, loading: false })}><LogOut size={15} /> {t("Remove me from this share")}</button>
+                                <a href={withBasePath(`/api/shares/access/${selectedShareData.token}/download-all${passcodeQuery(selectedPasscode)}`)} className={styles.secondaryButton}><Download size={15} /> {t("Download all")}</a>
                             </div>
                         </div>
                         <div className={styles.browserToolbar}>
@@ -439,7 +442,7 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
                         {browsing ? (
                             <div className={styles.loadingCenter}><SoftLoading /></div>
                         ) : browseItems.length === 0 ? (
-                            <p className={styles.emptyHint}>This folder is empty.</p>
+                            <p className={styles.emptyHint}>{t("This folder is empty.")}</p>
                         ) : (
                             <div
                                 ref={itemContainerRef}
@@ -489,9 +492,9 @@ function SharedToYou({ toast, viewMode = "grid", mobile = false, onSelectionChan
             )}
             <ConfirmModal
                 open={leaveConfirm.open}
-                title="Leave share"
-                message={`Are you sure you want to leave "${leaveConfirm.share?.name || "this share"}"? You will lose access to its contents.`}
-                confirmLabel="Leave share"
+                title={t("Leave share")}
+                message={`${t("Are you sure you want to leave")} "${leaveConfirm.share?.name || t("this share")}"? ${t("You will lose access to its contents.")}`}
+                confirmLabel={t("Leave share")}
                 destructive
                 isLoading={leaveConfirm.loading}
                 onCancel={() => setLeaveConfirm((current) => ({ ...current, open: false, loading: false }))}

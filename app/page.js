@@ -264,15 +264,15 @@ export default function Page() {
   const mobileInSpecialPage = Boolean(showSettings || showShares || showSharedWithYou || showAdminUsers || showTrash || (showPrivate && !privateUnlocked));
   const mobileHidePath = Boolean(mobileInSpecialPage || currentPath === 'favourites');
   const mobilePageTitle = showSettings
-    ? 'Settings'
+    ? t('Settings')
     : showShares
-      ? 'Shared'
+      ? t('Shared')
       : showSharedWithYou
-        ? 'Shared'
+        ? t('Shared')
         : showTrash
-          ? 'Bin'
+          ? t('Bin')
           : showPrivate
-            ? 'Private Storage'
+            ? t('Private Storage')
             : showAdminUsers
               ? 'Admin Panel'
               : (currentPath === '' ? 'Main Storage' : currentPath === 'favourites' ? 'Favourites' : currentPath?.split('/').pop() || 'Files');
@@ -765,8 +765,8 @@ export default function Page() {
 
   const getBreadcrumbs = () => {
     const activePath = showPrivate ? privatePath : currentPath;
-    const rootName = showPrivate ? 'Private Storage' : 'Main Storage';
-    if (activePath === 'favourites') return [{ name: 'Favourites', path: 'favourites' }];
+    const rootName = showPrivate ? t('Private Storage') : t('Main Storage');
+    if (activePath === 'favourites') return [{ name: t('Favourites'), path: 'favourites' }];
     if (activePath === '' || activePath === undefined) return [{ name: rootName, path: '' }];
 
     const parts = activePath.split('/').filter(Boolean);
