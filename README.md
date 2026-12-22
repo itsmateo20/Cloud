@@ -2,7 +2,7 @@
   <img src="./public/assets/logo/rounded-512x512.png" alt="Cloud logo" width="112">
 </p>
 
-<h1 align="center">Cloud</h1>
+<h1 align="center">Cloud v2</h1>
 
 <p align="center">
   Your own space for files, folders, and sharing.
