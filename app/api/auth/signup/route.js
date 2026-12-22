@@ -24,11 +24,6 @@ export async function POST(req) {
 
         if (!response.success) return NextResponse.json({ success: false, code: response?.code, message: response?.error || "Signup failed." }, { status: 500 });
 
-        if (userCount === 0) {
-            await prisma.user.update({ where: { id: response.user.id }, data: { admin: true } });
-            response.user.admin = true;
-        }
-
         const session = await createSession({
             id: response.user.id,
             email: response.user.email,

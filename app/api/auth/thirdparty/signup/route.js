@@ -18,11 +18,11 @@ export async function POST(req) {
 
         let session;
         if (type === "google" && response.user?.googleEmail) {
-            session = await createSession({ id: response.user.id, email: response.user.email, googleEmail: response.user.googleEmail, provider: response.user.provider }, req);
+            session = await createSession({ id: response.user.id, email: response.user.email, googleEmail: response.user.googleEmail, provider: response.user.provider, admin: response.user.admin }, req);
         } else if (type === "github" && response.user?.githubEmail) {
-            session = await createSession({ id: response.user.id, email: response.user.email, githubEmail: response.user.githubEmail, provider: response.user.provider }, req);
+            session = await createSession({ id: response.user.id, email: response.user.email, githubEmail: response.user.githubEmail, provider: response.user.provider, admin: response.user.admin }, req);
         } else {
-            session = await createSession({ id: response.user.id, email: response.user.email, provider: response.user.provider }, req);
+            session = await createSession({ id: response.user.id, email: response.user.email, provider: response.user.provider, admin: response.user.admin }, req);
         }
         if (!session.success) {
             return NextResponse.json({ success: false, code: session.code || "session_creation_failed" }, { status: 500 });

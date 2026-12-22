@@ -20,6 +20,7 @@ export const AuthProvider = ({ children, locked = true }) => {
     const [softLoading, setSoftLoading] = useState(false);
 
     const staticPublicRoutes = [
+        "/setup",
         "/login",
         "/login/google",
         "/login/github",
@@ -71,12 +72,10 @@ export const AuthProvider = ({ children, locked = true }) => {
             try {
                 setLoading(true);
 
-                if (pathname === "/" || pathname === "/login") {
-                    const bootstrap = await api.get("/api/auth/bootstrap-status");
-                    if (bootstrap?.success && !bootstrap.hasUsers) {
-                        router.replace("/signup?first=1");
-                        return;
-                    }
+                const bootstrap = await api.get("/api/auth/bootstrap-status");
+                if (bootstrap?.success && !bootstrap.hasUsers && pathname !== "/setup") {
+                    router.replace("/setup");
+                    return;
                 }
 
                 const routeRes = await api.raw('GET', pathname);
@@ -87,6 +86,11 @@ export const AuthProvider = ({ children, locked = true }) => {
 
                 const sessionRes = await api.post("/api/auth/session");
                 const isAuthenticated = sessionRes.success;
+                if (bootstrap?.success && bootstrap.hasUsers && pathname === "/setup") {
+                    router.replace(isAuthenticated ? "/" : "/login");
+                    return;
+                }
+
                 if (!isAuthenticated && sessionRes?.code === "token_revoked") {
                     if (pathname !== "/logged-out") {
                         router.push("/logged-out?reason=remote");
