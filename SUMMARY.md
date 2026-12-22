@@ -1,3 +1,4 @@
 # Table of contents
 
-* [Page](README.md)
+* [Cloud Storage v2](README.md)
+  * [🖥️ Getting Started](home/getting-started.md)
