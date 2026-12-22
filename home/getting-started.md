@@ -17,7 +17,7 @@ description: This page will help you set up Cloud Storage for the first time.
 {% step %}
 ### Downloading Cloud Storage on your system
 
-Download the [latest release](https://github.com/itsmateo20/Cloud/releases/latest) or use git to clone the repository (not recommended - it may be under development)
+Download the [latest release](https://github.com/itsmateo20/Cloud/releases/latest) or use git to clone the repository (not recommended - it may be under development).
 
 Extract the downloaded ZIP file and open a terminal in the extracted folder.
 {% endstep %}
@@ -43,11 +43,13 @@ This script installs the project's required dependencies and checks for FFmpeg. 
 
 {% hint style="warning" %}
 If you don't have Chocolatey (`choco`) installed, the script will try to install it automatically as well (administrator approval may be required).
+
+If the automatic install fails and you don't see thumbnails for video files, try installing FFmpeg manually.
 {% endhint %}
 {% endstep %}
 
 {% step %}
-### Powering up Cloud Storage
+### Powering up Cloud Storage in developer mode
 
 {% tabs %}
 {% tab title="Node.js" icon="npm" %}
@@ -62,12 +64,16 @@ bun run dev
 ```
 {% endtab %}
 {% endtabs %}
+
+{% hint style="info" %}
+The port 3000 may already be in use on your device. If it is, change the port in the `.env` file.
+{% endhint %}
 {% endstep %}
 
 {% step %}
 ### Making the admin account
 
-Go to [http://localhost:3000/](http://localhost:3000/) or check the console output in the running terminal for a "Network" section which will show you the local IP of the device you're running it on
+Check the console output in the running terminal for a "Local" or "Network" section which will show you the local IP of the device you're running it on.
 
 The first page that you should see is [http://\<localhost or local IP>:3000/setup](http://localhost:3000/setup) which will allow you to sign up.
 
@@ -77,9 +83,9 @@ The first account created becomes the admin account.
 {% endstep %}
 
 {% step %}
-### Powering up Cloud Storage into production
+### Building Cloud Storage into Production
 
-Power down `npm run dev` or `bun run dev` and run
+Power down `npm run dev` or `bun run dev` and run:
 
 {% tabs %}
 {% tab title="Node.js" icon="npm" %}
@@ -96,10 +102,14 @@ bun run build
 {% endtabs %}
 
 {% hint style="info" %}
-This might take awhile and might look frozen, but just be patient.
+This might take a while and might look frozen, but just be patient.
 {% endhint %}
 
-Once the project has built successfully run
+Once the build succeeds go to the next step.
+{% endstep %}
+
+{% step %}
+### Running Cloud Storage into Production
 
 {% tabs %}
 {% tab title="Node.js" icon="npm" %}
@@ -115,7 +125,11 @@ bun run start
 {% endtab %}
 {% endtabs %}
 
-And now your running Cloud Storage in production mode and with all the files prebuilt/preloaded makes the page load alot faster and more responsive than in developer mode
+You're now running Cloud Storage in production mode. With the files prebuilt and preloaded, pages will load much faster and feel alot more responsive than in developer mode.
+
+{% hint style="info" %}
+After powering Cloud Storage down, the startup sequence is the same as after the initial build.
+{% endhint %}
 {% endstep %}
 
 {% step %}
