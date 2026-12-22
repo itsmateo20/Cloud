@@ -37,14 +37,164 @@ function run(command, args, options = {}) {
     });
 }
 
-function commandIsAvailable(command) {
-    const invocation = getCommandInvocation(command, ['--version']);
+function commandIsAvailable(command, args = ['--version']) {
+    const invocation = getCommandInvocation(command, args);
     const result = spawnSync(invocation.command, invocation.args, {
         cwd: projectRoot,
         stdio: 'ignore',
         shell: false,
     });
     return result.status === 0;
+}
+
+function getPowerShellPath() {
+    return path.join(
+        process.env.SystemRoot || 'C:\\Windows',
+        'System32',
+        'WindowsPowerShell',
+        'v1.0',
+        'powershell.exe',
+    );
+}
+
+function isWindowsAdministrator() {
+    const result = spawnSync(getPowerShellPath(), [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        '([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)',
+    ], {
+        cwd: projectRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        windowsHide: true,
+    });
+
+    return result.status === 0 && result.stdout.trim().toLowerCase() === 'true';
+}
+
+function refreshWindowsPath() {
+    const result = spawnSync(getPowerShellPath(), [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        "[Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')",
+    ], {
+        cwd: projectRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+    });
+
+    if (result.status !== 0) {
+        throw new Error(`Could not refresh PATH after installing FFmpeg: ${result.stderr.trim()}`);
+    }
+
+    const entries = `${process.env.PATH || ''};${result.stdout.trim()}`
+        .split(';')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+    process.env.PATH = [...new Set(entries)].join(';');
+}
+
+async function installChocolatey() {
+    if (!isWindowsAdministrator()) {
+        throw new Error('Chocolatey is not installed. Run setup from an Administrator terminal to install Chocolatey and FFmpeg.');
+    }
+
+    console.log('Installing Chocolatey...');
+    const installScript = [
+        "$ErrorActionPreference = 'Stop'",
+        'try {',
+        "  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072",
+        "  $installer = Join-Path $env:TEMP 'install-chocolatey.ps1'",
+        "  Invoke-WebRequest 'https://community.chocolatey.org/install.ps1' -UseBasicParsing -OutFile $installer",
+        '  & $installer',
+        "  if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw 'Chocolatey installer returned a non-zero exit code.' }",
+        "} catch { Write-Error $_; exit 1 }",
+    ].join('\n');
+
+    await run(getPowerShellPath(), [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        installScript,
+    ], { shell: false });
+
+    refreshWindowsPath();
+    if (!commandIsAvailable('choco')) {
+        throw new Error('Chocolatey installation completed, but choco is still unavailable on PATH.');
+    }
+}
+
+function getLinuxPackageManager() {
+    const packageManagers = [
+        { command: 'apt-get', update: ['update'], install: ['install', '-y', 'ffmpeg'] },
+        { command: 'dnf', install: ['install', '-y', 'ffmpeg'] },
+        { command: 'yum', install: ['install', '-y', 'ffmpeg'] },
+        { command: 'apk', install: ['add', '--no-cache', 'ffmpeg'] },
+        { command: 'zypper', install: ['--non-interactive', 'install', 'ffmpeg'] },
+        { command: 'pacman', install: ['-S', '--needed', '--noconfirm', 'ffmpeg'] },
+    ];
+
+    return packageManagers.find(({ command }) => commandIsAvailable(command));
+}
+
+async function runLinuxPackageCommand(command, args) {
+    if (typeof process.getuid === 'function' && process.getuid() === 0) {
+        await run(command, args);
+        return;
+    }
+
+    if (!commandIsAvailable('sudo')) {
+        throw new Error(`Installing FFmpeg with ${command} requires root privileges or sudo.`);
+    }
+
+    await run('sudo', [command, ...args]);
+}
+
+async function installFFmpeg() {
+    if (process.platform === 'win32') {
+        if (!commandIsAvailable('choco')) await installChocolatey();
+        if (!isWindowsAdministrator()) {
+            throw new Error('Installing FFmpeg with Chocolatey requires an Administrator terminal. Rerun setup as Administrator.');
+        }
+
+        console.log('Installing FFmpeg with Chocolatey...');
+        await run('choco', ['install', 'ffmpeg', '--yes']);
+        refreshWindowsPath();
+        return;
+    }
+
+    if (process.platform === 'linux') {
+        const packageManager = getLinuxPackageManager();
+        if (!packageManager) {
+            throw new Error('FFmpeg is missing and no supported Linux package manager was found (apt-get, dnf, yum, apk, zypper, or pacman). Install FFmpeg with your distribution package manager, then rerun setup.');
+        }
+
+        console.log(`Installing FFmpeg with ${packageManager.command}...`);
+        if (packageManager.update) {
+            await runLinuxPackageCommand(packageManager.command, packageManager.update);
+        }
+        await runLinuxPackageCommand(packageManager.command, packageManager.install);
+        return;
+    }
+
+    throw new Error(`FFmpeg is missing, and setup cannot install it automatically on ${process.platform}. Install FFmpeg and add it to PATH.`);
+}
+
+async function prepareFFmpeg() {
+    console.log('Checking FFmpeg...');
+    if (!commandIsAvailable('ffmpeg', ['-version'])) {
+        await installFFmpeg();
+    }
+
+    if (!commandIsAvailable('ffmpeg', ['-version'])) {
+        throw new Error('FFmpeg installation finished, but "ffmpeg -version" still fails. Check the installation and PATH, then rerun setup.');
+    }
+
+    console.log('FFmpeg is ready.');
 }
 
 function readEnvValue(contents, key) {
@@ -115,6 +265,47 @@ function prepareStorageDirectories() {
     }
 }
 
+async function verifySharpRuntime() {
+    const smokeTest = [
+        "const sharp = require('sharp');",
+        "sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } })",
+        "  .png().toBuffer()",
+        "  .then(() => console.log('Sharp native runtime is ready.'))",
+        "  .catch((error) => { console.error(error); process.exitCode = 1; });",
+    ].join('\n');
+
+    await run(process.execPath, ['-e', smokeTest], { shell: false });
+}
+
+async function prepareSharpRuntime() {
+    try {
+        await verifySharpRuntime();
+        return;
+    } catch (error) {
+        if (process.platform !== 'win32' || process.arch !== 'x64') {
+            throw new Error(`Sharp native runtime check failed: ${error.message}`);
+        }
+
+        console.warn('Sharp native runtime check failed; reinstalling its Windows x64 optional dependency...');
+        if (!commandIsAvailable('npm')) {
+            throw new Error(`Sharp native runtime check failed and npm is unavailable: ${error.message}`);
+        }
+
+        const sharpPackagePath = path.join(projectRoot, 'node_modules', 'sharp', 'package.json');
+        const sharpVersion = JSON.parse(fs.readFileSync(sharpPackagePath, 'utf8')).version;
+        await run('npm', [
+            'install',
+            '--no-save',
+            '--package-lock=false',
+            '--include=optional',
+            '--os=win32',
+            '--cpu=x64',
+            `sharp@${sharpVersion}`,
+        ]);
+        await verifySharpRuntime();
+    }
+}
+
 async function main() {
     prepareEnvironment();
 
@@ -123,6 +314,8 @@ async function main() {
     const packageManager = useBun ? 'bun' : 'npm';
     console.log(`Installing dependencies with ${packageManager}...`);
     await run(packageManager, ['install']);
+    await prepareSharpRuntime();
+    await prepareFFmpeg();
 
     prepareStorageDirectories();
 
