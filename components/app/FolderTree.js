@@ -2,9 +2,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./FolderTree.module.css";
-import { api } from "@/utils/api";
 import { useLanguage } from "@/context/LanguageProvider";
+import { api } from "@/utils/api";
 import SoftLoading from "../SoftLoading";
 import { Star, FolderClosed, FolderOpen, Save, Share2, Trash2, LockKeyhole } from 'lucide-react';
 
@@ -20,6 +21,9 @@ export default function FolderTree({
     onInitialLoadComplete,
     mobile = false,
     privateMode = false,
+    specialMenuActive = false,
+    navigationStyle = "slide-away",
+    navigationTarget = null,
 }) {
     const { t } = useLanguage();
     const [rootFolders, setRootFolders] = useState([]);
@@ -29,7 +33,7 @@ export default function FolderTree({
     const [showLoadingOverlay, setShowLoadingOverlay] = useState(true);
 
     const [tabVisibility, setTabVisibility] = useState({
-        favourites: false,
+        favorites: false,
         shared: false,
         trash: false,
     });
@@ -41,12 +45,12 @@ export default function FolderTree({
             try {
                 await checkTabVisibility();
                 if (selectedPath === 'favourites') {
-                    const favouritesData = await api.get("/api/user/favourites");
-                    const hasFavourites = favouritesData.success && (
-                        (favouritesData.files && favouritesData.files.length > 0) ||
-                        (favouritesData.folders && favouritesData.folders.length > 0)
+                    const favoritesData = await api.get("/api/user/favourites");
+                    const hasFavorites = favoritesData.success && (
+                        (favoritesData.files && favoritesData.files.length > 0) ||
+                        (favoritesData.folders && favoritesData.folders.length > 0)
                     );
-                    if (!hasFavourites) onFolderSelect("");
+                    if (!hasFavorites) onFolderSelect("");
                 }
             } catch (e) {
                 if (selectedPath === 'favourites') onFolderSelect("");
@@ -86,14 +90,14 @@ export default function FolderTree({
 
         socket.on('folder-structure-updated', handleFolderStructure);
         socket.on('file-updated', handleFileUpdated);
-        socket.on('favourites-updated', handleContentChange);
+        socket.on('favorites-updated', handleContentChange);
         socket.on('trash-updated', handleContentChange);
         window.addEventListener('trash-updated', handleContentChange);
 
         return () => {
             socket.off('folder-structure-updated', handleFolderStructure);
             socket.off('file-updated', handleFileUpdated);
-            socket.off('favourites-updated', handleContentChange);
+            socket.off('favorites-updated', handleContentChange);
             socket.off('trash-updated', handleContentChange);
             window.removeEventListener('trash-updated', handleContentChange);
         };
@@ -114,12 +118,15 @@ export default function FolderTree({
 
     useEffect(() => {
         let isCurrent = true;
+
         Promise.all([loadFolderContents(""), checkTabVisibility()])
             .finally(() => {
-                if (!isCurrent) return;
-                onInitialLoadComplete?.();
+                if (isCurrent) onInitialLoadComplete?.();
             });
-        return () => { isCurrent = false; };
+
+        return () => {
+            isCurrent = false;
+        };
     }, [privateMode, onInitialLoadComplete]);
 
     useEffect(() => {
@@ -219,8 +226,7 @@ export default function FolderTree({
     const loadFolderContents = async (folderPath) => {
         try {
             const endpoint = privateMode ? "/api/user/private/files" : "/api/files";
-            const url = `${endpoint}?path=${encodeURIComponent(folderPath)}`;
-            const data = await api.get(url);
+            const data = await api.get(`${endpoint}?path=${encodeURIComponent(folderPath)}`);
 
             if (folderPath === "") {
                 setRootFolders(data.folders || []);
@@ -253,29 +259,24 @@ export default function FolderTree({
 
     const checkTabVisibility = async () => {
         try {
-            const check = async (url) => {
-                return api.get(url);
-            };
-            const [favouritesData, sharedData, trashData] = await Promise.all([
-                check("/api/user/favourites"),
-                check("/api/shares/shared"),
-                check("/api/user/trash")
-            ]);
-            const hasFavourites = favouritesData.success && (
-                (favouritesData.files && favouritesData.files.length > 0) ||
-                (favouritesData.folders && favouritesData.folders.length > 0)
+            const favoritesData = await api.get("/api/user/favourites");
+            const sharedData = await api.get("/api/shares/shared");
+            const trashData = await api.get("/api/user/trash");
+            const hasFavorites = favoritesData.success && (
+                (favoritesData.files && favoritesData.files.length > 0) ||
+                (favoritesData.folders && favoritesData.folders.length > 0)
             );
             const hasShared = sharedData.success && (sharedData.shares || []).length > 0;
             const hasTrash = trashData.success && (trashData.items || []).length > 0;
 
             setTabVisibility({
-                favourites: hasFavourites,
+                favorites: hasFavorites,
                 shared: hasShared,
                 trash: hasTrash,
             });
         } catch (error) {
             setTabVisibility({
-                favourites: false,
+                favorites: false,
                 shared: false,
                 trash: false,
             });
@@ -339,59 +340,76 @@ export default function FolderTree({
         );
     };
 
-    return (
-        <div className={styles.folderTree}>
-            {showLoadingOverlay && <SoftLoading active={loading} />}
-            <div className={styles.header}>
-                <div
-                    className={`${styles.rootFolder} ${!privateMode && selectedPath === "" ? styles.selected : ""}`}
-                    onClick={() => onFolderSelect("")}
-                >
-                    <div className={styles.folderIcon}>
-                        <Save size={20} />
-                    </div>
-                    <span>{t("This Disk")}</span>
+    const renderHeader = (className) => (
+        <div className={className}>
+            <div
+                className={`${styles.rootFolder} ${!privateMode && selectedPath === "" ? styles.selected : ""}`}
+                onClick={() => onFolderSelect("")}
+            >
+                <div className={styles.folderIcon}>
+                    <Save size={20} />
                 </div>
-
-                <div className={`${styles.specialItem} ${selectedPath === 'private' || (privateMode && selectedPath === '') ? styles.selected : ''}`} onClick={() => onOpenPrivate?.()}>
-                    <span className={styles.folderIcon}><LockKeyhole size={18} /></span>
-                    <span>{t("Private Disk")}</span>
-                </div>
-
-                {tabVisibility.favourites && (
-                    <div
-                        className={`${styles.specialItem} ${selectedPath === 'favourites' ? styles.selected : ''}`}
-                        onClick={() => onFolderSelect('favourites')}
-                    >
-                        <span className={styles.folderIcon}><Star size={20} fill="currentColor" /></span>
-                        <span>{t("Favourites")}</span>
-                    </div>
-                )}
-
-                {tabVisibility.shared && (
-                    <div
-                        className={`${styles.specialItem} ${selectedPath === 'shared' ? styles.selected : ''}`}
-                        onClick={() => onOpenShared ? onOpenShared() : onFolderSelect('')}
-                    >
-                        <span className={styles.folderIcon}><Share2 size={18} /></span>
-                        <span>{t("Shared")}</span>
-                    </div>
-                )}
-
-                {tabVisibility.trash && (
-                    <div
-                        className={`${styles.specialItem} ${selectedPath === 'trash' ? styles.selected : ''}`}
-                        onClick={() => onOpenTrash?.()}
-                    >
-                        <span className={styles.folderIcon}><Trash2 size={18} /></span>
-                        <span>{t("Bin")}</span>
-                    </div>
-                )}
+                <span className={styles.navigationLabel}>{t("This Disk")}</span>
             </div>
+
+            <div className={`${styles.specialItem} ${selectedPath === 'private' || (privateMode && selectedPath === '') ? styles.selected : ''}`} onClick={() => onOpenPrivate?.()}>
+                <span className={styles.folderIcon}><LockKeyhole size={18} /></span>
+                <span className={styles.navigationLabel}>{t("Private Disk")}</span>
+            </div>
+
+            {tabVisibility.favorites && (
+                <div
+                    className={`${styles.specialItem} ${selectedPath === 'favourites' ? styles.selected : ''}`}
+                    onClick={() => onFolderSelect('favourites')}
+                >
+                    <span className={styles.folderIcon}><Star size={20} fill="currentColor" /></span>
+                    <span className={styles.navigationLabel}>{t("Favourites")}</span>
+                </div>
+            )}
+
+            {tabVisibility.shared && (
+                <div
+                    className={`${styles.specialItem} ${selectedPath === 'shared' ? styles.selected : ''}`}
+                    onClick={() => onOpenShared ? onOpenShared() : onFolderSelect('')}
+                >
+                    <span className={styles.folderIcon}><Share2 size={18} /></span>
+                    <span className={styles.navigationLabel}>{t("Shared")}</span>
+                </div>
+            )}
+
+            {tabVisibility.trash && (
+                <div
+                    className={`${styles.specialItem} ${selectedPath === 'trash' ? styles.selected : ''}`}
+                    onClick={() => onOpenTrash?.()}
+                >
+                    <span className={styles.folderIcon}><Trash2 size={18} /></span>
+                    <span className={styles.navigationLabel}>{t("Bin")}</span>
+                </div>
+            )}
+        </div>
+    );
+
+    const compactRailActive = specialMenuActive && navigationStyle === "compact-rail";
+    const menuHeaderActive = specialMenuActive && navigationStyle === "slide-away";
+
+    return (
+        <div className={`${styles.folderTree} ${compactRailActive ? styles.compactRail : ""}`}>
+            {showLoadingOverlay && <SoftLoading active={loading} />}
+            {renderHeader(`${styles.header} ${compactRailActive ? styles.compactHeader : ""}`)}
 
             <div className={styles.folders}>
                 {rootFolders.map(folder => renderFolder(folder))}
             </div>
+            {navigationTarget && createPortal(
+                <div
+                    className={`${styles.menuHeader} ${menuHeaderActive ? styles.menuHeaderVisible : styles.menuHeaderHidden}`}
+                    aria-hidden={!menuHeaderActive}
+                    inert={!menuHeaderActive}
+                >
+                    {renderHeader(styles.menuHeaderItems)}
+                </div>,
+                navigationTarget
+            )}
         </div>
     );
 }

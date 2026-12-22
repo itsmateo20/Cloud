@@ -1,6 +1,60 @@
 // i18n/locales/template.js
 
 const template = {
+  "authErrors": {
+    "unknown_error": {
+      "short": "",
+      "long": ""
+    },
+    "email_password_missing": {
+      "short": "",
+      "long": ""
+    },
+    "googleEmail_email_password_type_missing": {
+      "short": "",
+      "long": ""
+    },
+    "email_password_signature_missing": {
+      "short": "",
+      "long": ""
+    },
+    "invalid_credentials": {
+      "short": "",
+      "long": ""
+    },
+    "password_requirements_false": {
+      "short": "",
+      "long": ""
+    },
+    "user_already_exists": {
+      "short": "",
+      "long": ""
+    },
+    "user_already_exists_linked": {
+      "short": "",
+      "long": ""
+    },
+    "user_already_exists_link_google": {
+      "short": "",
+      "long": ""
+    },
+    "user_not_found": {
+      "short": "",
+      "long": ""
+    },
+    "email_signature_missing": {
+      "short": "",
+      "long": ""
+    },
+    "invalid_type": {
+      "short": "",
+      "long": ""
+    },
+    "email_missing": {
+      "short": "",
+      "long": ""
+    }
+  },
   "Search": "",
   "Settings": "",
   "Edit Gravatar": "",
@@ -65,6 +119,10 @@ const template = {
   "Revoke": "",
   "Default View": "",
   "Choose your preferred view for file lists": "",
+  "Menu Navigation Style": "",
+  "Choose whether menus use the slide animation or keep a static icon sidebar": "",
+  "Slide-away navigation": "",
+  "Static icon sidebar": "",
   "Default Sort": "",
   "Choose how files are sorted by default": "",
   "Image Quality": "",
@@ -204,6 +262,7 @@ const template = {
   , "Upload via QR Code": ""
   , "Download via QR Code": ""
   , "Favorite": ""
+  , "Properties": ""
   , "Unfavorite": ""
   , "Folder created": ""
   , "File created": ""

@@ -1,6 +1,60 @@
 // i18n/locales/en.js
 
 const en = {
+  "authErrors": {
+    "unknown_error": {
+      "short": "Unknown error occurred",
+      "long": "An unknown error occurred. Please try again later."
+    },
+    "email_password_missing": {
+      "short": "Missing credentials",
+      "long": "Please provide both email and password to continue."
+    },
+    "googleEmail_email_password_type_missing": {
+      "short": "Missing credentials",
+      "long": "Please provide the Google email, email, password and type to continue."
+    },
+    "email_password_signature_missing": {
+      "short": "Missing credentials",
+      "long": "Please provide the email, password, and signature to continue."
+    },
+    "invalid_credentials": {
+      "short": "Invalid credentials",
+      "long": "The email or password you entered is incorrect. Please try again."
+    },
+    "password_requirements_false": {
+      "short": "Invalid password",
+      "long": "Your password must include at least one uppercase letter, one lowercase letter, one number, one special character, and be at least 8 characters long."
+    },
+    "user_already_exists": {
+      "short": "Email already registered",
+      "long": "An account with this email already exists. Please try signing in instead."
+    },
+    "user_already_exists_linked": {
+      "short": "Email already linked",
+      "long": "This email is already linked to an existing account. Please sign in instead."
+    },
+    "user_already_exists_link_google": {
+      "short": "Link with Google",
+      "long": "This email is already registered. You can link your Google account by signing in with your password first."
+    },
+    "user_not_found": {
+      "short": "User not found",
+      "long": "We couldn't find an account with this email. Please sign up first."
+    },
+    "email_signature_missing": {
+      "short": "Invalid verification",
+      "long": "Email verification failed due to missing signature. Please try again."
+    },
+    "invalid_type": {
+      "short": "Invalid provider",
+      "long": "The authentication provider type is not supported. Please use a valid provider."
+    },
+    "email_missing": {
+      "short": "Email required",
+      "long": "Please provide an email address to continue with authentication."
+    }
+  },
   "Search": "Search",
   "Settings": "Settings",
   "Edit Gravatar": "Edit Gravatar",
@@ -64,6 +118,10 @@ const en = {
   "Revoke": "Revoke",
   "Default View": "Default View",
   "Choose your preferred view for file lists": "Choose your preferred view for file lists",
+  "Menu Navigation Style": "Menu Navigation Style",
+  "Choose whether menus use the slide animation or keep a static icon sidebar": "Choose whether menus use the slide animation or keep a static icon sidebar",
+  "Slide-away navigation": "Slide-away navigation",
+  "Static icon sidebar": "Static icon sidebar",
   "Default Sort": "Default Sort",
   "Choose how files are sorted by default": "Choose how files are sorted by default",
   "Image Quality": "Image Quality",
@@ -209,6 +267,7 @@ const en = {
   , "Upload via QR Code": "Upload via QR Code"
   , "Download via QR Code": "Download via QR Code"
   , "Favorite": "Favorite"
+  , "Properties": "Properties"
   , "Unfavorite": "Unfavorite"
   , "Folder created": "Folder created"
   , "File created": "File created"

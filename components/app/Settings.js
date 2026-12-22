@@ -56,7 +56,7 @@ function SettingCard({ title, description, children }) {
   );
 }
 
-export default function Settings({ onClose, onViewModeChange, onSortByChange, onThemeChange, onThumbnailResolutionChange, isMobile = false, initialSection = "profile" }) {
+export default function Settings({ onClose, onViewModeChange, onSortByChange, onThemeChange, onThumbnailResolutionChange, onMenuLayoutStyleChange, isMobile = false, initialSection = "profile" }) {
   const { user, signout, linkProvider, registerPasskey } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const { addSuccess, addError, addInfo } = useToast();
@@ -69,6 +69,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
   const [thumbnailResolution, setThumbnailResolution] = useState("medium");
   const [trashEnabled, setTrashEnabled] = useState(true);
   const [trashRetentionDays, setTrashRetentionDays] = useState(30);
+  const [menuLayoutStyle, setMenuLayoutStyle] = useState("compact-rail");
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -106,6 +107,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
   const handleLanguageChange = async (nextLanguage) => {
     try {
       await setLanguage(nextLanguage);
+      addSuccess(t('Settings saved successfully'));
     } catch (error) {
       addError(error?.message || t("Failed to save settings"));
     }
@@ -121,7 +123,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
           addSuccess(t('Settings saved successfully'));
         }
         setHasUnsavedChanges(false);
-        const newSettings = { theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, ...settingsToUpdate };
+        const newSettings = { theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, menuLayoutStyle, ...settingsToUpdate };
         setInitialSettings(newSettings);
       } else {
         if (showNotification) {
@@ -145,7 +147,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
 
   const handleSaveAll = () => {
     if (!hasUnsavedChanges) return;
-    saveSettings({ theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays }, true);
+    saveSettings({ theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, menuLayoutStyle }, true);
   };
 
   const handleResetSettings = () => {
@@ -158,6 +160,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
     setThumbnailResolution(initialSettings.thumbnailResolution);
     setTrashEnabled(initialSettings.trashEnabled);
     setTrashRetentionDays(initialSettings.trashRetentionDays);
+    setMenuLayoutStyle(initialSettings.menuLayoutStyle || "compact-rail");
+    onMenuLayoutStyleChange?.(initialSettings.menuLayoutStyle || "compact-rail");
     setHasUnsavedChanges(false);
     addInfo(t('Settings reset to saved values'));
   };
@@ -176,7 +180,9 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
           setThumbnailResolution(settings.thumbnailResolution);
           setTrashEnabled(settings.trashEnabled !== false);
           setTrashRetentionDays(settings.trashRetentionDays || 30);
-          setInitialSettings(settings);
+          setMenuLayoutStyle(settings.menuLayoutStyle || "compact-rail");
+          setInitialSettings({ ...settings, menuLayoutStyle: settings.menuLayoutStyle || "compact-rail" });
+          onMenuLayoutStyleChange?.(settings.menuLayoutStyle || "compact-rail");
         }
       } catch (error) {
         if (typeof window !== 'undefined') {
@@ -186,6 +192,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
           const savedImageQuality = localStorage.getItem('cloud-image-quality') || 'best';
           const savedUploadQuality = localStorage.getItem('cloud-upload-quality') || 'best';
           const savedThumbnailResolution = localStorage.getItem('cloud-thumbnail-resolution') || 'medium';
+          const savedMenuLayoutStyle = localStorage.getItem('cloud-menu-layout-style') || 'compact-rail';
 
           setTheme(savedTheme);
           setDefaultView(savedView);
@@ -193,7 +200,9 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
           setImageQuality(savedImageQuality);
           setUploadQuality(savedUploadQuality);
           setThumbnailResolution(savedThumbnailResolution);
-          setInitialSettings({ theme: savedTheme, defaultView: savedView, defaultSort: savedSort, imageQuality: savedImageQuality, uploadQuality: savedUploadQuality, thumbnailResolution: savedThumbnailResolution, trashEnabled: true, trashRetentionDays: 30 });
+          setMenuLayoutStyle(savedMenuLayoutStyle);
+          setInitialSettings({ theme: savedTheme, defaultView: savedView, defaultSort: savedSort, imageQuality: savedImageQuality, uploadQuality: savedUploadQuality, thumbnailResolution: savedThumbnailResolution, trashEnabled: true, trashRetentionDays: 30, menuLayoutStyle: savedMenuLayoutStyle });
+          onMenuLayoutStyleChange?.(savedMenuLayoutStyle);
         }
       } finally {
         setSettingsLoaded(true);
@@ -214,9 +223,10 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
       uploadQuality !== initialSettings.uploadQuality ||
       thumbnailResolution !== initialSettings.thumbnailResolution ||
       trashEnabled !== initialSettings.trashEnabled ||
-      Number(trashRetentionDays) !== Number(initialSettings.trashRetentionDays)
+      Number(trashRetentionDays) !== Number(initialSettings.trashRetentionDays) ||
+      menuLayoutStyle !== (initialSettings.menuLayoutStyle || "compact-rail")
     setHasUnsavedChanges(changed);
-  }, [theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, initialSettings, settingsLoaded, user]);
+  }, [theme, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, menuLayoutStyle, initialSettings, settingsLoaded, user]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && settingsLoaded && theme) {
@@ -711,6 +721,29 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     ))}
                   </div>
                 </SettingCard>
+                <SettingCard
+                  title="Menu Navigation Style"
+                  description="Choose whether menus use the slide animation or keep a static icon sidebar"
+                >
+                  <div className={style.optionList}>
+                    <OptionButton
+                      option={{ value: "slide-away", label: "Slide-away navigation" }}
+                      selected={menuLayoutStyle}
+                      onChange={(value) => {
+                        setMenuLayoutStyle(value);
+                        onMenuLayoutStyleChange?.(value);
+                      }}
+                    />
+                    <OptionButton
+                      option={{ value: "compact-rail", label: "Static icon sidebar" }}
+                      selected={menuLayoutStyle}
+                      onChange={(value) => {
+                        setMenuLayoutStyle(value);
+                        onMenuLayoutStyleChange?.(value);
+                      }}
+                    />
+                  </div>
+                </SettingCard>
               </>
             )}
 
@@ -877,6 +910,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
                     ))}
                   </div>
                 </SettingCard>
+
               </>
             )}
 

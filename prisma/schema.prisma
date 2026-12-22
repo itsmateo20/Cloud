@@ -65,6 +65,7 @@ model UserSettings {
   thumbnailResolution String  @default("medium")
   trashEnabled        Boolean @default(true)
   trashRetentionDays  Int     @default(30)
+  menuLayoutStyle     String  @default("compact-rail")
   privateUnlockType   String?
   privateUnlockHash   String?
 

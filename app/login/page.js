@@ -22,11 +22,9 @@ import { PasskeyAuth } from "@/components/authentication/PasskeyAuth";
 import SoftLoading from "@/components/SoftLoading";
 import { useIsMobile } from "@/utils/useIsMobile";
 
-import { getError } from "@/public/error/errors";
-
 export default function Page() {
     const { loading, softLoading, user, login, authWithGoogle, authWithGithub, authWithDiscord, loginWithPasskey } = useAuth();
-    const { language, t } = useLanguage();
+    const { getAuthError, t } = useLanguage();
     const isMobile = useIsMobile();
 
     const [email, setEmail] = useState("");
@@ -69,10 +67,10 @@ export default function Page() {
             if (response?.code === "account_deleted") {
                 return;
             }
-            const errorMsg = await getError(response?.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
+            const errorMsg = getAuthError(response?.code);
             setError(errorMsg.message);
         } else {
-            const errorMsg = await getError("password_requirements_false", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
+            const errorMsg = getAuthError("password_requirements_false");
             setError(errorMsg.message);
         }
     };

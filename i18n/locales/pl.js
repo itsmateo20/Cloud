@@ -1,6 +1,60 @@
 // i18n/locales/pl.js
 
 const pl = {
+  "authErrors": {
+    "unknown_error": {
+      "short": "Wystąpił nieznany błąd",
+      "long": "Wystąpił nieznany błąd. Spróbuj ponownie później."
+    },
+    "email_password_missing": {
+      "short": "Brak danych",
+      "long": "Proszę podać adres e-mail oraz hasło aby kontynuować."
+    },
+    "googleEmail_email_password_type_missing": {
+      "short": "Brak danych",
+      "long": "Proszę podać Google adres e-mail, adres e-mail, hasło oraz typ aby kontynuować."
+    },
+    "email_password_signature_missing": {
+      "short": "Brak danych",
+      "long": "Proszę podać adres e-mail, hasło oraz podpis aby kontynuować."
+    },
+    "invalid_credentials": {
+      "short": "Nieprawidłowe dane",
+      "long": "Podany adres e-mail lub hasło są nieprawidłowe. Spróbuj ponownie."
+    },
+    "password_requirements_false": {
+      "short": "Nieprawidłowe hasło",
+      "long": "Hasło musi zawierać co najmniej jedną wielką literę, jedną małą literę, jedną cyfrę, jeden znak specjalny oraz mieć co najmniej 8 znaków długości."
+    },
+    "user_already_exists": {
+      "short": "Adres e-mail już zarejestrowany",
+      "long": "Konto z tym adresem e-mail już istnieje. Proszę spróbuj się zalogować."
+    },
+    "user_already_exists_linked": {
+      "short": "Adres e-mail już powiązany",
+      "long": "Ten adres e-mail jest już powiązany z istniejącym kontem. Proszę się zalogować."
+    },
+    "user_already_exists_link_google": {
+      "short": "Połącz z Google",
+      "long": "Ten adres e-mail jest już zarejestrowany. Możesz połączyć konto Google, logując się najpierw za pomocą hasła."
+    },
+    "user_not_found": {
+      "short": "Nie znaleziono użytkownika",
+      "long": "Nie znaleźliśmy konta z tym adresem e-mail. Proszę najpierw się zarejestrować."
+    },
+    "email_signature_missing": {
+      "short": "Nieprawidłowa weryfikacja",
+      "long": "Weryfikacja adresu e-mail nie powiodła się z powodu braku podpisu. Spróbuj ponownie."
+    },
+    "invalid_type": {
+      "short": "Nieprawidłowy provider",
+      "long": "Ten typ uwierzytelniania nie jest obsługiwany. Użyj prawidłowego providera."
+    },
+    "email_missing": {
+      "short": "Wymagany adres e-mail",
+      "long": "Proszę podać adres e-mail aby kontynuować z uwierzytelnianiem."
+    }
+  },
   "Search": "Szukaj",
   "Settings": "Ustawienia",
   "Edit Gravatar": "Edytuj Gravatar",
@@ -65,6 +119,10 @@ const pl = {
   "Revoke": "Unieważnij",
   "Default View": "Widok domyślny",
   "Choose your preferred view for file lists": "Wybierz preferowany widok list plików",
+  "Menu Navigation Style": "Styl nawigacji menu",
+  "Choose whether menus use the slide animation or keep a static icon sidebar": "Wybierz animację wysuwania lub pozostaw statyczny pasek ikon w menu",
+  "Slide-away navigation": "Nawigacja wysuwana",
+  "Static icon sidebar": "Statyczny pasek ikon",
   "Default Sort": "Domyślne sortowanie",
   "Choose how files are sorted by default": "Wybierz domyślny sposób sortowania plików",
   "Image Quality": "Jakość obrazu",
@@ -210,6 +268,7 @@ const pl = {
   , "Upload via QR Code": "Prześlij za pomocą kodu QR"
   , "Download via QR Code": "Pobierz za pomocą kodu QR"
   , "Favorite": "Ulubione"
+  , "Properties": "Właściwości"
   , "Unfavorite": "Usuń z ulubionych"
   , "Folder created": "Utworzono folder"
   , "File created": "Utworzono plik"

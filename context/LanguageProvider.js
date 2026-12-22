@@ -78,6 +78,14 @@ export function LanguageProvider({ children }) {
     const value = useMemo(() => ({
         language,
         setLanguage,
+        getAuthError: (code, { detailed = false } = {}) => {
+            const catalog = language === "pl_PL" ? translations.pl : translations.en;
+            const error = catalog.authErrors[code] || translations.en.authErrors[code] || catalog.authErrors.unknown_error;
+            return {
+                message: error[detailed ? "long" : "short"],
+                code
+            };
+        },
         t: (key) => {
             const catalog = language === "pl_PL" ? translations.pl : translations.en;
             return catalog[key] ?? translations.en[key] ?? key;

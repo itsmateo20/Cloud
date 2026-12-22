@@ -10,3 +10,5 @@ To add a language:
 4. Map the locale to its stored language code in `LanguageProvider` and the settings routes.
 
 When adding or changing UI copy, update the English, Polish, and template catalogs together.
+
+Authentication errors are grouped under `authErrors` in each catalog and keyed by the server error code. Keep each code's `short` and `long` values aligned across the catalogs, and use `getAuthError(code, { detailed: true })` from `useLanguage()` when displaying a detailed message.

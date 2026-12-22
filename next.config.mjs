@@ -4,6 +4,10 @@ const configuredBasePath = process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE
 const basePath = !configuredBasePath || configuredBasePath === "/"
     ? ""
     : `/${configuredBasePath.replace(/^\/+|\/+$/g, "")}`;
+const additionalDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
 const nextConfig = {
     basePath: basePath === "/" ? "" : basePath.replace(/\/+$/, ""),
@@ -54,9 +58,7 @@ const nextConfig = {
         qualities: [5, 15, 25, 35, 50, 75, 100],
     },
 
-    allowedDevOrigins: [
-        'localhost'
-    ],
+    allowedDevOrigins: ['localhost', ...additionalDevOrigins],
 
     logging: {
         browserToTerminal: true,

@@ -2,8 +2,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useLanguage } from "@/context/LanguageProvider";
 import styles from './Controls.module.css';
+import { useLanguage } from "@/context/LanguageProvider";
 import {
     Plus,
     FolderPlus,
@@ -33,49 +33,6 @@ import {
     RefreshCw,
     Share2
 } from 'lucide-react';
-
-const AnimatedDropdownMenu = ({ open, className = "", children }) => {
-    const [mounted, setMounted] = useState(open);
-    const [closing, setClosing] = useState(false);
-    const closeTimerRef = useRef(null);
-
-    useEffect(() => {
-        if (open) {
-            if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-            closeTimerRef.current = null;
-            setMounted(true);
-            setClosing(false);
-            return;
-        }
-
-        if (!mounted) return;
-        setClosing(true);
-        closeTimerRef.current = setTimeout(() => {
-            setMounted(false);
-            setClosing(false);
-            closeTimerRef.current = null;
-        }, 150);
-        return () => {
-            if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-        };
-    }, [open, mounted]);
-
-    useEffect(() => () => {
-        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    }, []);
-
-    if (!mounted) return null;
-
-    return (
-        <div
-            className={`${className} ${closing ? styles.dropdownMenuClosing : ""}`}
-            aria-hidden={!open}
-            inert={!open}
-        >
-            {children}
-        </div>
-    );
-};
 
 const Controls = ({
     currentPath,
@@ -169,20 +126,20 @@ const Controls = ({
     const isSpecialPath = currentPath === 'favourites';
 
     const sortOptions = [
-        { value: 'name', label: 'Name', icon: <Edit3 size={16} /> },
-        { value: 'date', label: 'Date modified', icon: <Calendar size={16} /> },
-        { value: 'type', label: 'Type', icon: <FileIcon size={16} /> },
-        { value: 'size', label: 'Size', icon: <Ruler size={16} /> }
+        { value: 'name', label: t('Name'), icon: <Edit3 size={16} /> },
+        { value: 'date', label: t('Date modified'), icon: <Calendar size={16} /> },
+        { value: 'type', label: t('Type'), icon: <FileIcon size={16} /> },
+        { value: 'size', label: t('Size'), icon: <Ruler size={16} /> }
     ];
 
     const viewOptions = [
-        { value: 'extraLargeIcons', label: 'Extra Large Icons', icon: <Image size={16} /> },
-        { value: 'largeIcons', label: 'Large Icons', icon: <Square size={16} /> },
-        { value: 'mediumIcons', label: 'Medium Icons', icon: <SquareDot size={16} /> },
-        { value: 'smallIcons', label: 'Small Icons', icon: <Grid3x3 size={16} /> },
-        { value: 'list', label: 'List', icon: <List size={16} /> },
-        { value: 'details', label: 'Details', icon: <BarChart3 size={16} /> },
-        { value: 'tiles', label: 'Tiles', icon: <LayoutGrid size={16} /> }
+        { value: 'extraLargeIcons', label: t('Extra Large Icons'), icon: <Image size={16} /> },
+        { value: 'largeIcons', label: t('Large Icons'), icon: <Square size={16} /> },
+        { value: 'mediumIcons', label: t('Medium Icons'), icon: <SquareDot size={16} /> },
+        { value: 'smallIcons', label: t('Small Icons'), icon: <Grid3x3 size={16} /> },
+        { value: 'list', label: t('List'), icon: <List size={16} /> },
+        { value: 'details', label: t('Details'), icon: <BarChart3 size={16} /> },
+        { value: 'tiles', label: t('Tiles'), icon: <LayoutGrid size={16} /> }
     ].filter((option) => !hideDetailsView || option.value !== 'details');
 
     return (
@@ -199,7 +156,8 @@ const Controls = ({
                         <span className={styles.label}>{t("New")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>}
-                    <AnimatedDropdownMenu open={showNewDropdown && !isSpecialPath && !disabled} className={styles.dropdownMenu}>
+                    {showNewDropdown && !isSpecialPath && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             {!privateMode && <button
                                 className={styles.dropdownItem}
                                 onClick={() => {
@@ -230,12 +188,13 @@ const Controls = ({
                                 <span className={styles.dropdownIcon}><FileText size={16} /></span>
                                 {t("Text Document")}
                             </button>
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
 
                 <div className={styles.dropdown} ref={uploadDropdownRef}>
                     <button
-                        className={`${styles.button} ${styles.compactAtMedium}`}
+                        className={styles.button}
                         onClick={() => setShowUploadDropdown(!showUploadDropdown)}
                         disabled={isSpecialPath || disabled}
                         title={t("Upload")}
@@ -244,7 +203,8 @@ const Controls = ({
                         <span className={styles.label}>{t("Upload")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    <AnimatedDropdownMenu open={showUploadDropdown && !isSpecialPath && !disabled} className={styles.dropdownMenu}>
+                    {showUploadDropdown && !isSpecialPath && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             <button
                                 className={styles.dropdownItem}
                                 onClick={() => {
@@ -298,11 +258,12 @@ const Controls = ({
                                 <span className={styles.dropdownIcon}><Smartphone size={16} /></span>
                                 {t("Upload via QR Code")}
                             </button>
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
                 <div className={styles.dropdown} ref={downloadDropdownRef}>
                     <button
-                        className={`${styles.button} ${styles.compactAtMedium} ${!hasSelection ? styles.disabled : ''}`}
+                        className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                         onClick={() => hasSelection && !disabled && setShowDownloadDropdown(!showDownloadDropdown)}
                         disabled={!hasSelection || disabled}
                         title={t("Download")}
@@ -311,7 +272,8 @@ const Controls = ({
                         <span className={styles.label}>{t("Download")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    <AnimatedDropdownMenu open={showDownloadDropdown && hasSelection && !disabled} className={styles.dropdownMenu}>
+                    {showDownloadDropdown && hasSelection && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             <button
                                 className={styles.dropdownItem}
                                 onClick={() => {
@@ -332,7 +294,8 @@ const Controls = ({
                                 <span className={styles.dropdownIcon}><Smartphone size={16} /></span>
                                 {t("Download via QR Code")}
                             </button>
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -340,7 +303,7 @@ const Controls = ({
 
             <div className={styles.section}>
                 <button
-                    className={`${styles.button} ${styles.compactAtMedium} ${!hasSelection ? styles.disabled : ''}`}
+                    className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                     onClick={onDelete}
                     disabled={!hasSelection || isSpecialPath || disabled}
                     title={t(trashEnabled ? "Move to Bin" : "Delete")}
@@ -350,7 +313,7 @@ const Controls = ({
                 </button>
 
                 <button
-                    className={`${styles.button} ${styles.compactAtMedium} ${!hasSelection ? styles.disabled : ''}`}
+                    className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                     onClick={onRename}
                     disabled={!hasSelection || selectedArray.length !== 1 || disabled}
                     title={t("Rename")}
@@ -361,7 +324,7 @@ const Controls = ({
 
                 {!shareDisabled && (
                     <button
-                        className={`${styles.button} ${styles.compactAtMedium} ${!hasSelection ? styles.disabled : ''}`}
+                        className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
                         onClick={() => onShare?.(selectedArray)}
                         disabled={!hasSelection || disabled}
                         title={t("Share")}
@@ -372,7 +335,7 @@ const Controls = ({
                 )}
 
                 <button
-                    className={`${styles.button} ${styles.compactAtMedium}`}
+                    className={styles.button}
                     onClick={onRefresh}
                     disabled={disabled}
                     title={t("Refresh")}
@@ -396,7 +359,8 @@ const Controls = ({
                         <span className={styles.label}>{t("Sort")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    <AnimatedDropdownMenu open={showSortDropdown && !disabled} className={styles.dropdownMenu}>
+                    {showSortDropdown && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             {sortOptions.map((option) => (
                                 <button
                                     key={option.value}
@@ -407,11 +371,12 @@ const Controls = ({
                                     }}
                                 >
                                     <span className={styles.dropdownIcon}>{option.icon}</span>
-                                    {t(option.label)}
+                                    {option.label}
                                     {sortBy === option.value && <span className={styles.checkmark}><Check size={16} /></span>}
                                 </button>
                             ))}
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
 
                 <div className={styles.dropdown} ref={viewDropdownRef}>
@@ -425,7 +390,8 @@ const Controls = ({
                         <span className={styles.label}>{t("View")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    <AnimatedDropdownMenu open={showViewDropdown && !disabled} className={styles.dropdownMenu}>
+                    {showViewDropdown && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             {viewOptions.map((option) => (
                                 <button
                                     key={option.value}
@@ -436,11 +402,12 @@ const Controls = ({
                                     }}
                                 >
                                     <span className={styles.dropdownIcon}>{option.icon}</span>
-                                    {t(option.label)}
+                                    {option.label}
                                     {viewMode === option.value && <span className={styles.checkmark}><Check size={16} /></span>}
                                 </button>
                             ))}
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -458,7 +425,8 @@ const Controls = ({
                         <span className={styles.label}>{t("More")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    <AnimatedDropdownMenu open={showMoreDropdown && !disabled} className={`${styles.dropdownMenu} ${styles.dropdownMenuRight}`}>
+                    {showMoreDropdown && !disabled && (
+                        <div className={styles.dropdownMenu}>
                             {!favoriteDisabled && (
                                 <button
                                     className={`${styles.dropdownItem} ${!hasSelection ? styles.disabled : ''}`}
@@ -481,9 +449,10 @@ const Controls = ({
                                 disabled={!hasSelection || disabled}
                             >
                                 <span className={styles.dropdownIcon}><Settings size={16} /></span>
-                                Properties
+                                {t("Properties")}
                             </button>
-                    </AnimatedDropdownMenu>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

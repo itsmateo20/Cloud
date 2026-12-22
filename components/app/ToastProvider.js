@@ -9,34 +9,91 @@ import styles from './ToastProvider.module.css';
 const ToastContext = createContext(null);
 let idCounter = 0;
 
+function ToastItem({ toast, duration, onRemove }) {
+    const [isHovered, setIsHovered] = useState(false);
+    const timerRef = useRef(null);
+    const startedAtRef = useRef(null);
+    const remainingRef = useRef(duration);
+
+    useEffect(() => {
+        remainingRef.current = duration;
+    }, [duration, toast.revision]);
+
+    useEffect(() => {
+        if (toast.type === 'error' || isHovered) return;
+
+        startedAtRef.current = Date.now();
+        timerRef.current = setTimeout(() => onRemove(toast.id), remainingRef.current);
+
+        return () => {
+            if (timerRef.current !== null) {
+                clearTimeout(timerRef.current);
+                timerRef.current = null;
+                if (startedAtRef.current !== null) {
+                    remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current));
+                    startedAtRef.current = null;
+                }
+            }
+        };
+    }, [toast.id, toast.type, toast.revision, duration, isHovered, onRemove]);
+
+    return (
+        <div
+            className={`${styles.toast} ${styles[toast.type]}`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+        >
+            <div className={styles.body}>
+                {toast.message}
+                {toast.count > 1 && <span className={styles.count}>x{toast.count}</span>}
+            </div>
+            {toast.type === 'error' && (
+                <button className={styles.close} onClick={() => onRemove(toast.id)} aria-label="Close">×</button>
+            )}
+        </div>
+    );
+}
+
 export function ToastProvider({ children, max = 5, duration = 4000 }) {
     const [toasts, setToasts] = useState([]);
     const isMobile = useIsMobile();
+    const toastsRef = useRef([]);
     const queueRef = useRef([]);
     const [dmState, setDmState] = useState({ visible: false, expanded: false });
     const [umState, setUmState] = useState({ visible: false, expanded: false });
 
-    const remove = useCallback((id) => {
-        setToasts(t => t.filter(to => to.id !== id));
+    const updateToasts = useCallback((update) => {
+        const next = typeof update === 'function' ? update(toastsRef.current) : update;
+        toastsRef.current = next;
+        setToasts(next);
     }, []);
 
+    const remove = useCallback((id) => {
+        updateToasts((current) => current.filter((toast) => toast.id !== id));
+    }, [updateToasts]);
+
     const add = useCallback((toast) => {
+        const type = toast.type || 'info';
+        const existing = toastsRef.current.find((entry) => entry.type === type && entry.message === toast.message);
+
+        if (existing) {
+            updateToasts((current) => current.map((entry) => (
+                entry.id === existing.id
+                    ? { ...entry, count: entry.count + 1, revision: entry.revision + 1, showOnMobile: entry.showOnMobile || Boolean(toast.showOnMobile) }
+                    : entry
+            )));
+            return existing.id;
+        }
+
         const id = ++idCounter;
-        const entry = { id, created: Date.now(), type: toast.type || 'info', message: toast.message, action: toast.action, showOnMobile: Boolean(toast.showOnMobile) };
-        setToasts(prev => {
-            const next = [...prev, entry];
+        const entry = { id, type, message: toast.message, action: toast.action, showOnMobile: Boolean(toast.showOnMobile), count: 1, revision: 0 };
+        updateToasts((current) => {
+            const next = [...current, entry];
             if (next.length > max) next.shift();
             return next;
         });
         return id;
-    }, [max]);
-
-    useEffect(() => {
-        if (!toasts.length) return;
-        const toastDuration = isMobile ? Math.max(duration, 10000) : duration;
-        const timers = toasts.map(t => setTimeout(() => remove(t.id), toastDuration));
-        return () => timers.forEach(clearTimeout);
-    }, [toasts, duration, isMobile, remove]);
+    }, [max, updateToasts]);
 
     useEffect(() => {
         const downloadHandler = (e) => {
@@ -55,6 +112,7 @@ export function ToastProvider({ children, max = 5, duration = 4000 }) {
 
     const hasManager = dmState.visible || umState.visible;
     const hasExpandedManager = dmState.expanded || umState.expanded;
+    const toastDuration = isMobile ? Math.max(duration, 10000) : duration;
     const uploadRight = dmState.visible ? 92 : 20;
     const downloadRight = 20;
 
@@ -82,10 +140,7 @@ export function ToastProvider({ children, max = 5, duration = 4000 }) {
             {children}
             <div className={`${styles.container} ${hasManager ? styles.withManager : ''} ${hasExpandedManager ? styles.managerExpanded : ''} ${toasts.some((toast) => toast.showOnMobile) ? styles.showOnMobile : ''}`} style={{ right: `${toastRight}px` }} role="status" aria-live="polite" aria-atomic="false">
                 {toasts.map(t => (
-                    <div key={t.id} className={`${styles.toast} ${styles[t.type]}`}>
-                        <div className={styles.body}>{t.message}</div>
-                        <button className={styles.close} onClick={() => remove(t.id)} aria-label="Close">×</button>
-                    </div>
+                    <ToastItem key={t.id} toast={t} duration={toastDuration} onRemove={remove} />
                 ))}
             </div>
         </ToastContext.Provider>

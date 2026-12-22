@@ -3,12 +3,6 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
 import prisma from "@/lib/db";
 
-const normalizeStoredLanguage = (language) => {
-    if (language === 'pl') return 'pl_PL';
-    if (['en', 'en_US', 'en_GB'].includes(language)) return 'en_UK';
-    return language;
-};
-
 export async function GET() {
     try {
         const session = await getSession();
@@ -17,33 +11,26 @@ export async function GET() {
         }
 
         const userId = session.user.id;
-        const appSettings = await prisma.appSettings.findUnique({
-            where: { id: 1 },
-            select: { defaultLanguage: true }
+
+        let userSettings = await prisma.userSettings.findUnique({
+            where: { userId: userId }
         });
 
-        let userSettings = await prisma.userSettings.upsert({
-            where: { userId },
-            update: {},
-            create: {
-                userId,
-                theme: 'device',
-                language: appSettings?.defaultLanguage || 'en_UK',
-                defaultView: 'details',
-                defaultSort: 'name',
-                imageQuality: 'best',
-                uploadQuality: 'best',
-                thumbnailResolution: 'medium',
-                trashEnabled: true,
-                trashRetentionDays: 30
-            }
-        });
-
-        const normalizedLanguage = normalizeStoredLanguage(userSettings.language);
-        if (userSettings.language !== normalizedLanguage) {
-            userSettings = await prisma.userSettings.update({
-                where: { userId },
-                data: { language: normalizedLanguage }
+        if (!userSettings) {
+            userSettings = await prisma.userSettings.create({
+                data: {
+                    userId: userId,
+                    theme: 'device',
+                    language: 'en_US',
+                    defaultView: 'details',
+                    defaultSort: 'name',
+                    imageQuality: 'best',
+                    uploadQuality: 'best',
+                    thumbnailResolution: 'medium',
+                    trashEnabled: true,
+                    trashRetentionDays: 30,
+                    menuLayoutStyle: 'compact-rail'
+                }
             });
         }
 
@@ -58,7 +45,8 @@ export async function GET() {
                 uploadQuality: userSettings.uploadQuality,
                 thumbnailResolution: userSettings.thumbnailResolution,
                 trashEnabled: userSettings.trashEnabled,
-                trashRetentionDays: userSettings.trashRetentionDays
+                trashRetentionDays: userSettings.trashRetentionDays,
+                menuLayoutStyle: userSettings.menuLayoutStyle
             }
         });
     } catch (error) {
@@ -77,14 +65,14 @@ export async function POST(req) {
         }
 
         const userId = session.user.id;
-        const { theme, language, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays } = await req.json();
+        const { theme, language, defaultView, defaultSort, imageQuality, uploadQuality, thumbnailResolution, trashEnabled, trashRetentionDays, menuLayoutStyle } = await req.json();
 
         const validThemes = ['light', 'dark', 'high-contrast', 'device'];
         const validViews = ['extraLargeIcons', 'largeIcons', 'mediumIcons', 'smallIcons', 'list', 'details', 'tiles'];
         const validSorts = ['name', 'date', 'size', 'type'];
         const validQualities = ['best', 'medium', 'low'];
         const validThumbnailResolutions = ['high', 'medium', 'low'];
-        const validLanguages = ['en_UK', 'en_GB', 'en_US', 'pl_PL', 'en', 'pl'];
+        const validMenuLayoutStyles = ['slide-away', 'compact-rail'];
         if (trashRetentionDays !== undefined && (!Number.isInteger(Number(trashRetentionDays)) || Number(trashRetentionDays) < 1 || Number(trashRetentionDays) > 3650)) {
             return NextResponse.json({ success: false, message: 'Trash retention must be between 1 and 3650 days' }, { status: 400 });
         }
@@ -113,13 +101,13 @@ export async function POST(req) {
             return NextResponse.json({ success: false, message: 'Invalid thumbnail resolution' }, { status: 400 });
         }
 
-        if (language !== undefined && !validLanguages.includes(language)) {
-            return NextResponse.json({ success: false, message: 'Invalid language' }, { status: 400 });
+        if (menuLayoutStyle !== undefined && !validMenuLayoutStyles.includes(menuLayoutStyle)) {
+            return NextResponse.json({ success: false, message: 'Invalid menu layout style' }, { status: 400 });
         }
 
         const updateData = {};
         if (theme !== undefined) updateData.theme = theme;
-        if (language !== undefined) updateData.language = normalizeStoredLanguage(language);
+        if (language !== undefined) updateData.language = language;
         if (defaultView !== undefined) updateData.defaultView = defaultView;
         if (defaultSort !== undefined) updateData.defaultSort = defaultSort;
         if (imageQuality !== undefined) updateData.imageQuality = imageQuality;
@@ -127,27 +115,23 @@ export async function POST(req) {
         if (thumbnailResolution !== undefined) updateData.thumbnailResolution = thumbnailResolution;
         if (trashEnabled !== undefined) updateData.trashEnabled = Boolean(trashEnabled);
         if (trashRetentionDays !== undefined) updateData.trashRetentionDays = Number(trashRetentionDays);
+        if (menuLayoutStyle !== undefined) updateData.menuLayoutStyle = menuLayoutStyle;
 
-        const appSettings = language === undefined
-            ? await prisma.appSettings.findUnique({
-                where: { id: 1 },
-                select: { defaultLanguage: true }
-            })
-            : null;
         const userSettings = await prisma.userSettings.upsert({
             where: { userId: userId },
             update: updateData,
             create: {
                 userId: userId,
                 theme: theme || 'device',
-                language: normalizeStoredLanguage(language || appSettings?.defaultLanguage || 'en_UK'),
+                language: language || 'en_US',
                 defaultView: defaultView || 'details',
                 defaultSort: defaultSort || 'name',
                 imageQuality: imageQuality || 'best',
                 uploadQuality: uploadQuality || 'best',
                 thumbnailResolution: thumbnailResolution || 'medium',
                 trashEnabled: trashEnabled === undefined ? true : Boolean(trashEnabled),
-                trashRetentionDays: trashRetentionDays === undefined ? 30 : Number(trashRetentionDays)
+                trashRetentionDays: trashRetentionDays === undefined ? 30 : Number(trashRetentionDays),
+                menuLayoutStyle: menuLayoutStyle || 'compact-rail'
             }
         });
 
@@ -163,7 +147,8 @@ export async function POST(req) {
                 uploadQuality: userSettings.uploadQuality,
                 thumbnailResolution: userSettings.thumbnailResolution,
                 trashEnabled: userSettings.trashEnabled,
-                trashRetentionDays: userSettings.trashRetentionDays
+                trashRetentionDays: userSettings.trashRetentionDays,
+                menuLayoutStyle: userSettings.menuLayoutStyle
             }
         });
     } catch (error) {

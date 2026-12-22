@@ -21,11 +21,9 @@ import { useIsMobile } from "@/utils/useIsMobile";
 
 import { X, Check } from "lucide-react";
 
-import { getError } from "@/public/error/errors";
-
 export default function Page() {
     const { loading, softLoading, user, signup, authWithGoogle, authWithGithub, authWithDiscord } = useAuth();
-    const { language, t } = useLanguage();
+    const { getAuthError, t } = useLanguage();
     const isMobile = useIsMobile();
 
     const [email, setEmail] = useState("");
@@ -64,15 +62,15 @@ export default function Page() {
     const handleSignup = async (event) => {
         event?.preventDefault();
         if (password !== repeatPassword) {
-            setError("Passwords do not match");
+            setError(t("Passwords do not match."));
         } else {
             setError("");
             if (passwordRequirements.uppercase && passwordRequirements.lowercase && passwordRequirements.number && passwordRequirements.special && passwordRequirements.minLength && passwordRequirements.matching) {
                 const response = await signup(email, password);
-                const errorMsg = await getError(response?.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
+                const errorMsg = getAuthError(response?.code);
                 setError(errorMsg.message);
             } else {
-                const errorMsg = await getError("password_requirements_false", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" });
+                const errorMsg = getAuthError("password_requirements_false");
                 setError(errorMsg.message);
             }
         }

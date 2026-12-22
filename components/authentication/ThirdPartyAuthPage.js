@@ -14,11 +14,10 @@ import Layout from "@/components/Layout";
 import SoftLoading from "@/components/SoftLoading";
 import { useIsMobile } from "@/utils/useIsMobile";
 import { X, Check } from "lucide-react";
-import { getError } from "@/public/error/errors";
 
 export default function ThirdPartyAuthPage({ provider, mode, searchParams }) {
     const { loading, softLoading, user, linkAccount, signupwiththirdparty } = useAuth();
-    const { language } = useLanguage();
+    const { getAuthError } = useLanguage();
     const isMobile = useIsMobile();
     const { email, signature } = use(searchParams) || {};
     const [emailLink, setEmailLink] = useState(email || "");
@@ -49,18 +48,18 @@ export default function ThirdPartyAuthPage({ provider, mode, searchParams }) {
         setError("");
         if (mode === "login") {
             const response = await linkAccount(email, emailLink, password, provider);
-            setError((await getError(response.code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
+            setError(getAuthError(response.code).message);
             return;
         }
 
         if (!signature || !Object.values(requirements).every(Boolean)) {
             const code = !signature ? "email_signature_missing" : "password_requirements_false";
-            setError((await getError(code, { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
+            setError(getAuthError(code).message);
             return;
         }
 
         const response = await signupwiththirdparty(email, password, provider, signature);
-        if (!response.success) setError((await getError(response.code || "unknown_error", { detailed: false, lang: language === "pl_PL" ? "pl" : "en" })).message);
+        if (!response.success) setError(getAuthError(response.code || "unknown_error").message);
     };
 
     const title = provider[0].toUpperCase() + provider.slice(1);

@@ -7,9 +7,8 @@
 /prisma/migrations/*
 /uploads
 *.pdn
-/app/api/database
 package-lock.json
-bun.*
+bun.lock
 yarn.*
 .vscode
 

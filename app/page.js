@@ -202,6 +202,8 @@ export default function Page() {
   const [showAdminUsers, setShowAdminUsers] = useState(false);
   const [adminPanelOpenToken, setAdminPanelOpenToken] = useState(0);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [menuLayoutStyle, setMenuLayoutStyle] = useState("compact-rail");
+  const [folderNavigationTarget, setFolderNavigationTarget] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('cloud-sidebar-width');
@@ -255,6 +257,11 @@ export default function Page() {
     currentPath === 'favourites' ||
     (showPrivate && !privateUnlocked)
   );
+  const specialMenuActive = Boolean(
+    showSettings || showShares || showSharedWithYou || showAdminUsers || showTrash || currentPath === 'favourites'
+  );
+  const slideAwayNavigation = specialMenuActive && menuLayoutStyle === "slide-away";
+  const compactNavigationRail = specialMenuActive && menuLayoutStyle === "compact-rail";
   const mobileSelectionActive = Boolean(isMobile && !specialControlsDisabled && activeSelection && activeSelection.length > 0);
   const selectedTotalSize = (activeSelection || []).reduce((total, item) => total + (Number(item?.size) || 0), 0);
   const selectedFavouritedCount = (activeSelection || []).filter((item) => Boolean(item?.isFavourited)).length;
@@ -361,6 +368,7 @@ export default function Page() {
           if (response.success && response.settings) {
             settings = response.settings;
             setTrashEnabled(response.settings.trashEnabled !== false);
+            setMenuLayoutStyle(response.settings.menuLayoutStyle || "compact-rail");
           }
         } catch (error) {
           console.error('Failed to load settings from API:', error);
@@ -404,6 +412,7 @@ export default function Page() {
         const savedView = localStorage.getItem('cloud-default-view') || 'details';
         const savedSort = localStorage.getItem('cloud-default-sort') || 'name';
         const savedThumbnailResolution = localStorage.getItem('cloud-thumbnail-resolution') || 'medium';
+        setMenuLayoutStyle(localStorage.getItem('cloud-menu-layout-style') || "compact-rail");
         setDesktopViewMode(savedView);
         setSortBy(savedSort);
         setThumbnailResolution(savedThumbnailResolution);
@@ -2134,63 +2143,69 @@ export default function Page() {
         />
         {isMobile === false && (
           <div className={style.desktopContainer}>
-            <Controls
-              currentPath={currentPath}
-              selectedItems={activeSelection}
-              onOpenNewItemModal={(type) => {
-                if (!sharedAccessActive) {
-                  openNewItemModal(type);
-                } else if (type === 'folder') {
-                  sharedAccessRef.current?.createFolder();
-                } else {
-                  sharedAccessRef.current?.createTextFile();
-                }
-              }}
-              onUpload={handleUpload}
-              onDownload={handleDownload}
-              onGenerateQR={(type, items) => {
-                if ((sharedAccessActive) || (showSharedWithYou && sharedSubtab === 'to' && type === 'download')) {
-                  generateSharedQr(type, items?.length ? items : activeSelection);
-                  return;
-                }
-                fileListRef.current?.generateQRCode?.(type, items);
-              }}
-              onDelete={handleDelete}
-              onRename={handleRename}
-              onFavorite={handleFavorite}
-              onProperties={handleProperties}
-              sortBy={sortBy}
-              onSortChange={handleSortChange}
-              viewMode={sharedAccessActive ? sharedAccessViewMode : (sharedViewsHideDetails && viewMode === 'details' ? 'largeIcons' : viewMode)}
-              onViewChange={handleViewChange}
-              onRefresh={handleRefresh}
-              onShare={(items) => fileListRef.current?.openShareCreate?.(items)}
-              navbarDisabled={specialControlsDisabled && !sharedAccessActive}
-              sharedAccessViewOnly={sharedAccessActive}
-              hideDetailsView={sharedViewsHideDetails}
-              shareDisabled={sharedAccessActive}
-              downloadEnabledOverride={sharedToYouDownloadActive}
-              qrDisabled={sharedAccessActive}
-              trashEnabled={effectiveTrashEnabled}
-              disabled={controlsDisabled || propertiesState.open || (showSharedWithYou && sharedSubtab === 'to')}
-              favoriteDisabled={sharedAccessActive}
-              propertiesDisabled={sharedAccessActive}
-            />
+            <div className={`${style.toolbarRegion} ${compactNavigationRail ? style.toolbarRegionCollapsed : ""}`}>
+              <div className={`${style.toolbarControls} ${slideAwayNavigation || compactNavigationRail ? style.toolbarControlsHidden : ""}`}>
+                <Controls
+                  currentPath={currentPath}
+                  selectedItems={activeSelection}
+                  onOpenNewItemModal={(type) => {
+                    if (!sharedAccessActive) {
+                      openNewItemModal(type);
+                    } else if (type === 'folder') {
+                      sharedAccessRef.current?.createFolder();
+                    } else {
+                      sharedAccessRef.current?.createTextFile();
+                    }
+                  }}
+                  onUpload={handleUpload}
+                  onDownload={handleDownload}
+                  onGenerateQR={(type, items) => {
+                    if ((sharedAccessActive) || (showSharedWithYou && sharedSubtab === 'to' && type === 'download')) {
+                      generateSharedQr(type, items?.length ? items : activeSelection);
+                      return;
+                    }
+                    fileListRef.current?.generateQRCode?.(type, items);
+                  }}
+                  onDelete={handleDelete}
+                  onRename={handleRename}
+                  onFavorite={handleFavorite}
+                  onProperties={handleProperties}
+                  sortBy={sortBy}
+                  onSortChange={handleSortChange}
+                  viewMode={sharedAccessActive ? sharedAccessViewMode : (sharedViewsHideDetails && viewMode === 'details' ? 'largeIcons' : viewMode)}
+                  onViewChange={handleViewChange}
+                  onRefresh={handleRefresh}
+                  onShare={(items) => fileListRef.current?.openShareCreate?.(items)}
+                  navbarDisabled={specialControlsDisabled && !sharedAccessActive}
+                  sharedAccessViewOnly={sharedAccessActive}
+                  hideDetailsView={sharedViewsHideDetails}
+                  shareDisabled={sharedAccessActive}
+                  downloadEnabledOverride={sharedToYouDownloadActive}
+                  qrDisabled={sharedAccessActive}
+                  trashEnabled={effectiveTrashEnabled}
+                  disabled={controlsDisabled || propertiesState.open || (showSharedWithYou && sharedSubtab === 'to')}
+                  favoriteDisabled={sharedAccessActive}
+                  propertiesDisabled={sharedAccessActive}
+                />
+              </div>
+              <div className={style.folderNavigationHost} ref={setFolderNavigationTarget} />
+            </div>
             <div className={style.diskContainerRow}>
               <Resizable
-                size={{ width: sidebarWidth, height: "100%" }}
+                className={`${style.sidebarResizable} ${slideAwayNavigation ? style.sidebarSlideAway : ""}`}
+                size={{ width: slideAwayNavigation ? 0 : compactNavigationRail ? 72 : sidebarWidth, height: "100%" }}
                 onResizeStop={(e, direction, ref, d) => {
                   const newWidth = sidebarWidth + d.width;
                   setSidebarWidth(newWidth);
                   localStorage.setItem('cloud-sidebar-width', newWidth.toString());
                 }}
-                minWidth={200}
-                maxWidth={500}
+                minWidth={slideAwayNavigation ? 0 : compactNavigationRail ? 72 : 200}
+                maxWidth={slideAwayNavigation ? 0 : compactNavigationRail ? 72 : 500}
                 minHeight="100%"
                 maxHeight="100%"
                 enable={{
                   top: false,
-                  right: true,
+                  right: !specialMenuActive,
                   bottom: false,
                   left: false,
                   topRight: false,
@@ -2218,6 +2233,9 @@ export default function Page() {
                     selectedPath={showPrivate ? (privateUnlocked ? privatePath : 'private') : currentPath}
                     mobile={isMobile}
                     privateMode={showPrivate && privateUnlocked}
+                    specialMenuActive={specialMenuActive}
+                    navigationStyle={menuLayoutStyle}
+                    navigationTarget={folderNavigationTarget}
                   />
                 </div>
               </Resizable>
@@ -2232,6 +2250,7 @@ export default function Page() {
                     onViewModeChange={setDesktopViewMode}
                     onSortByChange={setSortBy}
                     onThumbnailResolutionChange={setThumbnailResolution}
+                    onMenuLayoutStyleChange={setMenuLayoutStyle}
                     initialSection={settingsInitialSection}
                     isMobile={false}
                   />
@@ -2608,6 +2627,7 @@ export default function Page() {
                       onThemeChange={handleThemeChange}
                       onViewModeChange={null}
                       onSortByChange={setSortBy}
+                      onMenuLayoutStyleChange={setMenuLayoutStyle}
                       initialSection={settingsInitialSection}
                       isMobile={isMobile}
                     />
