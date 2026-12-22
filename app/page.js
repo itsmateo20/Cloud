@@ -65,6 +65,7 @@ import {
 } from "lucide-react";
 import ConfirmModal from '@/components/app/ConfirmModal';
 import fileListStyles from '@/components/app/FileList.module.css';
+import { useModalEscape } from '@/components/app/useModalEscape';
 
 const normalizeUploadSelection = (files) => {
   if (!files) return [];
@@ -170,6 +171,7 @@ export default function Page() {
   const [newFolderName, setNewFolderName] = useState('');
   const [confirmState, setConfirmState] = useState({ open: false, title: '', message: '', action: '' });
   const [sharedQrModal, setSharedQrModal] = useState({ open: false, type: 'download', qrCode: null, items: [], loading: false });
+  useModalEscape(sharedQrModal.open, () => setSharedQrModal({ open: false, type: 'download', qrCode: null, items: [], loading: false }));
   const [showSettings, setShowSettings] = useState(false);
   const [settingsInitialSection, setSettingsInitialSection] = useState('profile');
   const [showShares, setShowShares] = useState(false);
@@ -876,8 +878,23 @@ export default function Page() {
     setShowSettings(false);
     setShowShares(false);
     setShowSharedWithYou(false);
+    setShowTrash(false);
+    setShowPrivate(false);
     setShowAdminUsers(true);
     setAdminPanelOpenToken((value) => value + 1);
+    setCurrentPath('');
+    fileListRef.current?.closeShareManager?.();
+  }, [lockPrivateDisk]);
+
+  const handleOpenSettings = useCallback(() => {
+    setSettingsInitialSection('profile');
+    lockPrivateDisk();
+    setShowSettings(true);
+    setShowShares(false);
+    setShowSharedWithYou(false);
+    setShowAdminUsers(false);
+    setShowTrash(false);
+    setShowPrivate(false);
     setCurrentPath('');
     fileListRef.current?.closeShareManager?.();
   }, [lockPrivateDisk]);
@@ -2072,15 +2089,7 @@ export default function Page() {
         </div>
       )}
 
-      <Layout styleStyle={style.main} loading={loading} user={user} sideNav={true} currentPath={currentPath} onOpenSettings={() => {
-        setSettingsInitialSection('profile');
-        lockPrivateDisk();
-        setShowSettings(true);
-        setShowShares(false);
-        setShowSharedWithYou(false);
-        setShowAdminUsers(false);
-        setCurrentPath('');
-      }} onOpenShares={handleOpenShares} onOpenAdminUsers={handleOpenAdminUsers}>
+      <Layout styleStyle={style.main} loading={loading} user={user} sideNav={true} currentPath={currentPath} onOpenSettings={handleOpenSettings} onOpenShares={handleOpenShares} onOpenAdminUsers={handleOpenAdminUsers}>
         <ConfirmModal
           open={confirmState.open}
           title={confirmState.title}
@@ -2092,7 +2101,7 @@ export default function Page() {
           onConfirm={executeConfirmed}
         />
         {sharedQrModal.open && (
-          <div className={fileListStyles.qrModalOverlay}>
+          <div className={fileListStyles.qrModalOverlay} role="dialog" aria-modal="true">
             <div className={fileListStyles.qrModal}>
               <div className={fileListStyles.qrModalHeader}>
                 <h3>{sharedQrModal.type === 'upload' ? 'Upload Files via QR Code' : 'Download Files via QR Code'}</h3>

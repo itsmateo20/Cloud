@@ -27,7 +27,7 @@
 | Run or host Cloud | [Cloud setup guide](https://itsmateo20.gitbook.io/cloud) |
 | Explore what Cloud can do | [Made for the way you work](#made-for-the-way-you-work) |
 | Find a part of the codebase | [Explore the project](#explore-the-project) |
-| Help translate Cloud | [Language notes](./i18n/README.md) |
+| Contribute code or translations | [Contributing guide](./CONTRIBUTING.md) |
 | Report a problem | [GitHub issues](https://github.com/itsmateo20/Cloud/issues) |
 
 ## A cloud that feels like yours
@@ -51,12 +51,6 @@ Cloud combines the Next.js App Router with React for the interface, Prisma for s
 
 The project also includes credentials and OAuth sign-in, passkeys, user settings, file previews, upload and download tools, and administrative controls.
 
-## Help Cloud speak your language
-
-Cloud currently includes UK English and Polish. Translation catalogs live in [`i18n/locales/`](./i18n/locales), with English UI text as the key. To add a language, create a catalog from the template, register it with the language provider, and add its language code to the settings and API handling. Keep authentication error codes and their short and long messages aligned across catalogs.
-
-See [`i18n/README.md`](./i18n/README.md) for the contributor checklist.
-
 ## Want to run your own Cloud?
 
 All installation, configuration, database, security, backup, and hosting instructions live in the **[Cloud setup guide](https://itsmateo20.gitbook.io/cloud)**. Follow that guide for the current, step-by-step instructions.
@@ -78,8 +72,8 @@ All installation, configuration, database, security, backup, and hosting instruc
 
 - Reuse [`utils/api.js`](./utils/api.js) for browser-side API requests.
 - Keep file operations behind the ownership and path helpers in [`lib/folderAuth.js`](./lib/folderAuth.js) and [`lib/paths.js`](./lib/paths.js).
-- Keep English, Polish, and template translation catalogs in sync when adding interface copy.
 - Use the custom server entry points so the app and Socket.IO stay together.
+- Follow the [contributing guide](./CONTRIBUTING.md) for code and translation changes.
 
 ## Built with
 

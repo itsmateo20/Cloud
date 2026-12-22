@@ -16,6 +16,7 @@ import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from './ToastProvider';
 import { FileViewer } from "./FileViewer";
 import { useLanguage } from "@/context/LanguageProvider";
+import { useModalEscape } from "./useModalEscape";
 import {
     Image,
     FileText,
@@ -609,6 +610,7 @@ const FileList = forwardRef(({
 
     const [renaming, setRenaming] = useState({ active: false, items: [], value: "" });
     const [qrModal, setQrModal] = useState({ visible: false, type: '', qrCode: '', items: [], loading: false });
+    useModalEscape(qrModal.visible, () => setQrModal({ visible: false, type: '', qrCode: '', items: [], loading: false }));
     const [shareCreateModal, setShareCreateModal] = useState({
         visible: false,
         stage: 'mode',
@@ -2972,7 +2974,7 @@ const FileList = forwardRef(({
             />
 
             {qrModal.visible && (
-                <div className={styles.qrModalOverlay}>
+                <div className={styles.qrModalOverlay} role="dialog" aria-modal="true">
                     <div className={styles.qrModal}>
                         <div className={styles.qrModalHeader}>
                             <h3>

@@ -9,6 +9,7 @@ import { getCurrentLocale } from "@/lib/locale";
 import { Link2, MapPin, Minus, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import DropdownSelect from "./DropdownSelect";
 import { useLanguage } from "@/context/LanguageProvider";
+import { useModalEscape } from "./useModalEscape";
 
 export default function ShareManager({
     shareCreateModal,
@@ -33,10 +34,12 @@ export default function ShareManager({
     const { t } = useLanguage();
     const hasNoShares = !shareManager.loading && shareManager.shares.length === 0;
 
+    useModalEscape(shareCreateModal.visible, () => setShareCreateModal(prev => ({ ...prev, visible: false })));
+
     return (
         <>
             {shareCreateModal.visible && (
-                <div className={styles.createModalOverlay}>
+                <div className={styles.createModalOverlay} role="dialog" aria-modal="true">
                     <div className={styles.createModal}>
                         <div className={styles.createModalHeader}>
                             <h3>

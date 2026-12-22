@@ -4,7 +4,7 @@
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.7);
-    z-index: 10001;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -12,7 +12,7 @@
 
 .createModal {
     width: min(940px, 96vw);
-    max-height: 90vh;
+    max-height: min(90vh, calc(var(--viewport-height) - var(--page-gutter) - var(--page-gutter)));
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -33,7 +33,7 @@
 
 .sharesStandalone {
     height: 100%;
-    min-height: 100vh;
+    min-height: var(--viewport-height);
     flex: 1;
 }
 
@@ -42,7 +42,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 24px 32px;
+    padding: clamp(12px, 2vw, 24px) var(--panel-gutter);
     border-bottom: 1px solid var(--border-color);
     background: var(--background);
 }
@@ -50,7 +50,7 @@
 .sharesHeader h3,
 .createModalHeader h3 {
     margin: 0;
-    font-size: 32px;
+    font-size: var(--font-size-3xl);
     font-weight: 600;
     font-family: var(--font-poppins);
 }

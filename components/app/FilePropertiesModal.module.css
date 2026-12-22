@@ -7,8 +7,8 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 60px 16px 40px;
-    z-index: 4000;
+    padding: calc(var(--top-nav-height) + var(--page-gutter)) var(--page-gutter) var(--page-gutter);
+    z-index: var(--z-modal);
     animation: fpFadeIn .18s ease;
 }
 
@@ -17,7 +17,8 @@
 }
 
 .modal {
-    width: 480px;
+    width: min(480px, 100%);
+    max-height: calc(var(--viewport-height) - var(--top-nav-height) - var(--page-gutter) - var(--page-gutter));
     max-width: 100%;
     background: var(--layer-2, #18191c);
     border: 1px solid var(--border-color, #2a2b2f);
@@ -173,7 +174,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-height: 60vh;
+    max-height: min(60vh, calc(var(--viewport-height) - var(--top-nav-height) - 180px));
     overflow: auto;
 }
 

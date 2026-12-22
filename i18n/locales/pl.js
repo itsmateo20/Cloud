@@ -157,7 +157,7 @@ const pl = {
   "Don't have an account yet? Sign Up": "Nie masz jeszcze konta? Zarejestruj się",
   "Signup": "Rejestracja",
   "Create Admin Account": "Utwórz konto administratora",
-  "Set up the first administrator account for Cloud": "Skonfiguruj pierwsze konto administratora Cloud",
+  "Set up the first administrator account for Cloud Storage": "Skonfiguruj pierwsze konto administratora Cloud Storage",
   "Make an account for your cloud storage": "Utwórz konto do przechowywania plików w chmurze",
   "Sign up has been disabled by an administrator.": "Administrator wyłączył możliwość rejestracji.",
   "Repeat Password": "Powtórz hasło",

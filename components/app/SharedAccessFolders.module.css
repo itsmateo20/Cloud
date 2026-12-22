@@ -8,7 +8,7 @@
 }
 
 .shareList {
-    width: 260px;
+    width: clamp(200px, 24vw, 280px);
     border-right: 1px solid var(--border-color);
     padding: 14px 12px;
     overflow-y: auto;
@@ -92,7 +92,7 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
-    height: calc(100vh - 180px);
+    height: calc(var(--viewport-height) - var(--top-nav-height) - var(--controls-height) - 60px);
     padding: 16px 20px;
     overflow: hidden auto;
 }
@@ -305,7 +305,7 @@
 .modalOverlay {
     position: fixed;
     inset: 0;
-    z-index: 10020;
+    z-index: var(--z-modal);
     background: rgba(0, 0, 0, 0.7);
     display: flex;
     align-items: center;

@@ -8,6 +8,7 @@ import { X, Copy, Star, FileText, Image, Video, Music, Archive, Camera } from 'l
 import { useIsMobile } from '@/utils/useIsMobile';
 import { getCurrentLocale } from "@/lib/locale";
 import { useLanguage } from "@/context/LanguageProvider";
+import { useModalEscape } from "./useModalEscape";
 
 const FILE_TYPE_TRANSLATION_KEYS = {
     folder: 'File folder',
@@ -127,19 +128,19 @@ export default function FilePropertiesModal({ open, items = [], onClose }) {
         }
     }, [open, items]);
 
-    const escHandler = useCallback((e) => { if ((open || closing) && e.key === 'Escape') onClose?.(); }, [open, closing, onClose]);
+    useModalEscape(open && visible && !closing, onClose);
+
     useEffect(() => {
         if (open && visible) {
-            document.addEventListener('keydown', escHandler);
             document.body.style.overflow = 'hidden';
-            return () => { document.removeEventListener('keydown', escHandler); document.body.style.overflow = ''; };
+            return () => { document.body.style.overflow = ''; };
         }
         if (closing) {
             document.body.style.overflow = 'hidden';
             const t = setTimeout(() => { document.body.style.overflow = ''; }, 160);
             return () => clearTimeout(t);
         }
-    }, [open, visible, closing, escHandler]);
+    }, [open, visible, closing]);
 
     if (!visible || !items.length) return null;
 

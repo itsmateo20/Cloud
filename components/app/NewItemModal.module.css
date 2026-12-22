@@ -7,7 +7,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 4000;
+    padding: var(--page-gutter);
+    z-index: var(--z-modal);
     backdrop-filter: blur(4px);
     animation: nimFadeIn .35s cubic-bezier(.4, 0, .2, 1);
 }
@@ -20,8 +21,10 @@
     background: var(--background);
     border: 2px solid var(--border-color);
     border-radius: 14px;
-    width: min(480px, 92vw);
-    padding: 24px 28px 28px 28px;
+    width: min(480px, 100%);
+    max-height: calc(var(--viewport-height) - var(--page-gutter) - var(--page-gutter));
+    overflow-y: auto;
+    padding: var(--panel-gutter);
     font-family: var(--font-rubik);
     display: flex;
     flex-direction: column;

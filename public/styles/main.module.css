@@ -1,7 +1,7 @@
 /* public/styles/main.module.css */
 
 .main {
-    height: calc(100vh - var(--top-nav-height));
+    height: calc(var(--viewport-height) - var(--top-nav-height));
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -69,7 +69,7 @@
 }
 
 .mainError {
-    height: calc(100lvh - var(--top-nav-height));
+    height: calc(var(--viewport-height) - var(--top-nav-height));
     width: 100%;
     display: flex;
     align-items: center;
@@ -83,13 +83,19 @@
     width: 100%;
     min-height: 0;
     overflow: hidden;
+    position: relative;
+    z-index: 1;
+}
+
+.diskContainerRow:has([aria-modal="true"]) {
+    z-index: var(--z-modal);
 }
 
 .toolbarRegion {
     position: relative;
-    flex: 0 0 56px;
-    height: 56px;
-    overflow: hidden;
+    flex: 0 0 var(--controls-height);
+    height: var(--controls-height);
+    overflow: visible;
     transition: height 320ms ease, flex-basis 320ms ease;
     z-index: 20;
 }
@@ -424,7 +430,7 @@
 
 @media (max-width: 768px) {
     .main {
-        height: 100vh;
+        height: var(--viewport-height);
         height: 100dvh;
     }
 
@@ -829,7 +835,7 @@
     right: 0;
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
+    z-index: var(--z-modal);
     display: flex;
     align-items: flex-end;
     justify-content: center;

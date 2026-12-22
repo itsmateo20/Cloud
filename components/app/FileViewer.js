@@ -15,6 +15,7 @@ import { rawImageDataToJpegBlob } from '@/utils/rawPreview';
 import { getMimeType, RAW_IMAGE_EXTENSIONS } from '@/lib/mimeTypes';
 import { getCurrentLocale } from "@/lib/locale";
 import { useLanguage } from "@/context/LanguageProvider";
+import { useModalEscape } from "./useModalEscape";
 import Prism from 'prismjs';
 import { marked } from 'marked';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -164,6 +165,17 @@ export function FileViewer({
     const lastFocusedElementRef = useRef(null);
     const dropdownRef = useRef(null);
     const preloadedImageUrlsRef = useRef(new Set());
+
+    useModalEscape(isOpen && !showCodeEditor, () => {
+        if (showDeleteModal) {
+            setShowDeleteModal(false);
+        } else if (showFileInfoModal) {
+            setShowFileInfoModal(false);
+            lastFocusedElementRef.current?.focus?.();
+        } else {
+            onClose();
+        }
+    });
 
     const toggleVideoPlay = () => {
         if (videoRef.current) {
@@ -511,16 +523,6 @@ export function FileViewer({
         const handleKeyDown = (e) => {
             if (showCodeEditor) return;
             switch (e.key) {
-                case 'Escape':
-                    if (showFileInfoModal) {
-                        setShowFileInfoModal(false);
-                        if (lastFocusedElementRef.current && lastFocusedElementRef.current.focus) {
-                            lastFocusedElementRef.current.focus();
-                        }
-                    } else {
-                        onClose();
-                    }
-                    break;
                 case 'ArrowLeft':
                     if (currentFileIndex > 0) {
                         onNavigate(currentFileIndex - 1);
@@ -641,7 +643,7 @@ export function FileViewer({
                 animationFrameRef.current = null;
             }
         };
-    }, [isOpen, currentFileIndex, files.length, onClose, onNavigate, showFileInfoModal, showCodeEditor]);
+    }, [isOpen, currentFileIndex, files.length, onClose, onNavigate, showCodeEditor]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -1904,7 +1906,7 @@ export function FileViewer({
     return (
         <>
 
-            <div className={`${style.overlay} ${isMobileView ? style.mobileOverlay : ''}`} style={{ display: showCodeEditor ? 'none' : 'flex' }}>
+            <div className={`${style.overlay} ${isMobileView ? style.mobileOverlay : ''}`} role="dialog" aria-modal="true" style={{ display: showCodeEditor ? 'none' : 'flex' }}>
                 <div className={`${style.container} ${!isMobileView && showFileInfoModal ? style.containerWithPanelSpace : ''} ${isMobileView ? style.mobileContainer : ''}`} ref={containerRef}>
 
                     <div className={style.mainContentArea}>
@@ -2291,7 +2293,7 @@ export function FileViewer({
             )}
 
             {isMobileView && showFileInfoModal && (
-                <div className={mainStyle.popupModalMenuOverlay} style={{ zIndex: 3100 }} onClick={() => {
+                <div className={mainStyle.popupModalMenuOverlay} onClick={() => {
                     setShowFileInfoModal(false);
                     setFileInfoMenuSwipePosition(0);
                     setFileInfoMenuInitialY(0);
@@ -2544,7 +2546,7 @@ export function FileViewer({
             )}
 
             {showDeleteModal && (
-                <div className={mainStyle.popupModalMenuOverlay} style={{ zIndex: 3100 }} onClick={() => {
+                <div className={mainStyle.popupModalMenuOverlay} onClick={() => {
                     setShowDeleteModal(false);
                     setDeleteMenuSwipePosition(0);
                     setDeleteMenuInitialY(0);

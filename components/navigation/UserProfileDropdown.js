@@ -32,6 +32,13 @@ export default function UserProfileDropdown({ user, mobile, onOpenSettings, onOp
         onCloseNavigation?.();
     };
 
+    const handleDesktopAction = (action) => {
+        action?.();
+        setDropdownVisible(false);
+        setOpenedManually(false);
+        if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    };
+
     useEffect(() => {
         const gravatarUrl = gravatar.url(user.email, { s: "120", r: "pg", d: "identicon" });
         setProfileImage(gravatarUrl);
@@ -143,9 +150,9 @@ export default function UserProfileDropdown({ user, mobile, onOpenSettings, onOp
                 }}
             >
                 <ul>
-                    <li onClick={onOpenSettings}><span>{t("Settings")}</span><Cog size={22} strokeWidth={3} /></li>
-                    <li onClick={() => window.open(`https://en.gravatar.com/emails/`, '_blank')}><span>{t("Edit Gravatar")}</span><User size={22} strokeWidth={3} /></li>
-                    {user?.admin && <li onClick={onOpenAdminUsers}><span>{t("Admin Panel")}</span><Users size={22} strokeWidth={3} /></li>}
+                    <li onClick={() => handleDesktopAction(onOpenSettings)}><span>{t("Settings")}</span><Cog size={22} strokeWidth={3} /></li>
+                    <li onClick={() => handleDesktopAction(() => window.open(`https://en.gravatar.com/emails/`, '_blank'))}><span>{t("Edit Gravatar")}</span><User size={22} strokeWidth={3} /></li>
+                    {user?.admin && <li onClick={() => handleDesktopAction(onOpenAdminUsers)}><span>{t("Admin Panel")}</span><Users size={22} strokeWidth={3} /></li>}
                 </ul>
                 <ul>
                     <li onClick={() => signout()}><span>{t("Logout")}</span><LogOut size={22} strokeWidth={3} /></li>

@@ -164,7 +164,7 @@
 
 .sharedMainContent {
     flex: 1;
-    height: calc(100vh - 180px);
+    height: calc(var(--viewport-height) - var(--top-nav-height) - var(--controls-height) - 60px);
     overflow: hidden auto;
     padding: 24px 32px;
     display: grid;

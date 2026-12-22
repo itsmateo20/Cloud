@@ -156,7 +156,7 @@ const en = {
   "Don't have an account yet? Sign Up": "Don't have an account yet? Sign Up",
   "Signup": "Signup",
   "Create Admin Account": "Create Admin Account",
-  "Set up the first administrator account for Cloud": "Set up the first administrator account for Cloud",
+  "Set up the first administrator account for Cloud Storage": "Set up the first administrator account for Cloud Storage",
   "Make an account for your cloud storage": "Make an account for your cloud storage",
   "Sign up has been disabled by an administrator.": "Sign up has been disabled by an administrator.",
   "Repeat Password": "Repeat Password",

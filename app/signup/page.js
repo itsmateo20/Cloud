@@ -103,7 +103,7 @@ export default function Page() {
     return (
         <Layout mainStyle={style.main} loading={loading} user={user} showNavigation={isMobile === false}>
             <h1 className={style.title}>{isFirstAdmin ? t("Create Admin Account") : t("Signup")}</h1>
-            <h2 className={style.subtitle}>{isFirstAdmin ? t("Set up the first administrator account for Cloud") : t("Make an account for your cloud storage")}</h2>
+            <h2 className={style.subtitle}>{isFirstAdmin ? t("Set up the first administrator account for Cloud Storage") : t("Make an account for your cloud storage")}</h2>
             {!signupEnabled && <p className="error">{t("Sign up has been disabled by an administrator.")}</p>}
             {signupEnabled && <>
                 <form onSubmit={handleSignup}>

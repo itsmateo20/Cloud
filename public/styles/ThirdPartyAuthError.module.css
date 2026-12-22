@@ -5,8 +5,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: calc(100vh - var(--top-nav-height) - 20px);
-    width: calc(100vw - 20px);
+    height: calc(var(--viewport-height) - var(--top-nav-height) - 20px);
+    width: calc(100% - 20px);
 }
 
 .disabled {

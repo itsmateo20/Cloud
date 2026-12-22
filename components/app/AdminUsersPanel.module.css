@@ -13,7 +13,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 20px;
+    padding: clamp(12px, 2vw, 24px) var(--panel-gutter);
     border-bottom: 1px solid var(--border-color);
 }
 

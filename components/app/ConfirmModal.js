@@ -2,9 +2,10 @@
 
 "use client";
 
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './ConfirmModal.module.css';
 import { useLanguage } from "@/context/LanguageProvider";
+import { useModalEscape } from "./useModalEscape";
 
 export function ConfirmModal({
     open,
@@ -43,20 +44,12 @@ export function ConfirmModal({
         }
     }, [resolvedOpen, visible]);
 
-    const escHandler = useCallback((e) => {
-        if (!(resolvedOpen || closing)) return;
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            resolvedOnCancel?.();
-        }
-    }, [resolvedOpen, closing, resolvedOnCancel]);
+    useModalEscape(resolvedOpen && visible && !closing, resolvedOnCancel);
 
     useEffect(() => {
         if (resolvedOpen && visible) {
-            document.addEventListener('keydown', escHandler);
             document.body.style.overflow = 'hidden';
             return () => {
-                document.removeEventListener('keydown', escHandler);
                 document.body.style.overflow = '';
             };
         }
@@ -65,7 +58,7 @@ export function ConfirmModal({
             const t = setTimeout(() => { document.body.style.overflow = ''; }, 180);
             return () => clearTimeout(t);
         }
-    }, [resolvedOpen, visible, closing, escHandler]);
+    }, [resolvedOpen, visible, closing]);
 
     if (!visible) return null;
 

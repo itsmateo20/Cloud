@@ -1,7 +1,7 @@
 /* components/app/StorageRootErrorScreen.module.css */
 
 .screen {
-    min-height: calc(100vh - var(--top-nav-height));
+    min-height: calc(var(--viewport-height) - var(--top-nav-height));
     width: 100%;
     display: flex;
     align-items: center;

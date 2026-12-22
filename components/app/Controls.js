@@ -124,6 +124,7 @@ const Controls = ({
 
     const hasSelection = selectedArray.length > 0;
     const isSpecialPath = currentPath === 'favourites';
+    const moreDisabled = disabled || !hasSelection;
 
     const sortOptions = [
         { value: 'name', label: t('Name'), icon: <Edit3 size={16} /> },
@@ -148,6 +149,7 @@ const Controls = ({
                 <div className={styles.dropdown} ref={newDropdownRef}>
                     {!privateMode && <button
                         className={`${styles.button} ${styles.newButton}`}
+                        data-toolbar-control="new"
                         onClick={() => setShowNewDropdown(!showNewDropdown)}
                         disabled={isSpecialPath || disabled}
                         title={t("New")}
@@ -195,6 +197,7 @@ const Controls = ({
                 <div className={styles.dropdown} ref={uploadDropdownRef}>
                     <button
                         className={styles.button}
+                        data-toolbar-control="upload"
                         onClick={() => setShowUploadDropdown(!showUploadDropdown)}
                         disabled={isSpecialPath || disabled}
                         title={t("Upload")}
@@ -264,6 +267,7 @@ const Controls = ({
                 <div className={styles.dropdown} ref={downloadDropdownRef}>
                     <button
                         className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
+                        data-toolbar-control="download"
                         onClick={() => hasSelection && !disabled && setShowDownloadDropdown(!showDownloadDropdown)}
                         disabled={!hasSelection || disabled}
                         title={t("Download")}
@@ -304,6 +308,7 @@ const Controls = ({
             <div className={styles.section}>
                 <button
                     className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
+                    data-toolbar-control="delete"
                     onClick={onDelete}
                     disabled={!hasSelection || isSpecialPath || disabled}
                     title={t(trashEnabled ? "Move to Bin" : "Delete")}
@@ -314,6 +319,7 @@ const Controls = ({
 
                 <button
                     className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
+                    data-toolbar-control="rename"
                     onClick={onRename}
                     disabled={!hasSelection || selectedArray.length !== 1 || disabled}
                     title={t("Rename")}
@@ -325,6 +331,7 @@ const Controls = ({
                 {!shareDisabled && (
                     <button
                         className={`${styles.button} ${!hasSelection ? styles.disabled : ''}`}
+                        data-toolbar-control="share"
                         onClick={() => onShare?.(selectedArray)}
                         disabled={!hasSelection || disabled}
                         title={t("Share")}
@@ -336,6 +343,7 @@ const Controls = ({
 
                 <button
                     className={styles.button}
+                    data-toolbar-control="refresh"
                     onClick={onRefresh}
                     disabled={disabled}
                     title={t("Refresh")}
@@ -351,6 +359,7 @@ const Controls = ({
                 <div className={styles.dropdown} ref={sortDropdownRef}>
                     <button
                         className={styles.button}
+                        data-toolbar-control="sort"
                         onClick={() => !disabled && setShowSortDropdown(!showSortDropdown)}
                         disabled={disabled}
                         title={t("Sort")}
@@ -382,6 +391,7 @@ const Controls = ({
                 <div className={styles.dropdown} ref={viewDropdownRef}>
                     <button
                         className={styles.button}
+                        data-toolbar-control="view"
                         onClick={() => !disabled && setShowViewDropdown(!showViewDropdown)}
                         disabled={disabled}
                         title={t("View")}
@@ -416,16 +426,17 @@ const Controls = ({
             <div className={styles.section}>
                 <div className={styles.dropdown} ref={moreDropdownRef}>
                     <button
-                        className={styles.button}
-                        onClick={() => !disabled && setShowMoreDropdown(!showMoreDropdown)}
-                        disabled={disabled}
+                        className={`${styles.button} ${moreDisabled ? styles.disabled : ''}`}
+                        data-toolbar-control="more"
+                        onClick={() => !moreDisabled && setShowMoreDropdown(!showMoreDropdown)}
+                        disabled={moreDisabled}
                         title={t("More")}
                     >
                         <span className={styles.icon}><MoreHorizontal size={16} /></span>
                         <span className={styles.label}>{t("More")}</span>
                         <span className={styles.arrow}><ChevronDown size={12} /></span>
                     </button>
-                    {showMoreDropdown && !disabled && (
+                    {showMoreDropdown && !moreDisabled && (
                         <div className={styles.dropdownMenu}>
                             {!favoriteDisabled && (
                                 <button

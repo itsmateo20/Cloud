@@ -37,6 +37,7 @@ import { useToast } from "./ToastProvider";
 import { api } from "@/utils/api";
 import { useLanguage } from "@/context/LanguageProvider";
 import { getCurrentLocale } from "@/lib/locale";
+import { useModalEscape } from "@/components/app/useModalEscape";
 import style from "./Settings.module.css";
 import SoftLoading from "../SoftLoading";
 import gravatar from "gravatar";
@@ -93,6 +94,8 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
   const [exportBytesDownloaded, setExportBytesDownloaded] = useState(0);
   const [exportTotalBytes, setExportTotalBytes] = useState(0);
   const [exportElapsedSeconds, setExportElapsedSeconds] = useState(0);
+
+  useModalEscape(showExportModal && !isExporting, () => setShowExportModal(false));
 
   const [initialSettings, setInitialSettings] = useState(null);
   const [sessionTokens, setSessionTokens] = useState([]);
@@ -599,47 +602,45 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
   return (
     <>
       <div className={style.settings}>
-        {!isMobile && (
-          <div className={style.header}>
-            <div className={style.headerTop}>
-              <h1 className={style.title}>{t("Settings")}</h1>
-              {isMobile && (
-                <button className={style.closeButton} onClick={onClose}>
-                  <X size={24} />
-                </button>
-              )}
-            </div>
-            {hasUnsavedChanges && (
-              <div className={style.unsavedBanner}>
-                <span>{t("You have unsaved changes")}</span>
-                <div className={style.bannerActions}>
-                  <button className={style.resetButton} onClick={handleResetSettings}>
-                    <RotateCcw size={16} />
-                    {t("Reset")}
-                  </button>
-                  <button
-                    className={style.saveButton}
-                    onClick={handleSaveAll}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? (
-                      <>
-                        <SoftLoading />
-                        {t("Saving...")}
-                      </>
-                    ) : (
-                      <>
-                        <SaveIcon size={16} />
-                        {t("Save Changes")}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
+        <div className={style.header}>
+          <div className={style.headerTop}>
+            <h1 className={style.title}>
+              <SettingsIcon size={22} aria-hidden="true" />
+              {t("Settings")}
+            </h1>
+            <button type="button" className={style.headerCloseButton} onClick={onClose}>
+              {t("Close")}
+            </button>
           </div>
-        )}
-
+          {hasUnsavedChanges && (
+            <div className={style.unsavedBanner}>
+              <span>{t("You have unsaved changes")}</span>
+              <div className={style.bannerActions}>
+                <button className={style.resetButton} onClick={handleResetSettings}>
+                  <RotateCcw size={16} />
+                  {t("Reset")}
+                </button>
+                <button
+                  className={style.saveButton}
+                  onClick={handleSaveAll}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <>
+                      <SoftLoading />
+                      {t("Saving...")}
+                    </>
+                  ) : (
+                    <>
+                      <SaveIcon size={16} />
+                      {t("Save Changes")}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         <div className={style.content}>
           <div className={style.sidebar}>
             {sections.map(section => (
@@ -1060,7 +1061,7 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
       />
 
       {showExportModal && (
-        <div className={style.modalOverlay} onMouseDown={() => !isExporting && setShowExportModal(false)}>
+        <div className={style.modalOverlay} role="dialog" aria-modal="true" onMouseDown={() => !isExporting && setShowExportModal(false)}>
           <div className={style.modal} onMouseDown={(event) => event.stopPropagation()}>
             <div className={style.modalHeader}>
               <h2>{t("Export Your Data")}</h2>

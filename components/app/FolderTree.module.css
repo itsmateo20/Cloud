@@ -3,14 +3,14 @@
 .folderTree {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - var(--top-nav-height));
-    max-height: calc(100vh - var(--top-nav-height));
+    height: calc(var(--viewport-height) - var(--top-nav-height));
+    max-height: calc(var(--viewport-height) - var(--top-nav-height));
     overflow: hidden;
     font-size: var(--font-size-sm);
 }
 
 .compactRail {
-    width: 72px;
+    width: var(--sidebar-rail-width);
 }
 
 .header {
@@ -65,8 +65,8 @@
 
 .compactRail .rootFolder,
 .compactRail .specialItem {
-    width: 48px;
-    height: 40px;
+    width: clamp(40px, 4.5vw, 48px);
+    height: clamp(36px, 4vw, 40px);
     justify-content: center;
     padding: 0;
 }

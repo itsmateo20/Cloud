@@ -157,7 +157,7 @@ const template = {
   "Don't have an account yet? Sign Up": "",
   "Signup": "",
   "Create Admin Account": "",
-  "Set up the first administrator account for Cloud": "",
+  "Set up the first administrator account for Cloud Storage": "",
   "Make an account for your cloud storage": "",
   "Sign up has been disabled by an administrator.": "",
   "Repeat Password": "",

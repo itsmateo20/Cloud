@@ -8,7 +8,7 @@
     justify-content: space-between;
     align-items: center;
     height: var(--top-nav-height);
-    width: 100vw;
+    width: 100%;
     background-color: var(--nav-background);
     padding: 0 clamp(8px, 3vw, 20px);
     transition: filter 0.5s ease, background-color 0.5s ease, transform 0.8s ease, box-shadow 0.8s ease;
@@ -46,7 +46,7 @@
     justify-content: center;
     align-items: center;
     height: var(--top-nav-height);
-    width: 100vw;
+    width: 100%;
     padding: var(--spacing-base);
     z-index: 999;
 }
@@ -83,14 +83,15 @@
 
 .navigation.mobile {
     transform: translate(-100%, 0);
-    width: 75%;
-    height: 100vh;
+    width: min(75vw, 360px);
+    min-width: min(220px, 85vw);
+    height: var(--viewport-height);
     flex-direction: column;
     justify-content: flex-start;
     align-items: flex-start;
-    padding: 15px;
+    padding: var(--page-gutter);
     border-radius: 0 25px 25px 0;
-    gap: 20px;
+    gap: var(--spacing-xl);
     box-shadow: 0;
     -webkit-user-select: none;
     user-select: none;
@@ -138,6 +139,6 @@
 }
 
 .navigation.mobile .title {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     margin-left: 10px;
 }

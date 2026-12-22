@@ -4,10 +4,16 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    height: calc(100vh - var(--top-nav-height) - 20px);
-    width: 100vw;
+    justify-content: safe center;
+    height: calc(var(--viewport-height) - var(--top-nav-height) - 20px);
+    width: 100%;
     box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.main form {
+    width: min(100%, 410px);
+    min-width: 0;
 }
 
 .title {
@@ -37,6 +43,8 @@
     border-radius: clamp(5px, 2vw, 10px);
     border: 3px solid var(--border-color);
     display: block;
+    min-width: 0;
+    max-width: 100%;
     transition: all 0.5s ease;
 }
 

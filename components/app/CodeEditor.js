@@ -20,6 +20,7 @@ import 'prismjs/components/prism-json';
 import 'prismjs/components/prism-yaml';
 import 'prismjs/components/prism-bash';
 import { Eye, FileCode2, LoaderCircle, Pencil, Save, X } from 'lucide-react';
+import { useModalEscape } from './useModalEscape';
 
 export function CodeEditor({
     file,
@@ -35,6 +36,11 @@ export function CodeEditor({
     const [showPreview, setShowPreview] = useState(false);
     const [markdownHtml, setMarkdownHtml] = useState('');
     const editorRef = useRef(null);
+
+    useModalEscape(true, () => {
+        if (hasChanges && !window.confirm('You have unsaved changes. Are you sure you want to close?')) return;
+        onClose();
+    });
 
     useEffect(() => {
         const ext = file.name.split('.').pop()?.toLowerCase();
@@ -258,15 +264,6 @@ export function CodeEditor({
             e.preventDefault();
             handleSave();
         }
-        if (e.key === 'Escape') {
-            if (hasChanges) {
-                if (confirm('You have unsaved changes. Are you sure you want to close?')) {
-                    onClose();
-                }
-            } else {
-                onClose();
-            }
-        }
     };
 
     const handleEditorMount = (editor, monaco) => {
@@ -401,20 +398,13 @@ export function CodeEditor({
             }
         });
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, handleSave);
-        editor.addCommand(monaco.KeyCode.Escape, () => {
-            if (hasChanges) {
-                if (confirm('You have unsaved changes. Are you sure you want to close?')) onClose();
-            } else {
-                onClose();
-            }
-        });
         return () => {
             mediaQuery.removeEventListener('change', setTheme);
         };
     };
 
     return (
-        <div className={styles.codeEditorOverlay} onKeyDown={handleKeyDown}>
+        <div className={styles.codeEditorOverlay} role="dialog" aria-modal="true" onKeyDown={handleKeyDown}>
             <div className={styles.codeEditorContainer}>
                 <div className={styles.header}>
                     <div className={styles.fileInfo}>

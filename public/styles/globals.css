@@ -6,8 +6,12 @@
   --nav-background-filter: brightness(0) saturate(100%) invert(100%) sepia(99%) saturate(133%) hue-rotate(240deg) brightness(112%) contrast(89%);
   --nav-user-profile-background: #EEEEEE;
   --nav-user-profile-border: #C6C3BD;
-  --top-nav-height: 60px;
-  --controls-height: 60px;
+  --top-nav-height: clamp(48px, 6vh, 60px);
+  --controls-height: clamp(44px, 5.5vh, 56px);
+  --viewport-height: 100vh;
+  --page-gutter: clamp(8px, 2vw, 24px);
+  --panel-gutter: clamp(12px, 2.5vw, 32px);
+  --sidebar-rail-width: clamp(56px, 6vw, 72px);
   --text: #181818;
   --text-color: #181818;
   --text-color-muted: #606060;
@@ -36,6 +40,8 @@
   --modal-enter-duration: 180ms;
   --modal-exit-duration: 180ms;
   --modal-ease: cubic-bezier(.4, 0, .2, 1);
+  --z-modal: 20000;
+  --z-loading: 30000;
 
   --button-text-color: #ffffff;
   --button-primary: #2563eb;
@@ -213,8 +219,8 @@
   --nav-background-filter: brightness(0) saturate(100%) invert(0%);
   --nav-user-profile-background: #000000;
   --nav-user-profile-border: #ffffff;
-  --top-nav-height: 60px;
-  --controls-height: 60px;
+  --top-nav-height: clamp(48px, 6vh, 60px);
+  --controls-height: clamp(44px, 5.5vh, 56px);
   --text: #ffffff;
   --text-color: #ffffff;
   --text-color-muted: #cccccc;
@@ -267,6 +273,12 @@
   --file-input-button-bg: #333333;
   --file-input-button-hover: #666666;
   --file-input-button-text: #ffffff;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --viewport-height: 100dvh;
+  }
 }
 
 input:-webkit-autofill,
@@ -333,7 +345,8 @@ input[type="password"] {
 html,
 body {
   height: 100vh;
-  width: 100vw;
+  height: var(--viewport-height);
+  width: 100%;
   overflow-x: hidden;
   overflow-y: hidden;
 }
@@ -381,6 +394,13 @@ button {
   padding: 0;
   font-weight: 500;
   font-family: var(--font-rubik);
+  font-size: var(--font-size-sm);
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
 }
 
 *::-webkit-scrollbar {

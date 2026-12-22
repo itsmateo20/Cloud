@@ -97,6 +97,7 @@ export function ContextMenu({
         <div
             ref={menuRef}
             className={styles.contextMenu}
+            data-escape-menu
             style={{ left: x, top: y }}
         >
             {isFavouritesPage ? (

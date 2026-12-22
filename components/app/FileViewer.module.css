@@ -7,7 +7,7 @@
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.95);
-    z-index: 1100;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -49,8 +49,8 @@
     position: fixed;
     top: 0;
     right: 0;
-    width: 400px;
-    height: 100vh;
+    width: clamp(280px, 32vw, 400px);
+    height: var(--viewport-height);
     background: var(--background);
     border-left: 2px solid var(--border-color);
     z-index: 2500;
@@ -303,7 +303,7 @@
     align-items: center;
     justify-content: center;
     width: min(92vw, calc(100vw - 40px));
-    height: min(82vh, calc(100vh - 120px));
+    height: min(82vh, calc(var(--viewport-height) - 120px));
     max-width: 100%;
     max-height: 100%;
     overflow: hidden;
@@ -404,7 +404,7 @@
     word-wrap: break-word;
     width: min(1100px, 100%);
     max-width: 100%;
-    max-height: calc(100vh - 180px);
+    max-height: calc(var(--viewport-height) - 180px);
     overflow: auto;
     margin: 0;
     box-sizing: border-box;

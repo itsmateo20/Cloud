@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './NewItemModal.module.css';
 import { X, FolderPlus, FileIcon, FileText, AlertCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageProvider';
+import { useModalEscape } from './useModalEscape';
 
 export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], initialType = 'folder' }) {
     const { t } = useLanguage();
@@ -16,6 +17,8 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
     const [closing, setClosing] = useState(false);
     const inputRef = useRef(null);
     const lastTypeRef = useRef('folder');
+
+    useModalEscape(isOpen && visible && !closing, onClose);
 
     const ILLEGAL = /[\\/:*?"<>|]/;
 
@@ -130,7 +133,7 @@ export function NewItemModal({ isOpen, onClose, onCreate, existingNames = [], in
 
     return (
         <div className={`${styles.overlay} ${closing ? styles.overlayClosing : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-            <form className={`${styles.modal} ${closing ? styles.modalClosing : ''}`} onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
+            <form className={`${styles.modal} ${closing ? styles.modalClosing : ''}`} onSubmit={handleSubmit}>
                 <div className={styles.header}>
                     <h2 className={styles.title}>{t('Create New Item')}</h2>
                     <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t('Close')}>

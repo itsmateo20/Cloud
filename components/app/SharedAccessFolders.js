@@ -8,6 +8,7 @@ import { withBasePath } from "@/lib/basePath";
 import ConfirmModal from "@/components/app/ConfirmModal";
 import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./SharedAccessFolders.module.css";
+import { useModalEscape } from "./useModalEscape";
 
 const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, viewMode = "grid", sortBy = "name", mobile = false, onSelectionChange, onReadyChange }, ref) {
     const { t } = useLanguage();
@@ -32,6 +33,9 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
     const lastSelectedItemRef = useRef(null);
     const marqueeStartRef = useRef(null);
     const [marqueeRect, setMarqueeRect] = useState(null);
+
+    useModalEscape(createOpen, () => setCreateOpen(false));
+    useModalEscape(nameModal.open, () => setNameModal((current) => ({ ...current, open: false })));
 
     const selectedShare = shares.find((share) => Number(share.id) === Number(selectedShareId)) || null;
     const sortedItems = useMemo(() => {
@@ -526,7 +530,7 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
             )}
 
             {createOpen && (
-                <div className={styles.modalOverlay}>
+                <div className={styles.modalOverlay} role="dialog" aria-modal="true">
                     <div className={styles.modal}>
                         <div className={styles.modalHeader}><h4>{t("Share a folder")}</h4><button type="button" onClick={() => setCreateOpen(false)}><X size={18} /></button></div>
                         <label>{t("Folder path")}</label>
@@ -544,7 +548,7 @@ const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, vie
             )}
 
             {nameModal.open && (
-                <div className={styles.modalOverlay}>
+                <div className={styles.modalOverlay} role="dialog" aria-modal="true">
                     <div className={styles.modal}>
                         <div className={styles.modalHeader}>
                             <h4>{nameModal.mode === "rename" ? "Rename item" : nameModal.type === "folder" ? "Create folder" : "Create file"}</h4>
