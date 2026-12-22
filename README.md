@@ -24,7 +24,7 @@
 
 | If you want to... | Start here |
 | --- | --- |
-| Run or host Cloud | [Cloud setup guide](https://itsmateo20.gitbook.io/cloud) |
+| Run or host Cloud | [Cloud setup guide](https://itsmateo20.gitbook.io/cloud/home/getting-started) |
 | Explore what Cloud can do | [Made for the way you work](#made-for-the-way-you-work) |
 | Find a part of the codebase | [Explore the project](#explore-the-project) |
 | Contribute code or translations | [Contributing guide](./CONTRIBUTING.md) |
@@ -53,7 +53,7 @@ The project also includes credentials and OAuth sign-in, passkeys, user settings
 
 ## Want to run your own Cloud?
 
-All installation, configuration, database, security, backup, and hosting instructions live in the **[Cloud setup guide](https://itsmateo20.gitbook.io/cloud)**. Follow that guide for the current, step-by-step instructions.
+All installation, configuration, database, security, backup, and hosting instructions live in the **[Cloud setup guide](https://itsmateo20.gitbook.io/cloud/home/getting-started)**. Follow that guide for the current, step-by-step instructions.
 
 ## Explore the project
 
