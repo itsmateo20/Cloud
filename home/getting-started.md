@@ -52,13 +52,13 @@ If you don't have Chocolatey (`choco`) installed, the script will try to install
 {% tabs %}
 {% tab title="Node.js" icon="npm" %}
 ```bash
-npm run dev
+npm run dev2
 ```
 {% endtab %}
 
 {% tab title="Bun" icon="bowl-chopsticks-noodles" %}
 ```bash
-bun run setup
+bun run dev
 ```
 {% endtab %}
 {% endtabs %}
@@ -74,6 +74,48 @@ The first page that you should see is [http://\<localhost or local IP>:3000/setu
 {% hint style="info" %}
 The first account created becomes the admin account.
 {% endhint %}
+{% endstep %}
+
+{% step %}
+### Powering up Cloud Storage into production
+
+Power down `npm run dev` or `bun run dev` and run
+
+{% tabs %}
+{% tab title="Node.js" icon="npm" %}
+```bash
+npm run build
+```
+{% endtab %}
+
+{% tab title="Bun" icon="bowl-chopsticks-noodles" %}
+```bash
+bun run build
+```
+{% endtab %}
+{% endtabs %}
+
+{% hint style="info" %}
+This might take awhile and might look frozen, but just be patient.
+{% endhint %}
+
+Once the project has built successfully run
+
+{% tabs %}
+{% tab title="Node.js" icon="npm" %}
+```bash
+npm run start2
+```
+{% endtab %}
+
+{% tab title="Bun" icon="bowl-chopsticks-noodles" %}
+```bash
+bun run start
+```
+{% endtab %}
+{% endtabs %}
+
+And now your running Cloud Storage in production mode and with all the files prebuilt/preloaded makes the page load alot faster and more responsive than in developer mode
 {% endstep %}
 
 {% step %}
