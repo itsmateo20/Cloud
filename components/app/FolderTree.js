@@ -343,7 +343,7 @@ export default function FolderTree({
     const renderHeader = (className) => (
         <div className={className}>
             <div
-                className={`${styles.rootFolder} ${!privateMode && selectedPath === "" ? styles.selected : ""}`}
+                className={`${styles.rootFolder} ${!specialMenuActive && !privateMode && selectedPath === "" ? styles.selected : ""}`}
                 onClick={() => onFolderSelect("")}
             >
                 <div className={styles.folderIcon}>
