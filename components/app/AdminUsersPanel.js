@@ -114,7 +114,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         setError("");
         const response = await api.get("/api/admin/users");
         if (!response?.success) {
-            setError(response?.message || "Failed to load users");
+            setError(response?.message || t("Failed to load users"));
             setLoading(false);
             return;
         }
@@ -131,7 +131,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         setError("");
         const response = await api.get("/api/admin/shares");
         if (!response?.success) {
-            setError(response?.message || "Failed to load share links");
+            setError(response?.message || t("Failed to load share links"));
             setLoading(false);
             return;
         }
@@ -145,7 +145,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         setError("");
         const response = await api.get("/api/admin/shared-access");
         if (!response?.success) {
-            setError(response?.message || "Failed to load shared access folders");
+            setError(response?.message || t("Failed to load shared access folders"));
             setLoading(false);
             return;
         }
@@ -195,8 +195,8 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
     const createUser = async () => {
         const response = await api.post("/api/admin/users", { email: newUserEmail, password: newUserPassword });
-        if (!response?.success) return addError(response?.message || "Failed to create user");
-        addSuccess("User created");
+        if (!response?.success) return addError(response?.message || t("Failed to create user"));
+        addSuccess(t("User created"));
         setNewUserEmail("");
         setNewUserPassword("");
         setShowCreateUser(false);
@@ -206,11 +206,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const updateUser = async (changes) => {
         if (!selectedUser) return;
         const response = await api.patch(`/api/admin/users/${selectedUser.id}`, changes);
-        if (!response?.success) return addError(response?.message || "Failed to update user");
+        if (!response?.success) return addError(response?.message || t("Failed to update user"));
         if (changes.isDisabled !== undefined && response.emailSent === false) {
-            addError(`Account ${changes.isDisabled ? "disabled" : "enabled"}, but the notification email could not be sent.`);
+            addError(`${changes.isDisabled ? t("Account disabled") : t("Account enabled")}, ${t("but the notification email could not be sent.")}`);
         } else {
-            addSuccess("User updated");
+            addSuccess(t("User updated"));
         }
         loadUsers();
     };
@@ -218,13 +218,13 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const removeUser = async () => {
         if (!selectedUser) return;
         const response = await api.delete(`/api/admin/users/${selectedUser.id}`);
-        if (!response?.success) return addError(response?.message || "Failed to remove user");
+        if (!response?.success) return addError(response?.message || t("Failed to remove user"));
         setSelectedUserId(null);
         setShowRemoveConfirm(false);
         if (response.emailSent === false) {
-            addError("User removed, but the notification email could not be sent.");
+            addError(`${t("User removed")}, ${t("but the notification email could not be sent.")}`);
         } else {
-            addSuccess("User removed");
+            addSuccess(t("User removed"));
         }
         loadUsers();
     };
@@ -232,7 +232,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const updateSignupPolicy = async (enabled) => {
         const response = await api.post("/api/admin/settings", { signupEnabled: enabled });
         if (response?.success) setSignupEnabled(enabled);
-        else addError(response?.message || "Failed to update signup policy");
+        else addError(response?.message || t("Failed to update signup policy"));
     };
 
     const updateDefaultLanguage = async (language) => {
@@ -246,14 +246,14 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const key = `${provider}AuthEnabled`;
         const response = await api.post("/api/admin/settings", { [key]: enabled });
         if (response?.success) setAuthProviders((current) => ({ ...current, [provider]: enabled }));
-        else addError(response?.message || "Failed to update authentication provider");
+        else addError(response?.message || t("Failed to update authentication provider"));
     };
 
     const saveOAuthSettings = async () => {
         setSavingOAuth(true);
         const response = await api.post("/api/admin/settings", oauthSettings);
         setSavingOAuth(false);
-        if (!response?.success) return addError(response?.message || "Failed to save OAuth settings");
+        if (!response?.success) return addError(response?.message || t("Failed to save OAuth settings"));
         setOauthSettings((current) => ({
             ...current,
             googleClientSecret: "",
@@ -263,20 +263,20 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             githubClientSecretConfigured: response.settings.githubClientSecretConfigured,
             discordClientSecretConfigured: response.settings.discordClientSecretConfigured
         }));
-        addSuccess("OAuth settings saved");
+        addSuccess(t("OAuth settings saved"));
     };
 
     const saveEmailSettings = async () => {
         setSavingEmail(true);
         const response = await api.post("/api/admin/settings", emailSettings);
         setSavingEmail(false);
-        if (!response?.success) return addError(response?.message || "Failed to save email settings");
+        if (!response?.success) return addError(response?.message || t("Failed to save email settings"));
         setEmailSettings((current) => ({
             ...current,
             smtpPassword: "",
             smtpPasswordConfigured: response.settings.smtpPasswordConfigured
         }));
-        addSuccess("Email settings saved");
+        addSuccess(t("Email settings saved"));
     };
 
     useEffect(() => {
@@ -327,27 +327,27 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             durationValue: shareSettings.durationValue,
             durationUnit: shareSettings.durationUnit
         });
-        if (!response?.success) return addError(response?.message || "Failed to update share link");
-        addSuccess("Share link updated");
+        if (!response?.success) return addError(response?.message || t("Failed to update share link"));
+        addSuccess(t("Share link updated"));
         await loadShares();
     };
 
     const removeShare = async () => {
         if (!selectedShare) return;
         const response = await api.delete(`/api/admin/shares/${selectedShare.id}`);
-        if (!response?.success) return addError(response?.message || "Failed to remove share link");
+        if (!response?.success) return addError(response?.message || t("Failed to remove share link"));
         setSelectedShareId(null);
         setShowRemoveShareConfirm(false);
-        addSuccess("Share link removed");
+        addSuccess(t("Share link removed"));
         await loadShares();
     };
 
     const removeSharedAccessFolder = async () => {
         if (!sharedAccessFolderToRemove) return;
         const response = await api.delete(`/api/admin/shared-access/${sharedAccessFolderToRemove.id}`);
-        if (!response?.success) return addError(response?.message || "Failed to remove shared access folder");
+        if (!response?.success) return addError(response?.message || t("Failed to remove shared access folder"));
         setSharedAccessFolderToRemove(null);
-        addSuccess("Shared access folder removed");
+        addSuccess(t("Shared access folder removed"));
         await loadSharedAccessFolders();
     };
 
@@ -367,9 +367,9 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             allowedEmails: sharedAccessEdit.allowedEmails.map((email) => email.trim()).filter(Boolean)
         });
         setSavingSharedAccess(false);
-        if (!response?.success) return addError(response?.message || "Failed to update shared access folder");
+        if (!response?.success) return addError(response?.message || t("Failed to update shared access folder"));
         setEditingSharedAccessId(null);
-        addSuccess("Shared access folder updated");
+        addSuccess(t("Shared access folder updated"));
         await loadSharedAccessFolders();
     };
 
@@ -377,9 +377,9 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const link = `${window.location.origin}${withBasePath(`/shared/${token}`)}`;
         try {
             await navigator.clipboard.writeText(link);
-            addSuccess("Share link copied");
+            addSuccess(t("Share link copied"));
         } catch {
-            addError("Failed to copy share link");
+            addError(t("Failed to copy share link"));
         }
     };
 
@@ -389,10 +389,10 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const response = await api.post(`/api/admin/users/${selectedUser.id}/settings`, settings);
         setSavingSettings(false);
         if (!response?.success) {
-            addError(response?.message || "Failed to save settings");
+            addError(response?.message || t("Failed to save settings"));
             return;
         }
-        addSuccess("Settings saved");
+        addSuccess(t("Settings saved"));
         await loadUsers();
     };
 
@@ -402,10 +402,10 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const response = await api.post(`/api/admin/users/${selectedUser.id}/password`, { password: newPassword });
         setSavingPassword(false);
         if (!response?.success) {
-            addError(response?.message || "Failed to update password");
+            addError(response?.message || t("Failed to update password"));
             return;
         }
-        addSuccess("Password updated");
+        addSuccess(t("Password updated"));
         setNewPassword("");
     };
 
@@ -415,7 +415,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const response = await api.post("/api/admin/impersonate", { userId: selectedUser.id });
         setImpersonating(false);
         if (!response?.success) {
-            addError(response?.message || "Failed to open user files");
+            addError(response?.message || t("Failed to open user files"));
             return;
         }
         window.location.href = withBasePath("/");
@@ -426,7 +426,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const response = await api.post("/api/admin/impersonate/stop", {});
         setImpersonating(false);
         if (!response?.success) {
-            addError(response?.message || "Failed to restore admin session");
+            addError(response?.message || t("Failed to restore admin session"));
             return;
         }
         window.location.href = withBasePath("/");
@@ -435,41 +435,41 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     return (
         <div className={styles.panel}>
             <div className={styles.header}>
-                <h2>{activeView === "shares" || activeView === "sharedAccess" ? <Share2 size={22} /> : activeView === "auth" ? <KeyRound size={22} /> : activeView === "email" ? <Mail size={22} /> : <Users size={22} />} {activeView === "users" ? "Manage Users" : activeView === "shares" ? "Manage Share Links" : activeView === "sharedAccess" ? "Shared Access Folders" : activeView === "auth" ? "Authentication Providers" : activeView === "email" ? "Email Configuration" : "Admin Panel"}</h2>
+                <h2>{activeView === "shares" || activeView === "sharedAccess" ? <Share2 size={22} /> : activeView === "auth" ? <KeyRound size={22} /> : activeView === "email" ? <Mail size={22} /> : <Users size={22} />} {activeView === "users" ? t("Manage Users") : activeView === "shares" ? t("Manage Share Links") : activeView === "sharedAccess" ? t("Shared Access Folders") : activeView === "auth" ? t("Authentication Providers") : activeView === "email" ? t("Email Configuration") : t("Admin Panel")}</h2>
                 <div className={styles.headerActions}>
                     {user?.impersonatorId && (
                         <button type="button" onClick={handleStopImpersonation} disabled={impersonating} className={styles.secondaryButton}>
-                            <ArrowLeftRight size={16} /> Return To Admin
+                            <ArrowLeftRight size={16} /> {t("Return To Admin")}
                         </button>
                     )}
                     {activeView === "users" ? (
                         <>
-                            <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
+                            <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>{t("Back")}</button>
                             <button type="button" onClick={loadUsers} disabled={loading} className={styles.secondaryButton}>
                                 <RefreshCw size={16} /> Refresh
                             </button>
-                            <button type="button" onClick={() => setShowCreateUser((value) => !value)} className={styles.secondaryButton}><UserPlus size={16} /> Create User</button>
+                            <button type="button" onClick={() => setShowCreateUser((value) => !value)} className={styles.secondaryButton}><UserPlus size={16} /> {t("Create User")}</button>
                         </>
                     ) : activeView === "shares" || activeView === "sharedAccess" ? (
                         <>
-                            <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
-                            <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> Refresh</button>
+                            <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>{t("Back")}</button>
+                            <button type="button" onClick={activeView === "sharedAccess" ? loadSharedAccessFolders : loadShares} disabled={loading} className={styles.secondaryButton}><RefreshCw size={16} /> {t("Refresh")}</button>
                         </>
                     ) : activeView === "auth" || activeView === "email" ? (
-                        <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>Back</button>
+                        <button type="button" onClick={() => setActiveView("overview")} className={styles.secondaryButton}>{t("Back")}</button>
                     ) : (
                         null
                     )}
-                    <button type="button" onClick={onClose} className={styles.secondaryButton}>Close</button>
+                    <button type="button" onClick={onClose} className={styles.secondaryButton}>{t("Close")}</button>
                 </div>
             </div>
 
             {activeView === "overview" && (
                 <div className={styles.overview}>
                     <div className={styles.card}>
-                        <h4>Registration</h4>
-                        <p className={styles.cardDescription}>Control whether anyone can create accounts on their own.</p>
-                        <label><input type="checkbox" checked={signupEnabled} onChange={(event) => updateSignupPolicy(event.target.checked)} /> Allow public sign up</label>
+                        <h4>{t("Registration")}</h4>
+                        <p className={styles.cardDescription}>{t("Control whether anyone can create accounts on their own.")}</p>
+                        <label><input type="checkbox" checked={signupEnabled} onChange={(event) => updateSignupPolicy(event.target.checked)} /> {t("Allow public sign up")}</label>
                     </div>
                     <div className={styles.card}>
                         <h4>{t("Default Language")}</h4>
@@ -490,73 +490,73 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                     </div>
                     <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("auth")}>
                         <KeyRound size={24} />
-                        <span><strong>Authentication Providers</strong><small>Configure Google, GitHub, and Discord sign-in.</small></span>
+                        <span><strong>{t("Authentication Providers")}</strong><small>{t("Configure Google, GitHub, and Discord sign-in.")}</small></span>
                     </button>
                     <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("email")}>
                         <Mail size={24} />
-                        <span><strong>Email</strong><small>Configure SMTP delivery for password reset messages.</small></span>
+                        <span><strong>{t("Email")}</strong><small>{t("Configure SMTP delivery for password reset messages.")}</small></span>
                     </button>
                     <div className={`${styles.card} ${styles.desktopSettingCard}`}>
-                        <h4>Authentication Providers</h4>
-                        <p className={styles.cardDescription}>Disabled providers are removed from login and sign-up and blocked from starting OAuth.</p>
+                        <h4>{t("Authentication Providers")}</h4>
+                        <p className={styles.cardDescription}>{t("Disabled providers are removed from login and sign-up and blocked from starting OAuth.")}</p>
                         <section className={styles.providerSection}>
                             <div className={styles.providerHeader}>
                                 <h5>Google</h5>
-                                <label><input type="checkbox" checked={authProviders.google} onChange={(event) => updateAuthProvider("google", event.target.checked)} /> Enable auth</label>
+                                <label><input type="checkbox" checked={authProviders.google} onChange={(event) => updateAuthProvider("google", event.target.checked)} /> {t("Enable auth")}</label>
                             </div>
                             <div className={styles.providerFields}>
-                                <label>Client ID<input disabled={!authProviders.google} className={!authProviders.google ? styles.disabledInput : ""} value={oauthSettings.googleClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, googleClientId: event.target.value }))} /></label>
-                                <label>Client Secret<input disabled={!authProviders.google} className={!authProviders.google ? styles.disabledInput : ""} type="password" value={oauthSettings.googleClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, googleClientSecret: event.target.value }))} placeholder={oauthSettings.googleClientSecretConfigured ? "Configured" : "Not configured"} /></label>
+                                <label>{t("Client ID")}<input disabled={!authProviders.google} className={!authProviders.google ? styles.disabledInput : ""} value={oauthSettings.googleClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, googleClientId: event.target.value }))} /></label>
+                                <label>{t("Client Secret")}<input disabled={!authProviders.google} className={!authProviders.google ? styles.disabledInput : ""} type="password" value={oauthSettings.googleClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, googleClientSecret: event.target.value }))} placeholder={oauthSettings.googleClientSecretConfigured ? t("Configured") : t("Not configured")} /></label>
                             </div>
                         </section>
                         <section className={styles.providerSection}>
                             <div className={styles.providerHeader}>
                                 <h5>GitHub</h5>
-                                <label><input type="checkbox" checked={authProviders.github} onChange={(event) => updateAuthProvider("github", event.target.checked)} /> Enable auth</label>
+                                <label><input type="checkbox" checked={authProviders.github} onChange={(event) => updateAuthProvider("github", event.target.checked)} /> {t("Enable auth")}</label>
                             </div>
                             <div className={styles.providerFields}>
-                                <label>Client ID<input disabled={!authProviders.github} className={!authProviders.github ? styles.disabledInput : ""} value={oauthSettings.githubClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, githubClientId: event.target.value }))} /></label>
-                                <label>Client Secret<input disabled={!authProviders.github} className={!authProviders.github ? styles.disabledInput : ""} type="password" value={oauthSettings.githubClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, githubClientSecret: event.target.value }))} placeholder={oauthSettings.githubClientSecretConfigured ? "Configured" : "Not configured"} /></label>
+                                <label>{t("Client ID")}<input disabled={!authProviders.github} className={!authProviders.github ? styles.disabledInput : ""} value={oauthSettings.githubClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, githubClientId: event.target.value }))} /></label>
+                                <label>{t("Client Secret")}<input disabled={!authProviders.github} className={!authProviders.github ? styles.disabledInput : ""} type="password" value={oauthSettings.githubClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, githubClientSecret: event.target.value }))} placeholder={oauthSettings.githubClientSecretConfigured ? t("Configured") : t("Not configured")} /></label>
                             </div>
                         </section>
                         <section className={styles.providerSection}>
                             <div className={styles.providerHeader}>
                                 <h5>Discord</h5>
-                                <label><input type="checkbox" checked={authProviders.discord} onChange={(event) => updateAuthProvider("discord", event.target.checked)} /> Enable auth</label>
+                                <label><input type="checkbox" checked={authProviders.discord} onChange={(event) => updateAuthProvider("discord", event.target.checked)} /> {t("Enable auth")}</label>
                             </div>
                             <div className={styles.providerFields}>
-                                <label>Client ID<input disabled={!authProviders.discord} className={!authProviders.discord ? styles.disabledInput : ""} value={oauthSettings.discordClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, discordClientId: event.target.value }))} /></label>
-                                <label>Client Secret<input disabled={!authProviders.discord} className={!authProviders.discord ? styles.disabledInput : ""} type="password" value={oauthSettings.discordClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, discordClientSecret: event.target.value }))} placeholder={oauthSettings.discordClientSecretConfigured ? "Configured" : "Not configured"} /></label>
+                                <label>{t("Client ID")}<input disabled={!authProviders.discord} className={!authProviders.discord ? styles.disabledInput : ""} value={oauthSettings.discordClientId} onChange={(event) => setOauthSettings((current) => ({ ...current, discordClientId: event.target.value }))} /></label>
+                                <label>{t("Client Secret")}<input disabled={!authProviders.discord} className={!authProviders.discord ? styles.disabledInput : ""} type="password" value={oauthSettings.discordClientSecret} onChange={(event) => setOauthSettings((current) => ({ ...current, discordClientSecret: event.target.value }))} placeholder={oauthSettings.discordClientSecretConfigured ? t("Configured") : t("Not configured")} /></label>
                             </div>
                         </section>
-                        <p className={styles.cardDescription}>Client secrets are write-only. Leave a secret blank to keep the current value.</p>
-                        <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? "Saving..." : "Save OAuth Credentials"}</button>
+                        <p className={styles.cardDescription}>{t("Client secrets are write-only. Leave a secret blank to keep the current value.")}</p>
+                        <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? t("Saving...") : t("Save OAuth Credentials")}</button>
                     </div>
                     <div className={`${styles.card} ${styles.desktopSettingCard}`}>
-                        <h4>SMTP Email Delivery</h4>
-                        <p className={styles.cardDescription}>Configure the mail server used to send password reset links.</p>
+                        <h4>{t("SMTP Email Delivery")}</h4>
+                        <p className={styles.cardDescription}>{t("Configure the mail server used to send emails related to Cloud Storage.")}</p>
                         <div className={styles.fields}>
-                            <label>SMTP Host<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
-                            <label>SMTP Port<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
-                            <label>SMTP Username<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
-                            <label>SMTP Password<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? "Configured" : "Not configured"} autoComplete="new-password" /></label>
-                            <label>From Address<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
-                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> Use secure SMTP (TLS)</label>
+                            <label>{t("SMTP Host")}<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
+                            <label>{t("SMTP Port")}<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
+                            <label>{t("SMTP Username")}<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
+                            <label>{t("SMTP Password")}<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? t("Configured") : t("Not configured")} autoComplete="new-password" /></label>
+                            <label>{t("From Address")}<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
+                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> {t("Use secure SMTP (TLS)")}</label>
                         </div>
-                        <p className={styles.cardDescription}>The SMTP password is write-only. Leave it blank to keep the current value.</p>
-                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? "Saving..." : "Save Email Settings"}</button>
+                        <p className={styles.cardDescription}>{t("The SMTP password is write-only. Leave it blank to keep the current value.")}</p>
+                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? t("Saving...") : t("Save Email Settings")}</button>
                     </div>
                     <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("users")}>
                         <Users size={24} />
-                        <span><strong>Manage Users</strong><small>View accounts, update access, manage settings, or remove users.</small></span>
+                        <span><strong>{t("Manage Users")}</strong><small>{t("View accounts, update access, manage settings, or remove users.")}</small></span>
                     </button>
                     <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("shares")}>
                         <Share2 size={24} />
-                        <span><strong>Manage Share Links</strong><small>View active links, copy them, edit access settings, or remove them.</small></span>
+                        <span><strong>{t("Manage Share Links")}</strong><small>{t("View active links, copy them, edit access settings, or remove them.")}</small></span>
                     </button>
                     <button type="button" className={styles.manageUsersCard} onClick={() => setActiveView("sharedAccess")}>
                         <FolderOpen size={24} />
-                        <span><strong>Shared Access Folders</strong><small>Review shared folders and revoke access when needed.</small></span>
+                        <span><strong>{t("Shared Access Folders")}</strong><small>{t("Review shared folders and revoke access when needed.")}</small></span>
                     </button>
                 </div>
             )}
@@ -564,8 +564,8 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             {activeView === "auth" && (
                 <div className={styles.overview}>
                     <div className={styles.card}>
-                        <h4>Authentication Providers</h4>
-                        <p className={styles.cardDescription}>Disabled providers are removed from login and sign-up and blocked from starting OAuth.</p>
+                        <h4>{t("Authentication Providers")}</h4>
+                        <p className={styles.cardDescription}>{t("Disabled providers are removed from login and sign-up and blocked from starting OAuth.")}</p>
                         {[
                             ["google", "Google"],
                             ["github", "GitHub"],
@@ -574,16 +574,16 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                             <section className={styles.providerSection} key={provider}>
                                 <div className={styles.providerHeader}>
                                     <h5>{label}</h5>
-                                    <label><input type="checkbox" checked={authProviders[provider]} onChange={(event) => updateAuthProvider(provider, event.target.checked)} /> Enable auth</label>
+                                    <label><input type="checkbox" checked={authProviders[provider]} onChange={(event) => updateAuthProvider(provider, event.target.checked)} /> {t("Enable auth")}</label>
                                 </div>
                                 <div className={styles.providerFields}>
-                                    <label>Client ID<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} value={oauthSettings[`${provider}ClientId`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientId`]: event.target.value }))} /></label>
-                                    <label>Client Secret<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} type="password" value={oauthSettings[`${provider}ClientSecret`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientSecret`]: event.target.value }))} placeholder={oauthSettings[`${provider}ClientSecretConfigured`] ? "Configured" : "Not configured"} /></label>
+                                    <label>{t("Client ID")}<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} value={oauthSettings[`${provider}ClientId`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientId`]: event.target.value }))} /></label>
+                                    <label>{t("Client Secret")}<input disabled={!authProviders[provider]} className={!authProviders[provider] ? styles.disabledInput : ""} type="password" value={oauthSettings[`${provider}ClientSecret`]} onChange={(event) => setOauthSettings((current) => ({ ...current, [`${provider}ClientSecret`]: event.target.value }))} placeholder={oauthSettings[`${provider}ClientSecretConfigured`] ? t("Configured") : t("Not configured")} /></label>
                                 </div>
                             </section>
                         ))}
-                        <p className={styles.cardDescription}>Client secrets are write-only. Leave a secret blank to keep the current value.</p>
-                        <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? "Saving..." : "Save OAuth Credentials"}</button>
+                        <p className={styles.cardDescription}>{t("Client secrets are write-only. Leave a secret blank to keep the current value.")}</p>
+                        <button type="button" onClick={saveOAuthSettings} disabled={savingOAuth} className={styles.primaryButton}><Save size={16} /> {savingOAuth ? t("Saving...") : t("Save OAuth Credentials")}</button>
                     </div>
                 </div>
             )}
@@ -591,28 +591,28 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             {activeView === "email" && (
                 <div className={styles.overview}>
                     <div className={styles.card}>
-                        <h4>SMTP Email Delivery</h4>
-                        <p className={styles.cardDescription}>Configure the mail server used to send password reset links.</p>
+                        <h4>{t("SMTP Email Delivery")}</h4>
+                        <p className={styles.cardDescription}>{t("Configure the mail server used to send emails related to Cloud Storage.")}</p>
                         <div className={styles.fields}>
-                            <label>SMTP Host<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
-                            <label>SMTP Port<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
-                            <label>SMTP Username<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
-                            <label>SMTP Password<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? "Configured" : "Not configured"} autoComplete="new-password" /></label>
-                            <label>From Address<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
-                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> Use secure SMTP (TLS)</label>
+                            <label>{t("SMTP Host")}<input value={emailSettings.smtpHost} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpHost: event.target.value }))} autoComplete="off" /></label>
+                            <label>{t("SMTP Port")}<input type="number" min="1" max="65535" value={emailSettings.smtpPort} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPort: event.target.value }))} /></label>
+                            <label>{t("SMTP Username")}<input value={emailSettings.smtpUser} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpUser: event.target.value }))} autoComplete="off" /></label>
+                            <label>{t("SMTP Password")}<input type="password" value={emailSettings.smtpPassword} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpPassword: event.target.value }))} placeholder={emailSettings.smtpPasswordConfigured ? t("Configured") : t("Not configured")} autoComplete="new-password" /></label>
+                            <label>{t("From Address")}<input type="email" value={emailSettings.smtpFrom} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpFrom: event.target.value }))} /></label>
+                            <label><input type="checkbox" checked={emailSettings.smtpSecure} onChange={(event) => setEmailSettings((current) => ({ ...current, smtpSecure: event.target.checked }))} /> {t("Use secure SMTP (TLS)")}</label>
                         </div>
-                        <p className={styles.cardDescription}>The SMTP password is write-only. Leave it blank to keep the current value.</p>
-                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? "Saving..." : "Save Email Settings"}</button>
+                        <p className={styles.cardDescription}>{t("The SMTP password is write-only. Leave it blank to keep the current value.")}</p>
+                        <button type="button" onClick={saveEmailSettings} disabled={savingEmail} className={styles.primaryButton}><Save size={16} /> {savingEmail ? t("Saving...") : t("Save Email Settings")}</button>
                     </div>
                 </div>
             )}
 
             {activeView === "users" && showCreateUser && (
                 <div className={styles.card}>
-                    <h4>Create User</h4>
-                    <input value={newUserEmail} onChange={(event) => setNewUserEmail(event.target.value)} placeholder="Email" />
-                    <input type="password" value={newUserPassword} onChange={(event) => setNewUserPassword(event.target.value)} placeholder="Temporary password" />
-                    <button type="button" onClick={createUser} className={styles.primaryButton}><UserPlus size={16} /> Create User</button>
+                    <h4>{t("Create User")}</h4>
+                    <input value={newUserEmail} onChange={(event) => setNewUserEmail(event.target.value)} placeholder={t("Email")} />
+                    <input type="password" value={newUserPassword} onChange={(event) => setNewUserPassword(event.target.value)} placeholder={t("Temporary password")} />
+                    <button type="button" onClick={createUser} className={styles.primaryButton}><UserPlus size={16} /> {t("Create User")}</button>
                 </div>
             )}
 
@@ -621,9 +621,9 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             {activeView === "users" && <div className={styles.grid}>
                 <aside className={styles.userList}>
                     {loading ? (
-                        <p>Loading users...</p>
+                        <p>{t("Loading users...")}</p>
                     ) : users.length === 0 ? (
-                        <p>No users found.</p>
+                        <p>{t("No users found.")}</p>
                     ) : (
                         users.map((entry) => (
                             <button
@@ -641,110 +641,110 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
                 <section className={styles.editor}>
                     {!selectedUser ? (
-                        <p>Select a user to manage.</p>
+                        <p>{t("Select a user to manage.")}</p>
                     ) : (
                         <>
                             <h3>{selectedUser.email || selectedUser.googleEmail || `User ${selectedUser.id}`}</h3>
-                            <p className={styles.meta}>Provider: {selectedUser.provider} | ID: {selectedUser.id}</p>
+                            <p className={styles.meta}>{t("Provider")}: {selectedUser.provider} | ID: {selectedUser.id}</p>
 
                             <div className={styles.card}>
-                                <h4>Account Access</h4>
-                                <button type="button" onClick={() => updateUser({ admin: !selectedUser.admin })} className={styles.secondaryButton}><Shield size={16} /> {selectedUser.admin ? "Remove Admin" : "Make Admin"}</button>
-                                <button type="button" onClick={() => updateUser({ isDisabled: !selectedUser.isDisabled })} className={styles.secondaryButton}><Ban size={16} /> {selectedUser.isDisabled ? "Enable Account" : "Disable Account"}</button>
-                                <button type="button" onClick={() => setShowRemoveConfirm(true)} className={styles.dangerButton}><Trash2 size={16} /> Remove Account</button>
+                                <h4>{t("Account Access")}</h4>
+                                <button type="button" onClick={() => updateUser({ admin: !selectedUser.admin })} className={styles.secondaryButton}><Shield size={16} /> {selectedUser.admin ? t("Remove Admin") : t("Make Admin")}</button>
+                                <button type="button" onClick={() => updateUser({ isDisabled: !selectedUser.isDisabled })} className={styles.secondaryButton}><Ban size={16} /> {selectedUser.isDisabled ? t("Enable Account") : t("Disable Account")}</button>
+                                <button type="button" onClick={() => setShowRemoveConfirm(true)} className={styles.dangerButton}><Trash2 size={16} /> {t("Remove Account")}</button>
                             </div>
 
                             <div className={styles.card}>
-                                <h4>User Settings</h4>
+                                <h4>{t("User Settings")}</h4>
                                 <div className={styles.fields}>
                                     <label>
-                                        Theme
+                                        {t("Theme")}
                                         <DropdownSelect
                                             className={styles.dropdownSelect}
                                             value={settings.theme}
                                             onChange={(value) => setSettings((prev) => ({ ...prev, theme: value }))}
-                                            ariaLabel="Theme"
+                                            ariaLabel={t("Theme")}
                                             options={[
-                                                { value: "device", label: "Device" },
-                                                { value: "light", label: "Light" },
-                                                { value: "dark", label: "Dark" },
-                                                { value: "high-contrast", label: "High Contrast" }
+                                                { value: "device", label: t("Device") },
+                                                { value: "light", label: t("Light") },
+                                                { value: "dark", label: t("Dark") },
+                                                { value: "high-contrast", label: t("High Contrast") }
                                             ]}
                                         />
                                     </label>
                                     <label>
-                                        Default View
+                                        {t("Default View")}
                                         <DropdownSelect
                                             className={styles.dropdownSelect}
                                             value={settings.defaultView}
                                             onChange={(value) => setSettings((prev) => ({ ...prev, defaultView: value }))}
-                                            ariaLabel="Default view"
+                                            ariaLabel={t("Default view")}
                                             options={[
-                                                { value: "details", label: "Details" },
-                                                { value: "list", label: "List" },
-                                                { value: "tiles", label: "Tiles" },
-                                                { value: "extraLargeIcons", label: "Extra Large Icons" },
-                                                { value: "largeIcons", label: "Large Icons" },
-                                                { value: "mediumIcons", label: "Medium Icons" },
-                                                { value: "smallIcons", label: "Small Icons" }
+                                                { value: "details", label: t("Details") },
+                                                { value: "list", label: t("List") },
+                                                { value: "tiles", label: t("Tiles") },
+                                                { value: "extraLargeIcons", label: t("Extra Large Icons") },
+                                                { value: "largeIcons", label: t("Large Icons") },
+                                                { value: "mediumIcons", label: t("Medium Icons") },
+                                                { value: "smallIcons", label: t("Small Icons") }
                                             ]}
                                         />
                                     </label>
                                     <label>
-                                        Default Sort
+                                        {t("Default Sort")}
                                         <DropdownSelect
                                             className={styles.dropdownSelect}
                                             value={settings.defaultSort}
                                             onChange={(value) => setSettings((prev) => ({ ...prev, defaultSort: value }))}
-                                            ariaLabel="Default sort"
+                                            ariaLabel={t("Default sort")}
                                             options={[
-                                                { value: "name", label: "Name" },
-                                                { value: "date", label: "Date" },
-                                                { value: "size", label: "Size" },
-                                                { value: "type", label: "Type" }
+                                                { value: "name", label: t("Name") },
+                                                { value: "date", label: t("Date") },
+                                                { value: "size", label: t("Size") },
+                                                { value: "type", label: t("Type") }
                                             ]}
                                         />
                                     </label>
                                     <label>
-                                        Thumbnail Resolution
+                                        {t("Thumbnail Resolution")}
                                         <DropdownSelect
                                             className={styles.dropdownSelect}
                                             value={settings.thumbnailResolution}
                                             onChange={(value) => setSettings((prev) => ({ ...prev, thumbnailResolution: value }))}
-                                            ariaLabel="Thumbnail resolution"
+                                            ariaLabel={t("Thumbnail resolution")}
                                             options={[
-                                                { value: "high", label: "High" },
-                                                { value: "medium", label: "Medium" },
-                                                { value: "low", label: "Low" }
+                                                { value: "high", label: t("High") },
+                                                { value: "medium", label: t("Medium") },
+                                                { value: "low", label: t("Low") }
                                             ]}
                                         />
                                     </label>
                                 </div>
                                 <button type="button" onClick={handleSaveSettings} disabled={savingSettings} className={styles.primaryButton}>
-                                    <Save size={16} /> {savingSettings ? "Saving..." : "Save Settings"}
+                                    <Save size={16} /> {savingSettings ? t("Saving...") : t("Save Settings")}
                                 </button>
                             </div>
 
                             <div className={styles.card}>
-                                <h4>Reset Password</h4>
+                                <h4>{t("Reset Password")}</h4>
                                 <label>
-                                    New Password
+                                    {t("New Password")}
                                     <input
                                         type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        placeholder="Min 8 chars, upper/lower/number/symbol"
+                                        placeholder={t("Min 8 chars, upper/lower/number/symbol")}
                                     />
                                 </label>
                                 <button type="button" onClick={handleUpdatePassword} disabled={savingPassword || !newPassword.trim()} className={styles.primaryButton}>
-                                    <KeyRound size={16} /> {savingPassword ? "Updating..." : "Update Password"}
+                                    <KeyRound size={16} /> {savingPassword ? t("Updating...") : t("Update Password")}
                                 </button>
                             </div>
 
                             <div className={styles.card}>
-                                <h4>User Files</h4>
+                                <h4>{t("User Files")}</h4>
                                 <button type="button" onClick={handleViewAsUser} disabled={impersonating} className={styles.primaryButton}>
-                                    <FolderOpen size={16} /> {impersonating ? "Opening..." : "View Files As This User"}
+                                    <FolderOpen size={16} /> {impersonating ? t("Opening...") : t("View Files As This User")}
                                 </button>
                             </div>
                         </>
@@ -754,142 +754,142 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
             {activeView === "shares" && (
                 <div className={styles.shareLinksContent}>
-                <div className={`${shareStyles.sharesContent} ${styles.shareManagerContent}`}>
-                    {loading ? (
-                        <div className={shareStyles.shareLoadingCenter}><p>Loading share links...</p></div>
-                    ) : shares.length === 0 ? (
-                        <div className={shareStyles.emptyState}><p className={shareStyles.emptyStateMessage}>There aren&apos;t any active shares.</p></div>
-                    ) : (
-                        <>
-                            <div className={shareStyles.sharesSidebar}>
-                                {shares.map((share) => (
-                                    <div key={share.id} className={`${shareStyles.shareRow} ${selectedShareId === share.id ? shareStyles.shareRowActive : ""}`}>
-                                        <button className={shareStyles.shareRowMain} onClick={() => setSelectedShareId(share.id)}>
-                                            <span className={shareStyles.shareRowTitle}>{share.name}</span>
-                                            <span className={shareStyles.shareRowMeta}>{share.ownerEmail} · {share.itemCount} item(s)</span>
-                                        </button>
-                                        <div className={shareStyles.shareRowActionsWrap}>
-                                            <button type="button" className={shareStyles.shareIconButton} onClick={() => setShareRowMenuId((value) => value === share.id ? null : share.id)}>
-                                                <MoreVertical size={16} />
+                    <div className={`${shareStyles.sharesContent} ${styles.shareManagerContent}`}>
+                        {loading ? (
+                            <div className={shareStyles.shareLoadingCenter}><p>{t("Loading share links...")}</p></div>
+                        ) : shares.length === 0 ? (
+                            <div className={shareStyles.emptyState}><p className={shareStyles.emptyStateMessage}>{t("There aren't any active shares.")}</p></div>
+                        ) : (
+                            <>
+                                <div className={shareStyles.sharesSidebar}>
+                                    {shares.map((share) => (
+                                        <div key={share.id} className={`${shareStyles.shareRow} ${selectedShareId === share.id ? shareStyles.shareRowActive : ""}`}>
+                                            <button className={shareStyles.shareRowMain} onClick={() => setSelectedShareId(share.id)}>
+                                                <span className={shareStyles.shareRowTitle}>{share.name}</span>
+                                                <span className={shareStyles.shareRowMeta}>{share.ownerEmail} · {share.itemCount} {t("item(s)")}</span>
                                             </button>
-                                            {shareRowMenuId === share.id && (
-                                                <div className={shareStyles.shareDropdownMenu}>
-                                                    <button onClick={() => { setSelectedShareId(share.id); setEditingShare(true); setShareRowMenuId(null); }}><Pencil size={14} /> Edit</button>
-                                                    <button onClick={() => { copyShareLink(share.token); setShareRowMenuId(null); }}><Link2 size={14} /> Copy Link</button>
-                                                    <button className={shareStyles.shareDangerButton} onClick={() => { setSelectedShareId(share.id); setShowRemoveShareConfirm(true); setShareRowMenuId(null); }}><Trash2 size={14} /> Cancel Share</button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <div className={shareStyles.sharesMainContent}>
-                                {!selectedShare ? (
-                                    <p>Select a share to see files and settings.</p>
-                                ) : (
-                                    <>
-                                        <h4>{selectedShare.name}</h4>
-                                        {editingShare ? (
-                                            <div className={shareStyles.shareEditForm}>
-                                                <label className={shareStyles.shareFieldLabel}>Share Name</label>
-                                                <input className={shareStyles.shareInput} value={shareSettings.name} onChange={(event) => setShareSettings((prev) => ({ ...prev, name: event.target.value }))} />
-                                                <label className={shareStyles.shareCheckboxRow}>
-                                                    <input type="checkbox" checked={shareSettings.requireLogin} onChange={(event) => setShareSettings((prev) => ({ ...prev, requireLogin: event.target.checked }))} />
-                                                    <span>Require login</span>
-                                                </label>
-                                                <label className={shareStyles.shareFieldLabel}>Allowed Emails</label>
-                                                <div className={shareStyles.shareEmailEditor}>
-                                                    {(shareSettings.allowedEmails ? shareSettings.allowedEmails.split(",") : []).map((email, index) => (
-                                                        <div key={`admin-share-email-${index}`} className={shareStyles.shareEmailRow}>
-                                                            <input
-                                                                type="email"
-                                                                className={shareStyles.shareInput}
-                                                                value={email.trim()}
-                                                                placeholder="name@example.com"
-                                                                onChange={(event) => setShareSettings((prev) => {
-                                                                    const emails = prev.allowedEmails.split(",");
-                                                                    emails[index] = event.target.value;
-                                                                    return { ...prev, allowedEmails: emails.join(",") };
-                                                                })}
-                                                            />
-                                                            <button type="button" className={shareStyles.shareEmailRemoveButton} onClick={() => setShareSettings((prev) => ({ ...prev, allowedEmails: prev.allowedEmails.split(",").filter((_, entryIndex) => entryIndex !== index).join(",") }))}><Minus size={14} /></button>
-                                                        </div>
-                                                    ))}
-                                                    <button type="button" className={shareStyles.shareEmailAddButton} onClick={() => setShareSettings((prev) => ({ ...prev, allowedEmails: prev.allowedEmails ? `${prev.allowedEmails}, ` : " " }))}><Plus size={14} /> Add email</button>
-                                                </div>
-                                                <label className={shareStyles.shareFieldLabel}>Set New Passcode</label>
-                                                <input
-                                                    type="password"
-                                                    className={shareStyles.shareInput}
-                                                    value={shareSettings.passcode}
-                                                    onChange={(event) => setShareSettings((prev) => ({ ...prev, passcode: event.target.value }))}
-                                                    placeholder="Leave blank to keep current"
-                                                />
-                                                <label className={shareStyles.shareCheckboxRow}>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={shareSettings.clearPasscode}
-                                                        onChange={(event) => setShareSettings((prev) => ({ ...prev, clearPasscode: event.target.checked }))}
-                                                    />
-                                                    <span>Remove passcode protection</span>
-                                                </label>
-                                                <label className={shareStyles.shareFieldLabel}>Share Duration</label>
-                                                <div className={shareStyles.shareDurationControls}>
-                                                    <input
-                                                        type="number"
-                                                        min="1"
-                                                        className={shareStyles.shareInputSmall}
-                                                        value={shareSettings.durationValue}
-                                                        disabled={shareSettings.durationUnit === "never"}
-                                                        onChange={(event) => setShareSettings((prev) => ({ ...prev, durationValue: event.target.value }))}
-                                                    />
-                                                    <DropdownSelect
-                                                        className={shareStyles.shareSelect}
-                                                        value={shareSettings.durationUnit}
-                                                        onChange={(value) => setShareSettings((prev) => ({ ...prev, durationUnit: value }))}
-                                                        ariaLabel="Share duration unit"
-                                                        options={[
-                                                            { value: "never", label: "Never (until canceled)" },
-                                                            { value: "hours", label: "Hours" },
-                                                            { value: "days", label: "Days" },
-                                                            { value: "weeks", label: "Weeks" }
-                                                        ]}
-                                                    />
-                                                </div>
-                                                <div className={shareStyles.shareModalFooterInline}>
-                                                    <button className={shareStyles.shareSecondaryButton} onClick={() => setEditingShare(false)}>Cancel</button>
-                                                    <button className={shareStyles.sharePrimaryButton} onClick={async () => { await saveShareSettings(); setEditingShare(false); }}><Save size={15} /> Save</button>
-                                                </div>
+                                            <div className={shareStyles.shareRowActionsWrap}>
+                                                <button type="button" className={shareStyles.shareIconButton} onClick={() => setShareRowMenuId((value) => value === share.id ? null : share.id)}>
+                                                    <MoreVertical size={16} />
+                                                </button>
+                                                {shareRowMenuId === share.id && (
+                                                    <div className={shareStyles.shareDropdownMenu}>
+                                                        <button onClick={() => { setSelectedShareId(share.id); setEditingShare(true); setShareRowMenuId(null); }}><Pencil size={14} /> {t("Edit")}</button>
+                                                        <button onClick={() => { copyShareLink(share.token); setShareRowMenuId(null); }}><Link2 size={14} /> {t("Copy Link")}</button>
+                                                        <button className={shareStyles.shareDangerButton} onClick={() => { setSelectedShareId(share.id); setShowRemoveShareConfirm(true); setShareRowMenuId(null); }}><Trash2 size={14} /> {t("Cancel Share")}</button>
+                                                    </div>
+                                                )}
                                             </div>
-                                        ) : (
-                                            <>
-                                                <p className={shareStyles.shareInfoLine}>Owner: {selectedShare.ownerEmail}</p>
-                                                <p className={shareStyles.shareInfoLine}>Login required: {selectedShare.requireLogin ? "Yes" : "No"}</p>
-                                                <p className={shareStyles.shareInfoLine}>Passcode protected: {selectedShare.hasPasscode ? "Yes" : "No"}</p>
-                                                <p className={shareStyles.shareInfoLine}>Expires: {selectedShare.expiresAt ? new Date(selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : "Never"}</p>
-                                                <p className={shareStyles.shareInfoLine}>Allowed users: {(selectedShare.allowedEmails || []).length ? selectedShare.allowedEmails.join(", ") : "Anyone with link"}</p>
-                                                <button className={shareStyles.shareLinkButton} onClick={() => copyShareLink(selectedShare.token)}><Link2 size={15} /> Copy Share Link</button>
-                                            </>
-                                        )}
-                                        <div className={shareStyles.shareItemsSection}>
-                                            <h5>Shared Items</h5>
-                                            {(shareDetails?.items || []).map((item) => <div key={item.id} className={shareStyles.shareItemRow}><div><span>{item.name}</span><small>{item.type} · {item.path}</small></div></div>)}
                                         </div>
-                                    </>
-                                )}
-                            </div>
-                        </>
-                    )}
-                </div>
+                                    ))}
+                                </div>
+                                <div className={shareStyles.sharesMainContent}>
+                                    {!selectedShare ? (
+                                        <p>{t("Select a share to see files and settings.")}</p>
+                                    ) : (
+                                        <>
+                                            <h4>{selectedShare.name}</h4>
+                                            {editingShare ? (
+                                                <div className={shareStyles.shareEditForm}>
+                                                    <label className={shareStyles.shareFieldLabel}>{t("Share Name")}</label>
+                                                    <input className={shareStyles.shareInput} value={shareSettings.name} onChange={(event) => setShareSettings((prev) => ({ ...prev, name: event.target.value }))} />
+                                                    <label className={shareStyles.shareCheckboxRow}>
+                                                        <input type="checkbox" checked={shareSettings.requireLogin} onChange={(event) => setShareSettings((prev) => ({ ...prev, requireLogin: event.target.checked }))} />
+                                                        <span>{t("Require login")}</span>
+                                                    </label>
+                                                    <label className={shareStyles.shareFieldLabel}>{t("Allowed Emails")}</label>
+                                                    <div className={shareStyles.shareEmailEditor}>
+                                                        {(shareSettings.allowedEmails ? shareSettings.allowedEmails.split(",") : []).map((email, index) => (
+                                                            <div key={`admin-share-email-${index}`} className={shareStyles.shareEmailRow}>
+                                                                <input
+                                                                    type="email"
+                                                                    className={shareStyles.shareInput}
+                                                                    value={email.trim()}
+                                                                    placeholder="name@example.com"
+                                                                    onChange={(event) => setShareSettings((prev) => {
+                                                                        const emails = prev.allowedEmails.split(",");
+                                                                        emails[index] = event.target.value;
+                                                                        return { ...prev, allowedEmails: emails.join(",") };
+                                                                    })}
+                                                                />
+                                                                <button type="button" className={shareStyles.shareEmailRemoveButton} onClick={() => setShareSettings((prev) => ({ ...prev, allowedEmails: prev.allowedEmails.split(",").filter((_, entryIndex) => entryIndex !== index).join(",") }))}><Minus size={14} /></button>
+                                                            </div>
+                                                        ))}
+                                                        <button type="button" className={shareStyles.shareEmailAddButton} onClick={() => setShareSettings((prev) => ({ ...prev, allowedEmails: prev.allowedEmails ? `${prev.allowedEmails}, ` : " " }))}><Plus size={14} /> {t("Add email")}</button>
+                                                    </div>
+                                                    <label className={shareStyles.shareFieldLabel}>{t("Set New Passcode")}</label>
+                                                    <input
+                                                        type="password"
+                                                        className={shareStyles.shareInput}
+                                                        value={shareSettings.passcode}
+                                                        onChange={(event) => setShareSettings((prev) => ({ ...prev, passcode: event.target.value }))}
+                                                        placeholder={t("Leave blank to keep current")}
+                                                    />
+                                                    <label className={shareStyles.shareCheckboxRow}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={shareSettings.clearPasscode}
+                                                            onChange={(event) => setShareSettings((prev) => ({ ...prev, clearPasscode: event.target.checked }))}
+                                                        />
+                                                        <span>{t("Remove passcode protection")}</span>
+                                                    </label>
+                                                    <label className={shareStyles.shareFieldLabel}>{t("Share Duration")}</label>
+                                                    <div className={shareStyles.shareDurationControls}>
+                                                        <input
+                                                            type="number"
+                                                            min="1"
+                                                            className={shareStyles.shareInputSmall}
+                                                            value={shareSettings.durationValue}
+                                                            disabled={shareSettings.durationUnit === "never"}
+                                                            onChange={(event) => setShareSettings((prev) => ({ ...prev, durationValue: event.target.value }))}
+                                                        />
+                                                        <DropdownSelect
+                                                            className={shareStyles.shareSelect}
+                                                            value={shareSettings.durationUnit}
+                                                            onChange={(value) => setShareSettings((prev) => ({ ...prev, durationUnit: value }))}
+                                                            ariaLabel={t("Share duration unit")}
+                                                            options={[
+                                                                { value: "never", label: t("Never (until canceled)") },
+                                                                { value: "hours", label: t("Hours") },
+                                                                { value: "days", label: t("Days") },
+                                                                { value: "weeks", label: t("Weeks") }
+                                                            ]}
+                                                        />
+                                                    </div>
+                                                    <div className={shareStyles.shareModalFooterInline}>
+                                                        <button className={shareStyles.shareSecondaryButton} onClick={() => setEditingShare(false)}>{t("Cancel")}</button>
+                                                        <button className={shareStyles.sharePrimaryButton} onClick={async () => { await saveShareSettings(); setEditingShare(false); }}><Save size={15} /> {t("Save Changes")}</button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <p className={shareStyles.shareInfoLine}>{t("Owner")}: {selectedShare.ownerEmail}</p>
+                                                    <p className={shareStyles.shareInfoLine}>{t("Login required")}: {selectedShare.requireLogin ? t("Yes") : t("No")}</p>
+                                                    <p className={shareStyles.shareInfoLine}>{t("Passcode protected")}: {selectedShare.hasPasscode ? t("Yes") : t("No")}</p>
+                                                    <p className={shareStyles.shareInfoLine}>{t("Expires")}: {selectedShare.expiresAt ? new Date(selectedShare.expiresAt).toLocaleString(getCurrentLocale()) : t("Never")}</p>
+                                                    <p className={shareStyles.shareInfoLine}>{t("Allowed users")}: {(selectedShare.allowedEmails || []).length ? selectedShare.allowedEmails.join(", ") : t("Anyone with link")}</p>
+                                                    <button className={shareStyles.shareLinkButton} onClick={() => copyShareLink(selectedShare.token)}><Link2 size={15} /> {t("Copy Share Link")}</button>
+                                                </>
+                                            )}
+                                            <div className={shareStyles.shareItemsSection}>
+                                                <h5>{t("Shared Items")}</h5>
+                                                {(shareDetails?.items || []).map((item) => <div key={item.id} className={shareStyles.shareItemRow}><div><span>{item.name}</span><small>{item.type} · {item.path}</small></div></div>)}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
             )}
 
             {activeView === "sharedAccess" && (
                 <div className={styles.sharedAccessContent}>
                     {loading ? (
-                        <p>Loading shared access folders...</p>
+                        <p>{t("Loading shared access folders...")}</p>
                     ) : sharedAccessFolders.length === 0 ? (
-                        <p className={styles.meta}>There are no shared access folders.</p>
+                        <p className={styles.meta}>{t("There are no shared access folders.")}</p>
                     ) : (
                         sharedAccessFolders.map((share) => {
                             const allowedEmails = getAllowedEmails(share.allowedEmails);
@@ -899,7 +899,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                     <div className={styles.sharedAccessCardHeader}>
                                         <div>
                                             <h3>{share.name}</h3>
-                                            <p className={styles.meta}>Owner: {share.ownerEmail || `User ${share.ownerId}`}</p>
+                                            <p className={styles.meta}>{t("Owner")}: {share.ownerEmail || `User ${share.ownerId}`}</p>
                                         </div>
                                         <div className={styles.sharedAccessCardActions}>
                                             <button
@@ -907,38 +907,38 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                 className={styles.secondaryButton}
                                                 onClick={() => isEditing ? setEditingSharedAccessId(null) : editSharedAccessFolder(share)}
                                             >
-                                                <Pencil size={16} /> {isEditing ? "Cancel Edit" : "Edit"}
+                                                <Pencil size={16} /> {isEditing ? t("Cancel Edit") : t("Edit")}
                                             </button>
                                             <button
                                                 type="button"
                                                 className={styles.dangerButton}
                                                 onClick={() => setSharedAccessFolderToRemove(share)}
                                             >
-                                                <Trash2 size={16} /> Revoke
+                                                <Trash2 size={16} /> {t("Revoke")}
                                             </button>
                                         </div>
                                     </div>
                                     {isEditing ? (
                                         <div className={styles.sharedAccessEditForm}>
                                             <label>
-                                                Display name
+                                                {t("Display name")}
                                                 <input
                                                     value={sharedAccessEdit.name}
                                                     onChange={(event) => setSharedAccessEdit((current) => ({ ...current, name: event.target.value }))}
                                                 />
                                             </label>
                                             <label>
-                                                Folder path (inside the owner's storage)
+                                                {t("Folder path (inside the owner's storage)") }
                                                 <input
                                                     value={sharedAccessEdit.folderPath}
                                                     onChange={(event) => setSharedAccessEdit((current) => ({ ...current, folderPath: event.target.value }))}
                                                 />
                                             </label>
                                             <label>
-                                                Allowed emails
+                                                {t("Allowed emails")}
                                                 <div className={shareStyles.shareEmailEditor}>
                                                     {sharedAccessEdit.allowedEmails.length === 0 ? (
-                                                        <p className={shareStyles.shareEmailHint}>Add account emails to grant access to this folder.</p>
+                                                        <p className={shareStyles.shareEmailHint}>{t("Add account emails to grant access to this folder.")}</p>
                                                     ) : (
                                                         sharedAccessEdit.allowedEmails.map((email, index) => (
                                                             <div key={`shared-access-email-${index}`} className={shareStyles.shareEmailRow}>
@@ -975,7 +975,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                             allowedEmails: [...current.allowedEmails, ""]
                                                         }))}
                                                     >
-                                                        <Plus size={14} /> Add email
+                                                        <Plus size={14} /> {t("Add email")}
                                                     </button>
                                                 </div>
                                             </label>
@@ -986,15 +986,15 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                     disabled={savingSharedAccess}
                                                     onClick={() => saveSharedAccessFolder(share.id)}
                                                 >
-                                                    <Save size={16} /> {savingSharedAccess ? "Saving..." : "Save Changes"}
+                                                    <Save size={16} /> {savingSharedAccess ? t("Saving...") : t("Save Changes")}
                                                 </button>
                                             </div>
                                         </div>
                                     ) : (
                                         <dl className={styles.sharedAccessDetails}>
-                                            <div><dt>Folder</dt><dd>{share.folderPath}</dd></div>
-                                            <div><dt>Members</dt><dd>{Number(share.memberCount) || 0}</dd></div>
-                                            <div><dt>Allowed emails</dt><dd>{allowedEmails.length ? allowedEmails.join(", ") : "None"}</dd></div>
+                                            <div><dt>{t("Folder")}</dt><dd>{share.folderPath}</dd></div>
+                                            <div><dt>{t("Members")}</dt><dd>{Number(share.memberCount) || 0}</dd></div>
+                                            <div><dt>{t("Allowed emails")}</dt><dd>{allowedEmails.length ? allowedEmails.join(", ") : t("None")}</dd></div>
                                         </dl>
                                     )}
                                 </article>

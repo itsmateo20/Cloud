@@ -109,12 +109,7 @@ export async function POST(request) {
                 expiresAt
             });
         }
-        let siteUrl;
-        try {
-            siteUrl = await getSiteUrl();
-        } catch (error) {
-            siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-        }
+        let siteUrl = await getSiteUrl();
         const qrUrl = `${siteUrl}/qr/${token}`;
         const qrCodeDataUrl = await QRCode.toDataURL(qrUrl, {
             width: 200,
