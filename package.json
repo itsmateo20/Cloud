@@ -27,6 +27,7 @@
         "start": "cross-env NODE_ENV=production bun server.js",
         "start2": "cross-env NODE_ENV=production node server.js",
         "setup": "node setup.js",
+        "uninstall": "node uninstall.js",
         "dbsetup": "node dbsetup.js"
     },
     "dependencies": {

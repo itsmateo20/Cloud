@@ -15,8 +15,36 @@ function quoteForCmd(value) {
     return `"${stringValue.replace(/"/g, '""')}"`;
 }
 
+function quoteForPowerShell(value) {
+    return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function quoteForWindowsArgument(value) {
+    return `"${String(value).replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
+function findNativeWindowsCommand(command) {
+    if (/\.(?:com|exe)$/i.test(command)) return command;
+
+    const wherePath = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe');
+    const result = spawnSync(wherePath, [command], {
+        cwd: projectRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    if (result.status !== 0) return null;
+
+    return result.stdout
+        .split(/\r?\n/)
+        .map((candidate) => candidate.trim())
+        .find((candidate) => /\.(?:com|exe)$/i.test(candidate)) || null;
+}
+
 function getCommandInvocation(command, args) {
     if (process.platform !== 'win32') return { command, args };
+
+    const nativeCommand = findNativeWindowsCommand(command);
+    if (nativeCommand) return { command: nativeCommand, args };
 
     const commandLine = [command, ...args].map(quoteForCmd).join(' ');
     return {
@@ -102,6 +130,39 @@ function refreshWindowsPath() {
         .map((entry) => entry.trim())
         .filter(Boolean);
     process.env.PATH = [...new Set(entries)].join(';');
+}
+
+async function restartAsAdministrator() {
+    const argumentsLine = process.argv
+        .slice(1)
+        .map(quoteForWindowsArgument)
+        .join(' ');
+    const script = [
+        '$ErrorActionPreference = \'Stop\'',
+        `$setup = Start-Process -FilePath ${quoteForPowerShell(process.execPath)} -ArgumentList ${quoteForPowerShell(argumentsLine)} -WorkingDirectory ${quoteForPowerShell(projectRoot)} -Verb RunAs -Wait -PassThru`,
+        'exit $setup.ExitCode',
+    ].join('; ');
+    const encodedScript = Buffer.from(script, 'utf16le').toString('base64');
+
+    console.log('FFmpeg is missing. Requesting Administrator approval to continue setup...');
+    await run(getPowerShellPath(), [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-EncodedCommand',
+        encodedScript,
+    ], { shell: false });
+}
+
+async function elevateIfFFmpegNeedsInstallation() {
+    if (process.platform !== 'win32' || commandIsAvailable('ffmpeg', ['-version'])) return false;
+
+    refreshWindowsPath();
+    if (commandIsAvailable('ffmpeg', ['-version']) || isWindowsAdministrator()) return false;
+
+    await restartAsAdministrator();
+    return true;
 }
 
 async function installChocolatey() {
@@ -314,6 +375,8 @@ async function prepareSharpRuntime() {
 }
 
 async function main() {
+    if (await elevateIfFFmpegNeedsInstallation()) return;
+
     prepareEnvironment();
 
     const invokedByNpm = process.env.npm_config_user_agent?.startsWith('npm/');

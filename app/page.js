@@ -228,11 +228,131 @@ export default function Page() {
   const [folderTreeInitialLoadComplete, setFolderTreeInitialLoadComplete] = useState(false);
   const [fileListInitialLoadComplete, setFileListInitialLoadComplete] = useState(false);
   const [mobileInitialDataChecked, setMobileInitialDataChecked] = useState(false);
+  const historyInitializedRef = useRef(false);
+  const skipInitialHistorySyncRef = useRef(true);
+  const lastHistoryViewRef = useRef(null);
   const markFolderTreeInitialLoadComplete = useCallback(() => setFolderTreeInitialLoadComplete(true), []);
   const markFileListInitialLoadComplete = useCallback(() => setFileListInitialLoadComplete(true), []);
 
   const isMobile = useIsMobile();
   const latestNotification = toast.toasts[toast.toasts.length - 1];
+
+  const currentViewState = {
+    version: 1,
+    currentPath,
+    showSettings,
+    settingsInitialSection,
+    showShares,
+    showSharedWithYou,
+    sharedSubtab,
+    showTrash,
+    showPrivate,
+    privatePath,
+    showAdminUsers
+  };
+
+  const applyViewState = (viewState) => {
+    setCurrentPath(viewState.currentPath);
+    setShowSettings(viewState.showSettings);
+    setSettingsInitialSection(viewState.settingsInitialSection);
+    setShowShares(viewState.showShares);
+    setShowSharedWithYou(viewState.showSharedWithYou);
+    setSharedSubtab(viewState.sharedSubtab);
+    setShowTrash(viewState.showTrash);
+    setShowPrivate(viewState.showPrivate);
+    setPrivatePath(viewState.privatePath);
+    setPrivateUnlocked((unlocked) => viewState.showPrivate && unlocked);
+    setShowAdminUsers(viewState.showAdminUsers);
+    if (viewState.showAdminUsers) {
+      setAdminPanelOpenToken((value) => value + 1);
+    }
+  };
+
+  const readHistoryViewState = (state) => {
+    const viewState = state?.cloudViewState;
+    if (
+      !viewState ||
+      viewState.version !== 1 ||
+      (viewState.currentPath !== undefined && typeof viewState.currentPath !== 'string') ||
+      typeof viewState.showSettings !== 'boolean' ||
+      typeof viewState.settingsInitialSection !== 'string' ||
+      typeof viewState.showShares !== 'boolean' ||
+      typeof viewState.showSharedWithYou !== 'boolean' ||
+      !['to', 'by', 'access'].includes(viewState.sharedSubtab) ||
+      typeof viewState.showTrash !== 'boolean' ||
+      typeof viewState.showPrivate !== 'boolean' ||
+      typeof viewState.privatePath !== 'string' ||
+      typeof viewState.showAdminUsers !== 'boolean'
+    ) {
+      return null;
+    }
+    return viewState;
+  };
+
+  const writeHistoryViewState = (viewState, method) => {
+    window.history[method](
+      { ...(window.history.state || {}), cloudViewState: viewState },
+      '',
+      window.location.href
+    );
+    lastHistoryViewRef.current = viewState;
+  };
+
+  useEffect(() => {
+    if (isMobile === null) return;
+
+    if (!historyInitializedRef.current) {
+      const savedViewState = readHistoryViewState(window.history.state);
+      if (savedViewState) {
+        lastHistoryViewRef.current = savedViewState;
+        applyViewState(savedViewState);
+      } else {
+        const initialViewState = {
+          ...currentViewState,
+          currentPath: isMobile ? undefined : ''
+        };
+        writeHistoryViewState(initialViewState, 'replaceState');
+        setCurrentPath(initialViewState.currentPath);
+      }
+      historyInitializedRef.current = true;
+    }
+
+    const handlePopState = (event) => {
+      const viewState = readHistoryViewState(event.state);
+      if (!viewState) return;
+      lastHistoryViewRef.current = viewState;
+      applyViewState(viewState);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isMobile]);
+
+  useEffect(() => {
+    if (!historyInitializedRef.current) return;
+    if (skipInitialHistorySyncRef.current) {
+      skipInitialHistorySyncRef.current = false;
+      return;
+    }
+
+    const previousViewState = lastHistoryViewRef.current;
+    const hasViewChanged = !previousViewState ||
+      Object.keys(currentViewState).some((key) => currentViewState[key] !== previousViewState[key]);
+    if (hasViewChanged) {
+      writeHistoryViewState(currentViewState, 'pushState');
+    }
+  }, [
+    currentPath,
+    showSettings,
+    settingsInitialSection,
+    showShares,
+    showSharedWithYou,
+    sharedSubtab,
+    showTrash,
+    showPrivate,
+    privatePath,
+    showAdminUsers
+  ]);
 
   useEffect(() => {
     if (!latestNotification) setMobileNotificationOpen(false);
@@ -433,9 +553,6 @@ export default function Page() {
     if (!socket) socket = io({ path: `${withBasePath('/socket.io')}/` });
 
     if (isMobile === null) return;
-
-    if (isMobile) setCurrentPath(undefined);
-    else setCurrentPath('');
 
     if (isMobile && user) {
       loadStorageInfo();

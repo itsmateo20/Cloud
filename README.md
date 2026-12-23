@@ -55,6 +55,8 @@ The project also includes credentials and OAuth sign-in, passkeys, user settings
 
 All installation, configuration, database, security, backup, and hosting instructions live in the **[Cloud setup guide](https://itsmateo20.gitbook.io/cloud/home/getting-started)**. Follow that guide for the current, step-by-step instructions.
 
+To remove generated build and dependency directories, run `bun run uninstall` or `npm run uninstall`. On Windows, the script can also remove Chocolatey-managed FFmpeg and Chocolatey if no other Chocolatey packages remain.
+
 ## Explore the project
 
 | Looking for... | Start here |
