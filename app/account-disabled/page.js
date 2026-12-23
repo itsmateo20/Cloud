@@ -73,6 +73,9 @@ function AccountDisabledContent() {
             });
             if (response.success) {
                 setSuccess("Deletion cancelled successfully.");
+                if (response.emailSent === false) {
+                    setError("The confirmation email could not be sent.");
+                }
                 setRedirectCountdown(5);
             } else {
                 setError(response.message || "Failed to cancel deletion");
@@ -187,7 +190,7 @@ function AccountDisabledContent() {
                 {error && <p className={`${style.feedback} ${style.error}`} role="alert">{error}</p>}
                 {success && (
                     <p className={`${style.feedback} ${style.success}`} role="status">
-                        {redirectCountdown === null ? success : `Deletion cancelled. Redirecting to login in ${redirectCountdown} seconds...`}
+                        {redirectCountdown === null ? success : `${success} Redirecting to login in ${redirectCountdown} seconds...`}
                     </p>
                 )}
             </section>

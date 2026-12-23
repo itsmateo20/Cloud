@@ -207,8 +207,8 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         if (!selectedUser) return;
         const response = await api.patch(`/api/admin/users/${selectedUser.id}`, changes);
         if (!response?.success) return addError(response?.message || "Failed to update user");
-        if (changes.isDisabled === true && response.emailSent === false) {
-            addError("Account disabled, but the notification email could not be sent.");
+        if (changes.isDisabled !== undefined && response.emailSent === false) {
+            addError(`Account ${changes.isDisabled ? "disabled" : "enabled"}, but the notification email could not be sent.`);
         } else {
             addSuccess("User updated");
         }

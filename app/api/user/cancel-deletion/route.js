@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
 import prisma from '@/lib/db';
 import { verifyAccountDeletionSignature } from '@/lib/accountDeletion';
-import { normalizeEmailAddress } from '@/lib/email';
+import { normalizeEmailAddress, sendDeletionCancelledEmail } from '@/lib/email';
 
 export async function POST(req) {
     try {
@@ -54,9 +54,18 @@ export async function POST(req) {
             }
         });
 
+        let emailSent = false;
+        try {
+            await sendDeletionCancelledEmail(user.email || user.googleEmail);
+            emailSent = true;
+        } catch (error) {
+            console.error('Deletion cancelled notification email delivery failed:', error);
+        }
+
         return NextResponse.json({
             success: true,
-            message: 'Account deletion has been cancelled'
+            message: 'Account deletion has been cancelled',
+            emailSent
         });
     } catch (error) {
         console.error('Cancel deletion error:', error);
