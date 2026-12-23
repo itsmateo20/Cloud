@@ -169,11 +169,11 @@ export function CodeEditor({
         try {
             let html = marked.parse(markdownText || '', { gfm: true, breaks: false });
             const decodeHtmlEntities = (value) => value
-                .replace(/&amp;/g, '&')
                 .replace(/&lt;/g, '<')
                 .replace(/&gt;/g, '>')
                 .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'");
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
 
             html = html.replace(
                 /<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g,
