@@ -12,7 +12,11 @@ coverHeight: 379
 
 ## Quick links
 
-{% content-ref url="home/getting-started.md" %}
-[getting-started.md](home/getting-started.md)
+{% content-ref url="home/getting-started/" %}
+[getting-started](home/getting-started/)
+{% endcontent-ref %}
+
+{% content-ref url="home/configuration/" %}
+[configuration](home/configuration/)
 {% endcontent-ref %}
 
