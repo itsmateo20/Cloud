@@ -1366,11 +1366,11 @@ export function FileViewer({
 
         const decodeHtmlEntities = (value) => {
             return value
-                .replace(/&amp;/g, '&')
                 .replace(/&lt;/g, '<')
                 .replace(/&gt;/g, '>')
                 .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'");
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
         };
 
         renderedMarkdown = renderedMarkdown.replace(

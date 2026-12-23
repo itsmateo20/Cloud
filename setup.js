@@ -9,12 +9,19 @@ const projectRoot = __dirname;
 const envPath = path.join(projectRoot, '.env');
 const envExamplePath = path.join(projectRoot, '.env.example');
 
+function quoteForCmd(value) {
+    const stringValue = String(value);
+    if (stringValue.length === 0) return '""';
+    return `"${stringValue.replace(/"/g, '""')}"`;
+}
+
 function getCommandInvocation(command, args) {
     if (process.platform !== 'win32') return { command, args };
 
+    const commandLine = [command, ...args].map(quoteForCmd).join(' ');
     return {
         command: process.env.ComSpec || 'cmd.exe',
-        args: ['/d', '/s', '/c', [command, ...args].join(' ')],
+        args: ['/d', '/s', '/c', commandLine],
     };
 }
 
