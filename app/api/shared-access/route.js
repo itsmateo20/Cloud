@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import sanitizeFilename from "sanitize-filename";
 import { getSession } from "@/lib/session";
-import { getUserUploadPath, resolvePathWithinBase } from "@/lib/paths";
+import { getUserUploadPath, normalizeFolderPathInput, resolvePathWithinBase } from "@/lib/paths";
 import { verifyFolderOwnership } from "@/lib/folderAuth";
 import { createSharedAccessFolder, getSharedAccessFoldersForUser } from "@/lib/sharedAccess";
 
@@ -41,7 +41,7 @@ export async function POST(req) {
 
     try {
         const body = await req.json();
-        const folderPath = String(body.folderPath || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        const folderPath = normalizeFolderPathInput(body.folderPath);
         const name = sanitizeFilename(String(body.name || "").trim()) || "Shared Folder";
         const allowedEmails = Array.isArray(body.allowedEmails) ? body.allowedEmails : [];
 

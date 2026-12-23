@@ -5,7 +5,7 @@ import sanitizeFilename from "sanitize-filename";
 import prisma from "@/lib/db";
 import { ensureAdminSession, parseUserId } from "@/lib/adminAuth";
 import { getSession } from "@/lib/session";
-import { getUserUploadPath, resolvePathWithinBase } from "@/lib/paths";
+import { getUserUploadPath, normalizeFolderPathInput, resolvePathWithinBase } from "@/lib/paths";
 import { verifyFolderOwnership } from "@/lib/folderAuth";
 import { ensureSharedAccessTables, getSharedAccessFolderById, updateSharedAccessFolder } from "@/lib/sharedAccess";
 
@@ -27,7 +27,7 @@ export async function PATCH(req, { params }) {
         }
 
         const body = await req.json();
-        const folderPath = String(body.folderPath || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        const folderPath = normalizeFolderPathInput(body.folderPath);
         const name = sanitizeFilename(String(body.name || "").trim());
         if (!folderPath || !name || !Array.isArray(body.allowedEmails)) {
             return NextResponse.json({ success: false, code: "invalid_shared_access_settings", message: "A folder path, name, and allowed email list are required" }, { status: 400 });
