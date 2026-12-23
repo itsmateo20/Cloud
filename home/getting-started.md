@@ -17,7 +17,7 @@ description: This page will help you set up Cloud Storage for the first time.
 {% step %}
 ### Downloading Cloud Storage on your system
 
-Download the [latest release](https://github.com/itsmateo20/Cloud/releases/latest) or use git to clone the repository (not recommended - it may be under development).
+Download the ZIP in the [latest release](https://github.com/itsmateo20/Cloud/releases/latest) named "cloud-source-\<version>.zip" or use git to clone the repository (not recommended - it may be under development).
 
 Extract the downloaded ZIP file and open a terminal in the extracted folder.
 {% endstep %}
