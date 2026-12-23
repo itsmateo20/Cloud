@@ -434,7 +434,11 @@ export default function Settings({ onClose, onViewModeChange, onSortByChange, on
       });
 
       if (response.success) {
-        addSuccess('Your account has been disabled and scheduled for deletion in 30 days.');
+        if (response.emailSent === false) {
+          addError('Your account was scheduled for deletion, but the notification email could not be sent.');
+        } else {
+          addSuccess('Your account has been disabled and scheduled for deletion in 30 days.');
+        }
         await signout();
       } else {
         addError(response.message || "Failed to delete account. Please check your password.");

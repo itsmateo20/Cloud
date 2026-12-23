@@ -5,6 +5,7 @@ import prisma from '@/lib/db';
 import { verifyPassword } from '@/lib/auth';
 import { buildAccountDisabledPath } from '@/lib/accountDeletion';
 import { getSiteUrl } from '@/lib/getSiteUrl';
+import { sendAccountDeletionEmail } from '@/lib/email';
 
 export async function POST(req) {
     try {
@@ -63,11 +64,19 @@ export async function POST(req) {
 
         const cancelPath = buildAccountDisabledPath(user.email || user.googleEmail);
         const cancelUrl = cancelPath ? `${await getSiteUrl()}${cancelPath}` : null;
+        let emailSent = false;
+        try {
+            await sendAccountDeletionEmail(user.email || user.googleEmail, deletionDate, cancelUrl);
+            emailSent = true;
+        } catch (error) {
+            console.error('Account deletion notification email delivery failed:', error);
+        }
 
         return NextResponse.json({
             success: true,
             message: 'Account has been disabled and scheduled for deletion',
-            cancelUrl
+            cancelUrl,
+            emailSent
         });
     } catch (error) {
         console.error('Delete account error:', error);

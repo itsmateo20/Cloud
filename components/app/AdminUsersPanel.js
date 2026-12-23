@@ -207,7 +207,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         if (!selectedUser) return;
         const response = await api.patch(`/api/admin/users/${selectedUser.id}`, changes);
         if (!response?.success) return addError(response?.message || "Failed to update user");
-        addSuccess("User updated");
+        if (changes.isDisabled === true && response.emailSent === false) {
+            addError("Account disabled, but the notification email could not be sent.");
+        } else {
+            addSuccess("User updated");
+        }
         loadUsers();
     };
 
@@ -217,7 +221,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         if (!response?.success) return addError(response?.message || "Failed to remove user");
         setSelectedUserId(null);
         setShowRemoveConfirm(false);
-        addSuccess("User removed");
+        if (response.emailSent === false) {
+            addError("User removed, but the notification email could not be sent.");
+        } else {
+            addSuccess("User removed");
+        }
         loadUsers();
     };
 

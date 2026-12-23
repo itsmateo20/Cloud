@@ -2,13 +2,16 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/utils/api";
 import Link from "next/link";
-import style from "@/public/styles/login.module.css";
+import Image from "next/image";
+import style from "./page.module.css";
+import { withBasePath } from "@/lib/basePath";
 import { Download, RotateCcw } from "lucide-react";
 
 function AccountDisabledContent() {
+    const router = useRouter();
     const searchParams = useSearchParams();
     const queryEmail = searchParams.get("email") || "";
     const querySignature = searchParams.get("signature") || "";
@@ -18,7 +21,22 @@ function AccountDisabledContent() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    const [redirectCountdown, setRedirectCountdown] = useState(null);
     const [accountInfo, setAccountInfo] = useState(queryEmail ? { email: queryEmail, signature: querySignature } : null);
+
+    useEffect(() => {
+        if (redirectCountdown === null) return;
+        if (redirectCountdown === 0) {
+            router.replace("/login");
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            setRedirectCountdown((countdown) => countdown === null ? null : countdown - 1);
+        }, 1000);
+
+        return () => window.clearTimeout(timer);
+    }, [redirectCountdown, router]);
 
     useEffect(() => {
         if (queryEmail) {
@@ -54,7 +72,8 @@ function AccountDisabledContent() {
                 signature: accountInfo?.signature || querySignature,
             });
             if (response.success) {
-                setSuccess("Deletion cancelled! You can now log in to your account.");
+                setSuccess("Deletion cancelled successfully.");
+                setRedirectCountdown(5);
             } else {
                 setError(response.message || "Failed to cancel deletion");
             }
@@ -96,23 +115,32 @@ function AccountDisabledContent() {
     };
 
     return (
-        <div className={style.container}>
-            <div className={style.loginBox}>
-                <h1 className={style.title}>Account Disabled</h1>
+        <main className={style.page}>
+            <section className={style.card} aria-labelledby="account-status-title">
+                <div className={style.brand}>
+                    <Image
+                        src={withBasePath("/assets/logo/rounded-192x192.png")}
+                        width={40}
+                        height={40}
+                        alt=""
+                        aria-hidden="true"
+                    />
+                    <span>Cloud Storage</span>
+                </div>
+                <h1 className={style.title} id="account-status-title">
+                    {isDisabled ? "Account Disabled" : "Deletion Scheduled"}
+                </h1>
 
-                {isDisabled ? (
-                    <div className={style.disabledMessage}>
+                <div className={style.description}>
+                    {isDisabled ? (
                         <p>This account has been disabled. Contact the administrator if you believe this is a mistake.</p>
-                        <Link href="/login">Back to login</Link>
-                    </div>
-                ) : <div className={style.disabledMessage}>
-                    <p>
-                        This account has been disabled and scheduled for deletion.
-                    </p>
-                    <p>
-                        You have 30 days to cancel the deletion or download your data.
-                    </p>
-                </div>}
+                    ) : (
+                        <>
+                            <p>This account has been disabled and scheduled for deletion.</p>
+                            <p>You have 30 days to cancel the deletion or download your data.</p>
+                        </>
+                    )}
+                </div>
 
                 {!isDisabled && (!accountInfo || !accountInfo.signature) ? (
                     <div className={style.form}>
@@ -124,13 +152,13 @@ function AccountDisabledContent() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="your@email.com"
-                                className={style.input}
+                                className={style.emailInput}
                                 disabled={loading}
                                 onKeyDown={(e) => e.key === 'Enter' && checkAccountStatus()}
                             />
                         </div>
 
-                        <button onClick={checkAccountStatus} disabled={loading} className={style.submitButton}>
+                        <button onClick={checkAccountStatus} disabled={loading} className={style.primaryButton}>
                             {loading ? "Checking..." : "Check Account"}
                         </button>
                     </div>
@@ -138,39 +166,53 @@ function AccountDisabledContent() {
                     <div className={style.actionButtons}>
                         <button
                             onClick={handleCancelDeletion}
-                            disabled={loading}
+                            disabled={loading || redirectCountdown !== null}
                             className={style.secondaryButton}
                         >
-                            <RotateCcw size={18} />
+                            <RotateCcw size={18} aria-hidden="true" />
                             Cancel Deletion
                         </button>
 
                         <button
                             onClick={handleDownloadData}
-                            disabled={loading}
+                            disabled={loading || redirectCountdown !== null}
                             className={style.downloadButton}
                         >
-                            <Download size={18} />
+                            <Download size={18} aria-hidden="true" />
                             Download My Data
                         </button>
                     </div>
-                ) : null}
+                ) : <Link href="/login" className={style.backLink}>Back to login</Link>}
 
-                {error && <p className={style.error}>{error}</p>}
-                {success && <p className={style.success}>{success}</p>}
-            </div>
-        </div>
+                {error && <p className={`${style.feedback} ${style.error}`} role="alert">{error}</p>}
+                {success && (
+                    <p className={`${style.feedback} ${style.success}`} role="status">
+                        {redirectCountdown === null ? success : `Deletion cancelled. Redirecting to login in ${redirectCountdown} seconds...`}
+                    </p>
+                )}
+            </section>
+        </main>
     );
 }
 
 export default function AccountDisabledPage() {
     return (
         <Suspense fallback={
-            <div className={style.container}>
-                <div className={style.loginBox}>
+            <main className={style.page}>
+                <section className={style.card} aria-live="polite">
+                    <div className={style.brand}>
+                        <Image
+                            src={withBasePath("/assets/logo/rounded-192x192.png")}
+                            width={40}
+                            height={40}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                        <span>Cloud Storage</span>
+                    </div>
                     <h1 className={style.title}>Loading...</h1>
-                </div>
-            </div>
+                </section>
+            </main>
         }>
             <AccountDisabledContent />
         </Suspense>

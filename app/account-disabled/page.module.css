@@ -1,0 +1,197 @@
+.page {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    box-sizing: border-box;
+    place-items: center;
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-rubik), Arial, sans-serif;
+}
+
+.card {
+    width: min(100%, 520px);
+    box-sizing: border-box;
+    padding: clamp(22px, 5vw, 36px);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--background);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 7%);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.brand img {
+    display: block;
+    flex: 0 0 auto;
+    border-radius: 9px;
+}
+
+.title {
+    margin: 0;
+    font-family: var(--font-poppins), Arial, sans-serif;
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+}
+
+.description {
+    margin-top: 12px;
+    color: var(--text-color-muted);
+    font-size: var(--font-size-base);
+    line-height: var(--lh-relaxed);
+}
+
+.description p {
+    margin: 0;
+}
+
+.description p + p {
+    margin-top: 8px;
+}
+
+.form {
+    display: grid;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.formGroup {
+    display: grid;
+    gap: 8px;
+}
+
+.formGroup label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--fw-semibold);
+}
+
+.emailInput {
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--input-background);
+    color: var(--text);
+    font: inherit;
+}
+
+.emailInput:focus {
+    border-color: var(--border-color-hover);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-color-hover) 20%, transparent);
+}
+
+.primaryButton,
+.secondaryButton,
+.downloadButton {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--btn-background);
+    color: var(--text);
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+}
+
+.primaryButton {
+    width: 100%;
+}
+
+.primaryButton:hover:not(:disabled),
+.secondaryButton:hover:not(:disabled),
+.downloadButton:hover:not(:disabled) {
+    border-color: var(--border-color-hover);
+    background: var(--hover-background);
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.downloadButton:focus-visible,
+.backLink:focus-visible {
+    outline: 2px solid var(--border-color-hover);
+    outline-offset: 2px;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.downloadButton:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.actionButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.backLink {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--btn-background);
+    color: var(--text);
+    font-weight: var(--fw-semibold);
+    text-decoration: none;
+}
+
+.backLink:hover {
+    border-color: var(--border-color-hover);
+    background: var(--hover-background);
+}
+
+.feedback {
+    margin: 18px 0 0;
+    padding: 10px 12px;
+    border: 1px solid;
+    border-radius: 8px;
+    font-size: var(--font-size-sm);
+    line-height: var(--lh-relaxed);
+}
+
+.error {
+    border-color: color-mix(in srgb, var(--button-danger) 35%, var(--border-color));
+    background: color-mix(in srgb, var(--button-danger) 10%, var(--background));
+    color: var(--button-danger);
+}
+
+.success {
+    border-color: color-mix(in srgb, var(--button-success) 35%, var(--border-color));
+    background: color-mix(in srgb, var(--button-success) 10%, var(--background));
+    color: var(--button-success);
+}
+
+@media (max-width: 480px) {
+    .brand {
+        margin-bottom: 24px;
+    }
+
+    .actionButtons {
+        display: grid;
+    }
+}

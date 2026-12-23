@@ -3,6 +3,7 @@
 import error from "@/public/styles/error.module.css";
 
 import Link from "next/link"
+import Image from "next/image";
 
 import { getSiteUrl } from "@/lib/getSiteUrl";
 import { withBasePath } from "@/lib/basePath";
@@ -73,9 +74,19 @@ export const viewport = {
 
 export default function NotFound() {
     return (
-        <main className={error.fourofour}>
-            <h1>Page not found.</h1>
-            <Link href="/">Redirect back to home page</Link>
+        <main className={error.screen}>
+            <section className={error.card}>
+                <div className={error.brand}>
+                    <Image src={withBasePath("/assets/logo/rounded-192x192.png")} width={40} height={40} alt="" aria-hidden="true" />
+                    <span>Cloud Storage</span>
+                </div>
+                <p className={error.statusCode}>404</p>
+                <h1>Page not found</h1>
+                <p>We couldn&apos;t find that page in Cloud Storage.</p>
+                <Link className={error.button} href="/">
+                    Back to my files
+                </Link>
+            </section>
         </main>
     )
 }

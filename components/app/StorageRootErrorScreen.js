@@ -2,7 +2,9 @@
 
 "use client";
 
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import Image from "next/image";
+import { RefreshCw } from 'lucide-react';
+import { withBasePath } from '@/lib/basePath';
 import styles from './StorageRootErrorScreen.module.css';
 
 export default function StorageRootErrorScreen({ error, onRetry }) {
@@ -26,12 +28,18 @@ export default function StorageRootErrorScreen({ error, onRetry }) {
     return (
         <main className={styles.screen} role="alert" aria-live="assertive">
             <section className={styles.card}>
-                <div className={styles.iconWrap}>
-                    <AlertTriangle size={34} strokeWidth={2.2} />
-                </div>
-
                 <div className={styles.content}>
-                    <p className={styles.kicker}>Storage check failed</p>
+                    <div className={styles.brand}>
+                        <Image
+                            src={withBasePath('/assets/logo/rounded-192x192.png')}
+                            width={40}
+                            height={40}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                        <span>Cloud Storage</span>
+                    </div>
+                    <p className={styles.kicker}>Storage unavailable</p>
                     <h1>{title}</h1>
                     <p className={styles.description}>{description}</p>
 
@@ -49,8 +57,8 @@ export default function StorageRootErrorScreen({ error, onRetry }) {
                     )}
 
                     <button className={styles.retryButton} onClick={handleRetry}>
-                        <RefreshCw size={16} />
-                        Reload app
+                        <RefreshCw size={16} aria-hidden="true" />
+                        Try again
                     </button>
                 </div>
             </section>
