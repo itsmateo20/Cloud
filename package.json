@@ -23,7 +23,7 @@
     "scripts": {
         "dev": "bun server.js",
         "dev2": "node server.js",
-        "build": "next build --webpack",
+        "build": "next build --turbopack",
         "start": "cross-env NODE_ENV=production bun server.js",
         "start2": "cross-env NODE_ENV=production node server.js",
         "setup": "node setup.js",
@@ -44,7 +44,7 @@
         "gravatar": "^1.8.2",
         "jsonwebtoken": "^9.0.3",
         "jszip": "^3.10.2",
-        "libraw-wasm": "^1.6.0",
+        "libraw-wasm-nothread": "1.6.0-nothread.1",
         "lucide-react": "^1.95.0",
         "marked": "^18.4.4",
         "next": "16.2.11",

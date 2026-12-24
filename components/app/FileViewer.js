@@ -1040,7 +1040,7 @@ export function FileViewer({
                 const fileData = await response.arrayBuffer();
                 if (cancelled) return;
 
-                const { default: LibRaw } = await import('libraw-wasm');
+                const { default: LibRaw } = await import('libraw-wasm-nothread');
                 if (cancelled) return;
                 rawFileDataRef.current = fileData;
                 decoder = new LibRaw();
@@ -1104,7 +1104,7 @@ export function FileViewer({
 
         const loadFullResolution = async () => {
             try {
-                const { default: LibRaw } = await import('libraw-wasm');
+                const { default: LibRaw } = await import('libraw-wasm-nothread');
                 if (cancelled) return;
                 decoder = new LibRaw();
                 await decoder.open(new Uint8Array(fileData.slice(0)), { outputBps: 8 });

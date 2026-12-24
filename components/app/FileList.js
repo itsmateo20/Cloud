@@ -162,7 +162,7 @@ const ThumbnailWithLoader = ({ src, alt, cacheRef, queue, currentPath, rawStream
                 const fileData = await response.arrayBuffer();
                 if (cancelled) return;
 
-                const { default: LibRaw } = await import('libraw-wasm');
+                const { default: LibRaw } = await import('libraw-wasm-nothread');
                 if (cancelled) return;
                 decoder = new LibRaw();
                 await decoder.open(new Uint8Array(fileData), { outputBps: 8, halfSize: true });
