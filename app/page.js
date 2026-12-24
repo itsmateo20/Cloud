@@ -235,6 +235,11 @@ export default function Page() {
   const markFileListInitialLoadComplete = useCallback(() => setFileListInitialLoadComplete(true), []);
 
   const isMobile = useIsMobile();
+  const desktopFileListRequired = isMobile === false && (
+    showPrivate
+      ? privateUnlocked
+      : !showSettings && !showSharedWithYou && !showTrash && !showShares && !showAdminUsers
+  );
   const latestNotification = toast.toasts[toast.toasts.length - 1];
 
   const currentViewState = {
@@ -304,8 +309,19 @@ export default function Page() {
     if (!historyInitializedRef.current) {
       const savedViewState = readHistoryViewState(window.history.state);
       if (savedViewState) {
-        lastHistoryViewRef.current = savedViewState;
-        applyViewState(savedViewState);
+        const restoredViewState = isMobile === false
+          && savedViewState.currentPath === undefined
+          && !savedViewState.showSettings
+          && !savedViewState.showSharedWithYou
+          && !savedViewState.showTrash
+          && !savedViewState.showPrivate
+          && !savedViewState.showShares
+          && !savedViewState.showAdminUsers
+          ? { ...savedViewState, currentPath: "" }
+          : savedViewState;
+        lastHistoryViewRef.current = restoredViewState;
+        applyViewState(restoredViewState);
+        if (restoredViewState !== savedViewState) writeHistoryViewState(restoredViewState, "replaceState");
       } else {
         const initialViewState = {
           ...currentViewState,
@@ -419,7 +435,7 @@ export default function Page() {
   }, []);
 
   const initialDataChecksComplete = mobileInitialDataChecked ||
-    (folderTreeInitialLoadComplete && fileListInitialLoadComplete);
+    (folderTreeInitialLoadComplete && (!desktopFileListRequired || fileListInitialLoadComplete));
   const startupChecksPending = [
     loading && 'authentication session',
     !settingsLoaded && 'user settings',
@@ -427,7 +443,7 @@ export default function Page() {
     isMobile === null && 'device detection',
     isMobile === true && !mobileInitialDataChecked && 'mobile favourites/trash',
     isMobile === false && !folderTreeInitialLoadComplete && 'sidebar favourites/shares/trash',
-    isMobile === false && !fileListInitialLoadComplete && 'main file list',
+    desktopFileListRequired && !fileListInitialLoadComplete && 'main file list',
   ].filter(Boolean);
   const startupDebugMessage = startupChecksPending.join(', ') || 'finishing touches';
 
@@ -2412,6 +2428,7 @@ export default function Page() {
                       key="private-explorer-desktop"
                       ref={fileListRef}
                       socket={socket}
+                      onInitialLoadComplete={markFileListInitialLoadComplete}
                       currentPath={privatePath}
                       onFolderDoubleClick={setPrivatePath}
                       onRootLoadError={handleStorageRootError}

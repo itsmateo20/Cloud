@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { ensureAdminSession, parseUserId } from "@/lib/adminAuth";
+import { ensureAdminSession, getFirstAdminId, parseUserId } from "@/lib/adminAuth";
 import fs from "fs/promises";
 import { getUserUploadPath } from "@/lib/paths";
 import { sendAccountDisabledEmail, sendAccountEnabledEmail, sendAccountRemovedEmail } from "@/lib/email";
@@ -16,6 +16,12 @@ export async function PATCH(req, context) {
     const userId = parseUserId((await context.params)?.userId);
     const body = await req.json();
     if (!userId) return NextResponse.json({ success: false, message: "Invalid user" }, { status: 400 });
+    if (userId === await getFirstAdminId() && (
+        (body.admin !== undefined && !Boolean(body.admin))
+        || (body.isDisabled !== undefined && Boolean(body.isDisabled))
+    )) {
+        return NextResponse.json({ success: false, code: "first_admin_protected", message: "First administrator account is protected" }, { status: 403 });
+    }
     const previousUser = body.isDisabled !== undefined
         ? await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, googleEmail: true, isDisabled: true } })
         : null;
@@ -43,6 +49,9 @@ export async function DELETE(_req, context) {
     if (!check.success) return NextResponse.json(check.response, { status: check.status });
     const userId = parseUserId((await context.params)?.userId);
     if (!userId || userId === session.user.id) return NextResponse.json({ success: false, message: "Cannot remove this account" }, { status: 400 });
+    if (userId === await getFirstAdminId()) {
+        return NextResponse.json({ success: false, code: "first_admin_protected", message: "First administrator account is protected" }, { status: 403 });
+    }
     const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, googleEmail: true, settings: { select: { language: true } } }

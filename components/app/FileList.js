@@ -522,6 +522,11 @@ const FileList = forwardRef(({
     const [loading, setLoading] = useState(false);
     const [showLoadingOverlay, setShowLoadingOverlay] = useState(false);
     const initialLoadCompleteRef = useRef(false);
+    const markInitialLoadComplete = useCallback(() => {
+        if (initialLoadCompleteRef.current) return;
+        initialLoadCompleteRef.current = true;
+        onInitialLoadComplete?.();
+    }, [onInitialLoadComplete]);
     const [selectedItems, setSelectedItems] = useState(new Set());
     const [lastSelectedItem, setLastSelectedItem] = useState(null);
     const longPressTimerRef = useRef(null);
@@ -1371,12 +1376,9 @@ const FileList = forwardRef(({
             }
         } finally {
             setLoading(false);
-            if (!initialLoadCompleteRef.current) {
-                initialLoadCompleteRef.current = true;
-                onInitialLoadComplete?.();
-            }
+            markInitialLoadComplete();
         }
-    }, [currentPath, onInitialLoadComplete, onRootLoadError, privateMode]);
+    }, [currentPath, markInitialLoadComplete, onRootLoadError, privateMode]);
 
     const refreshContent = useCallback(() => {
         if (currentPath === "favourites") {
@@ -1453,8 +1455,9 @@ const FileList = forwardRef(({
 
     useEffect(() => {
         if (currentPath === "favourites") {
-            api.get("/api/user/favourites")
-                .then(async data => {
+            const loadFavourites = async () => {
+                try {
+                    const data = await api.get("/api/user/favourites");
                     if (data.success) {
                         setFiles(data.files || []);
                         setFolders(data.folders || []);
@@ -1471,14 +1474,20 @@ const FileList = forwardRef(({
                                 }
                             }
                         } catch (error) {
-
+                            console.error("Failed to clean up favourites:", error);
                         }
                     }
-                });
+                } catch (error) {
+                    console.error("Error loading favourites:", error);
+                } finally {
+                    markInitialLoadComplete();
+                }
+            };
+            loadFavourites();
         } else {
             loadContents();
         }
-    }, [currentPath, loadContents]);
+    }, [currentPath, loadContents, markInitialLoadComplete]);
 
     useEffect(() => {
         if (!socket) return;

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
+import { getPasswordRequirements } from "@/lib/passwordValidation";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -90,14 +91,7 @@ export default function SignupPage({ firstAdmin = false }) {
     });
 
     useEffect(() => {
-        setPasswordRequirements({
-            uppercase: /[A-Z]/.test(password),
-            lowercase: /[a-z]/.test(password),
-            number: /[0-9]/.test(password),
-            special: /[!@#$%^&*()_+\-=\[\]{};":"\\|,.<>\/?]/.test(password),
-            minLength: password.length >= 8,
-            matching: password === repeatPassword && password.length > 0
-        });
+        setPasswordRequirements(getPasswordRequirements(password, repeatPassword));
     }, [password, repeatPassword]);
 
     return (

@@ -5,14 +5,7 @@ import bcrypt from "bcrypt";
 import prisma from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ensureAdminSession, parseUserId, getUserForAdmin } from "@/lib/adminAuth";
-
-function meetsPasswordRequirements(password) {
-    return /[A-Z]/.test(password) &&
-        /[a-z]/.test(password) &&
-        /\d/.test(password) &&
-        /[^A-Za-z0-9]/.test(password) &&
-        password.length >= 8;
-}
+import { meetsPasswordRequirements } from "@/lib/passwordValidation";
 
 export async function POST(req, context) {
     try {
@@ -34,7 +27,7 @@ export async function POST(req, context) {
         }
 
         const { password } = await req.json();
-        if (!password || !meetsPasswordRequirements(password)) {
+        if (typeof password !== "string" || !meetsPasswordRequirements(password)) {
             return NextResponse.json({ success: false, code: "password_requirements_false", message: "Password does not meet requirements" }, { status: 400 });
         }
 

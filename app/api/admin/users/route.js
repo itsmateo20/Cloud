@@ -3,10 +3,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { ensureAdminSession } from "@/lib/adminAuth";
+import { ensureAdminSession, getFirstAdminId } from "@/lib/adminAuth";
 import bcrypt from "bcrypt";
 import { initializeUserFolder } from "@/lib/folderAuth";
 import { normalizeEmailAddress } from "@/lib/email";
+import { meetsPasswordRequirements } from "@/lib/passwordValidation";
 
 export async function GET() {
     try {
@@ -31,7 +32,11 @@ export async function GET() {
             },
         });
 
-        return NextResponse.json({ success: true, users });
+        const firstAdminId = await getFirstAdminId();
+        return NextResponse.json({
+            success: true,
+            users: users.map((entry) => ({ ...entry, isFirstAdmin: entry.id === firstAdminId }))
+        });
     } catch (error) {
         return NextResponse.json({ success: false, code: "admin_users_failed", message: "Failed to load users" }, { status: 500 });
     }
@@ -44,7 +49,10 @@ export async function POST(req) {
         const body = await req.json();
         const email = normalizeEmailAddress(body.email);
         const password = String(body.password || "");
-        if (!email || password.length < 8) return NextResponse.json({ success: false, message: "Valid email and temporary password are required" }, { status: 400 });
+        if (!email) return NextResponse.json({ success: false, message: "Valid email is required" }, { status: 400 });
+        if (!meetsPasswordRequirements(password)) {
+            return NextResponse.json({ success: false, code: "password_requirements_false", message: "Password does not meet requirements" }, { status: 400 });
+        }
         const exists = await prisma.user.findFirst({ where: { OR: [{ email }, { googleEmail: email }] } });
         if (exists) return NextResponse.json({ success: false, message: "A user with that email already exists" }, { status: 409 });
         const user = await prisma.user.create({ data: { email, password: await bcrypt.hash(password, 10), provider: "credentials", settings: { create: {} } } });

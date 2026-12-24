@@ -635,7 +635,6 @@ const en = {
   , "Save Settings": "Save Settings"
   , "Reset Password": "Reset Password"
   , "New Password": "New Password"
-  , "Min 8 chars, upper/lower/number/symbol": "Min 8 chars, upper/lower/number/symbol"
   , "Updating...": "Updating..."
   , "Update Password": "Update Password"
   , "User Files": "User Files"
@@ -717,6 +716,13 @@ const en = {
   , "Account disabled": "Account disabled"
   , "Account enabled": "Account enabled"
   , "but the notification email could not be sent.": "but the notification email could not be sent."
+  , "Users": "Users"
+  , "Administrator": "Administrator"
+  , "User": "User"
+  , "Disabled": "Disabled"
+  , "Active": "Active"
+  , "First Admin": "First Admin"
+  , "The first administrator account cannot be disabled, demoted, or removed.": "The first administrator account cannot be disabled, demoted, or removed."
 };
 
 export default en;

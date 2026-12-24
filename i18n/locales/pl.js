@@ -635,7 +635,6 @@ const pl = {
   , "Save Settings": "Zapisz ustawienia"
   , "Reset Password": "Zresetuj hasło"
   , "New Password": "Nowe hasło"
-  , "Min 8 chars, upper/lower/number/symbol": "Min. 8 znaków, wielkie/małe litery/cyfra/symbol"
   , "Updating...": "Aktualizowanie..."
   , "Update Password": "Zaktualizuj hasło"
   , "User Files": "Pliki użytkownika"
@@ -717,6 +716,13 @@ const pl = {
   , "Account disabled": "Konto wyłączone"
   , "Account enabled": "Konto włączone"
   , "but the notification email could not be sent.": "ale nie udało się wysłać wiadomości powiadamiającej."
+  , "Users": "Użytkownicy"
+  , "Administrator": "Administrator"
+  , "User": "Użytkownik"
+  , "Disabled": "Wyłączone"
+  , "Active": "Aktywne"
+  , "First Admin": "Pierwszy administrator"
+  , "The first administrator account cannot be disabled, demoted, or removed.": "Konto pierwszego administratora nie może zostać wyłączone, pozbawione uprawnień ani usunięte."
 };
 
 export default pl;

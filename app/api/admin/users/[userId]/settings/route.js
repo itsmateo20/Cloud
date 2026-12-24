@@ -11,6 +11,7 @@ const validSorts = ["name", "date", "size", "type"];
 const validQualities = ["best", "medium", "low"];
 const validThumbnailResolutions = ["high", "medium", "low"];
 const validLanguages = ["en_UK", "en_GB", "en_US", "pl_PL", "en", "pl"];
+const validMenuLayouts = ["slide-away", "compact-rail"];
 
 const normalizeStoredLanguage = (language) => {
     if (language === "pl") return "pl_PL";
@@ -26,6 +27,9 @@ function validateSettings(data) {
     if (data.uploadQuality && !validQualities.includes(data.uploadQuality)) return "Invalid upload quality";
     if (data.thumbnailResolution && !validThumbnailResolutions.includes(data.thumbnailResolution)) return "Invalid thumbnail resolution";
     if (data.language !== undefined && !validLanguages.includes(data.language)) return "Invalid language";
+    if (data.menuLayoutStyle !== undefined && !validMenuLayouts.includes(data.menuLayoutStyle)) return "Invalid menu layout style";
+    if (data.trashEnabled !== undefined && typeof data.trashEnabled !== "boolean") return "Invalid bin setting";
+    if (data.trashRetentionDays !== undefined && (!Number.isInteger(Number(data.trashRetentionDays)) || Number(data.trashRetentionDays) < 1 || Number(data.trashRetentionDays) > 3650)) return "Invalid bin retention period";
     return null;
 }
 
@@ -110,6 +114,9 @@ export async function POST(req, context) {
         if (payload.imageQuality !== undefined) updateData.imageQuality = payload.imageQuality;
         if (payload.uploadQuality !== undefined) updateData.uploadQuality = payload.uploadQuality;
         if (payload.thumbnailResolution !== undefined) updateData.thumbnailResolution = payload.thumbnailResolution;
+        if (payload.trashEnabled !== undefined) updateData.trashEnabled = payload.trashEnabled;
+        if (payload.trashRetentionDays !== undefined) updateData.trashRetentionDays = Number(payload.trashRetentionDays);
+        if (payload.menuLayoutStyle !== undefined) updateData.menuLayoutStyle = payload.menuLayoutStyle;
 
         const appSettings = payload.language === undefined
             ? await prisma.appSettings.findUnique({
@@ -129,6 +136,9 @@ export async function POST(req, context) {
                 imageQuality: payload.imageQuality || "best",
                 uploadQuality: payload.uploadQuality || "best",
                 thumbnailResolution: payload.thumbnailResolution || "medium",
+                trashEnabled: payload.trashEnabled ?? true,
+                trashRetentionDays: payload.trashRetentionDays === undefined ? 30 : Number(payload.trashRetentionDays),
+                menuLayoutStyle: payload.menuLayoutStyle || "compact-rail",
             }
         });
 

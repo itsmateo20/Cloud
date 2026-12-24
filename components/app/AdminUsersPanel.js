@@ -12,16 +12,21 @@ import { getCurrentLocale } from "@/lib/locale";
 import ConfirmModal from "./ConfirmModal";
 import { useToast } from "./ToastProvider";
 import { useLanguage } from "@/context/LanguageProvider";
-import { Shield, Users, KeyRound, FolderOpen, Save, RefreshCw, ArrowLeftRight, UserPlus, Trash2, Ban, Share2, Link2, Pencil, MoreVertical, Plus, Minus, Mail } from "lucide-react";
+import { getPasswordRequirements } from "@/lib/passwordValidation";
+import { Shield, Users, KeyRound, FolderOpen, Save, RefreshCw, ArrowLeftRight, UserPlus, Trash2, Ban, Share2, Link2, Pencil, MoreVertical, Plus, Minus, Mail, Check, X } from "lucide-react";
 import DropdownSelect from "./DropdownSelect";
 
 const defaultSettings = {
     theme: "device",
+    language: "en_UK",
     defaultView: "details",
     defaultSort: "name",
     imageQuality: "best",
     uploadQuality: "best",
     thumbnailResolution: "medium",
+    menuLayoutStyle: "compact-rail",
+    trashEnabled: true,
+    trashRetentionDays: 30,
 };
 
 function getAllowedEmails(allowedEmails) {
@@ -43,6 +48,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [selectedUserId, setSelectedUserId] = useState(null);
     const [settings, setSettings] = useState(defaultSettings);
     const [newPassword, setNewPassword] = useState("");
+    const [repeatNewPassword, setRepeatNewPassword] = useState("");
     const [savingSettings, setSavingSettings] = useState(false);
     const [savingPassword, setSavingPassword] = useState(false);
     const [impersonating, setImpersonating] = useState(false);
@@ -73,6 +79,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [savingEmail, setSavingEmail] = useState(false);
     const [newUserEmail, setNewUserEmail] = useState("");
     const [newUserPassword, setNewUserPassword] = useState("");
+    const [repeatNewUserPassword, setRepeatNewUserPassword] = useState("");
     const [showCreateUser, setShowCreateUser] = useState(false);
     const [activeView, setActiveView] = useState("overview");
     const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
@@ -99,6 +106,14 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
     const selectedUser = useMemo(() => users.find((item) => item.id === selectedUserId) || null, [users, selectedUserId]);
     const selectedShare = useMemo(() => shares.find((item) => item.id === selectedShareId) || null, [shares, selectedShareId]);
+    const newUserPasswordRequirements = useMemo(
+        () => getPasswordRequirements(newUserPassword, repeatNewUserPassword),
+        [newUserPassword, repeatNewUserPassword]
+    );
+    const updatePasswordRequirements = useMemo(
+        () => getPasswordRequirements(newPassword, repeatNewPassword),
+        [newPassword, repeatNewPassword]
+    );
 
     useEffect(() => {
         setActiveView("overview");
@@ -194,11 +209,14 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     }, [activeView]);
 
     const createUser = async () => {
+        if (!newUserPasswordRequirements.matching) return addError(t("Passwords do not match."));
+        if (!Object.values(newUserPasswordRequirements).every(Boolean)) return addError(t("Password does not meet all requirements."));
         const response = await api.post("/api/admin/users", { email: newUserEmail, password: newUserPassword });
         if (!response?.success) return addError(response?.message || t("Failed to create user"));
         addSuccess(t("User created"));
         setNewUserEmail("");
         setNewUserPassword("");
+        setRepeatNewUserPassword("");
         setShowCreateUser(false);
         loadUsers();
     };
@@ -206,7 +224,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const updateUser = async (changes) => {
         if (!selectedUser) return;
         const response = await api.patch(`/api/admin/users/${selectedUser.id}`, changes);
-        if (!response?.success) return addError(response?.message || t("Failed to update user"));
+        if (!response?.success) {
+            return addError(response?.code === "first_admin_protected"
+                ? t("The first administrator account cannot be disabled, demoted, or removed.")
+                : response?.message || t("Failed to update user"));
+        }
         if (changes.isDisabled !== undefined && response.emailSent === false) {
             addError(`${changes.isDisabled ? t("Account disabled") : t("Account enabled")}, ${t("but the notification email could not be sent.")}`);
         } else {
@@ -218,7 +240,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const removeUser = async () => {
         if (!selectedUser) return;
         const response = await api.delete(`/api/admin/users/${selectedUser.id}`);
-        if (!response?.success) return addError(response?.message || t("Failed to remove user"));
+        if (!response?.success) {
+            return addError(response?.code === "first_admin_protected"
+                ? t("The first administrator account cannot be disabled, demoted, or removed.")
+                : response?.message || t("Failed to remove user"));
+        }
         setSelectedUserId(null);
         setShowRemoveConfirm(false);
         if (response.emailSent === false) {
@@ -283,14 +309,18 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         if (!selectedUser) return;
         setSettings({
             theme: selectedUser.settings?.theme || defaultSettings.theme,
-            language: selectedUser.settings?.language || defaultLanguage,
+            language: String(selectedUser.settings?.language || defaultLanguage).toLowerCase().startsWith("pl") ? "pl_PL" : "en_UK",
             defaultView: selectedUser.settings?.defaultView || defaultSettings.defaultView,
             defaultSort: selectedUser.settings?.defaultSort || defaultSettings.defaultSort,
             imageQuality: selectedUser.settings?.imageQuality || defaultSettings.imageQuality,
             uploadQuality: selectedUser.settings?.uploadQuality || defaultSettings.uploadQuality,
             thumbnailResolution: selectedUser.settings?.thumbnailResolution || defaultSettings.thumbnailResolution,
+            menuLayoutStyle: selectedUser.settings?.menuLayoutStyle || defaultSettings.menuLayoutStyle,
+            trashEnabled: selectedUser.settings?.trashEnabled ?? defaultSettings.trashEnabled,
+            trashRetentionDays: selectedUser.settings?.trashRetentionDays ?? defaultSettings.trashRetentionDays,
         });
         setNewPassword("");
+        setRepeatNewPassword("");
     }, [selectedUser?.id, defaultLanguage]);
 
     useEffect(() => {
@@ -398,6 +428,8 @@ export default function AdminUsersPanel({ onClose, openToken }) {
 
     const handleUpdatePassword = async () => {
         if (!selectedUser || !newPassword.trim()) return;
+        if (!updatePasswordRequirements.matching) return addError(t("Passwords do not match."));
+        if (!Object.values(updatePasswordRequirements).every(Boolean)) return addError(t("Password does not meet all requirements."));
         setSavingPassword(true);
         const response = await api.post(`/api/admin/users/${selectedUser.id}/password`, { password: newPassword });
         setSavingPassword(false);
@@ -407,6 +439,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         }
         addSuccess(t("Password updated"));
         setNewPassword("");
+        setRepeatNewPassword("");
     };
 
     const handleViewAsUser = async () => {
@@ -448,7 +481,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                             <button type="button" onClick={loadUsers} disabled={loading} className={styles.secondaryButton}>
                                 <RefreshCw size={16} /> Refresh
                             </button>
-                            <button type="button" onClick={() => setShowCreateUser((value) => !value)} className={styles.secondaryButton}><UserPlus size={16} /> {t("Create User")}</button>
+                            <button type="button" onClick={() => setShowCreateUser(true)} className={styles.secondaryButton}><UserPlus size={16} /> {t("Create User")}</button>
                         </>
                     ) : activeView === "shares" || activeView === "sharedAccess" ? (
                         <>
@@ -607,19 +640,14 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                 </div>
             )}
 
-            {activeView === "users" && showCreateUser && (
-                <div className={styles.card}>
-                    <h4>{t("Create User")}</h4>
-                    <input value={newUserEmail} onChange={(event) => setNewUserEmail(event.target.value)} placeholder={t("Email")} />
-                    <input type="password" value={newUserPassword} onChange={(event) => setNewUserPassword(event.target.value)} placeholder={t("Temporary password")} />
-                    <button type="button" onClick={createUser} className={styles.primaryButton}><UserPlus size={16} /> {t("Create User")}</button>
-                </div>
-            )}
-
             {error && <p className={styles.error}>{error}</p>}
 
             {activeView === "users" && <div className={styles.grid}>
                 <aside className={styles.userList}>
+                    <div className={styles.userListHeader}>
+                        <h3>{t("Users")}</h3>
+                        <span>{users.length}</span>
+                    </div>
                     {loading ? (
                         <p>{t("Loading users...")}</p>
                     ) : users.length === 0 ? (
@@ -632,8 +660,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                 className={`${styles.userRow} ${selectedUserId === entry.id ? styles.activeUser : ""}`}
                                 onClick={() => setSelectedUserId(entry.id)}
                             >
-                                <span>{entry.email || entry.googleEmail || `User ${entry.id}`}</span>
-                                {entry.admin ? <Shield size={14} /> : null}
+                                <span className={styles.userRowDetails}>
+                                    <strong>{entry.email || entry.googleEmail || `User ${entry.id}`}</strong>
+                                    <small>{entry.admin ? t("Administrator") : t("User")} · {entry.isDisabled ? t("Disabled") : t("Active")}</small>
+                                </span>
+                                {entry.isFirstAdmin ? <Shield size={16} aria-label={t("First Admin")} /> : entry.admin ? <Shield size={14} /> : null}
                             </button>
                         ))
                     )}
@@ -644,19 +675,40 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                         <p>{t("Select a user to manage.")}</p>
                     ) : (
                         <>
-                            <h3>{selectedUser.email || selectedUser.googleEmail || `User ${selectedUser.id}`}</h3>
-                            <p className={styles.meta}>{t("Provider")}: {selectedUser.provider} | ID: {selectedUser.id}</p>
+                            <div className={styles.userProfileHeader}>
+                                <div>
+                                    <h3>{selectedUser.email || selectedUser.googleEmail || `User ${selectedUser.id}`}</h3>
+                                    <p className={styles.meta}>{t("Provider")}: {selectedUser.provider} · ID: {selectedUser.id}</p>
+                                </div>
+                                {selectedUser.isFirstAdmin && <span className={styles.firstAdminBadge}><Shield size={14} /> {t("First Admin")}</span>}
+                            </div>
 
                             <div className={styles.card}>
                                 <h4>{t("Account Access")}</h4>
-                                <button type="button" onClick={() => updateUser({ admin: !selectedUser.admin })} className={styles.secondaryButton}><Shield size={16} /> {selectedUser.admin ? t("Remove Admin") : t("Make Admin")}</button>
-                                <button type="button" onClick={() => updateUser({ isDisabled: !selectedUser.isDisabled })} className={styles.secondaryButton}><Ban size={16} /> {selectedUser.isDisabled ? t("Enable Account") : t("Disable Account")}</button>
-                                <button type="button" onClick={() => setShowRemoveConfirm(true)} className={styles.dangerButton}><Trash2 size={16} /> {t("Remove Account")}</button>
+                                {selectedUser.isFirstAdmin && <p className={styles.protectedAdminNotice}>{t("The first administrator account cannot be disabled, demoted, or removed.")}</p>}
+                                <div className={styles.accountActions}>
+                                    <button type="button" onClick={() => updateUser({ admin: !selectedUser.admin })} disabled={selectedUser.isFirstAdmin} className={styles.secondaryButton}><Shield size={16} /> {selectedUser.admin ? t("Remove Admin") : t("Make Admin")}</button>
+                                    <button type="button" onClick={() => updateUser({ isDisabled: !selectedUser.isDisabled })} disabled={selectedUser.isFirstAdmin} className={styles.secondaryButton}><Ban size={16} /> {selectedUser.isDisabled ? t("Enable Account") : t("Disable Account")}</button>
+                                    <button type="button" onClick={() => setShowRemoveConfirm(true)} disabled={selectedUser.isFirstAdmin} className={styles.dangerButton}><Trash2 size={16} /> {t("Remove Account")}</button>
+                                </div>
                             </div>
 
                             <div className={styles.card}>
                                 <h4>{t("User Settings")}</h4>
                                 <div className={styles.fields}>
+                                    <label>
+                                        {t("Language")}
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.language}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, language: value }))}
+                                            ariaLabel={t("Language")}
+                                            options={[
+                                                { value: "en_UK", label: t("English (UK)") },
+                                                { value: "pl_PL", label: t("Polish") }
+                                            ]}
+                                        />
+                                    </label>
                                     <label>
                                         {t("Theme")}
                                         <DropdownSelect
@@ -719,6 +771,69 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                             ]}
                                         />
                                     </label>
+                                    <label>
+                                        {t("Image Quality")}
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.imageQuality}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, imageQuality: value }))}
+                                            ariaLabel={t("Image Quality")}
+                                            options={[
+                                                { value: "best", label: t("Best Quality") },
+                                                { value: "medium", label: t("Medium Quality") },
+                                                { value: "low", label: t("Low Quality") }
+                                            ]}
+                                        />
+                                    </label>
+                                    <label>
+                                        {t("Upload Quality")}
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.uploadQuality}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, uploadQuality: value }))}
+                                            ariaLabel={t("Upload Quality")}
+                                            options={[
+                                                { value: "best", label: t("Best Quality") },
+                                                { value: "medium", label: t("Medium Quality") },
+                                                { value: "low", label: t("Low Quality") }
+                                            ]}
+                                        />
+                                    </label>
+                                    <label>
+                                        {t("Menu Navigation Style")}
+                                        <DropdownSelect
+                                            className={styles.dropdownSelect}
+                                            value={settings.menuLayoutStyle}
+                                            onChange={(value) => setSettings((prev) => ({ ...prev, menuLayoutStyle: value }))}
+                                            ariaLabel={t("Menu Navigation Style")}
+                                            options={[
+                                                { value: "slide-away", label: t("Slide-away navigation") },
+                                                { value: "compact-rail", label: t("Static icon sidebar") }
+                                            ]}
+                                        />
+                                    </label>
+                                    <label className={styles.settingCheckbox}>
+                                        <input
+                                            type="checkbox"
+                                            checked={settings.trashEnabled}
+                                            onChange={(event) => setSettings((prev) => ({ ...prev, trashEnabled: event.target.checked }))}
+                                        />
+                                        {t("Move deleted files to bin")}
+                                    </label>
+                                    <label>
+                                        {t("Keep deleted files for")}
+                                        <span className={styles.retentionField}>
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="3650"
+                                                value={settings.trashRetentionDays}
+                                                disabled={!settings.trashEnabled}
+                                                onChange={(event) => setSettings((prev) => ({ ...prev, trashRetentionDays: event.target.value }))}
+                                            />
+                                            {t("days")}
+                                        </span>
+                                    </label>
                                 </div>
                                 <button type="button" onClick={handleSaveSettings} disabled={savingSettings} className={styles.primaryButton}>
                                     <Save size={16} /> {savingSettings ? t("Saving...") : t("Save Settings")}
@@ -733,10 +848,33 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                         type="password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        placeholder={t("Min 8 chars, upper/lower/number/symbol")}
                                     />
                                 </label>
-                                <button type="button" onClick={handleUpdatePassword} disabled={savingPassword || !newPassword.trim()} className={styles.primaryButton}>
+                                <label>
+                                    {t("Repeat Password")}
+                                    <input
+                                        type="password"
+                                        value={repeatNewPassword}
+                                        onChange={(event) => setRepeatNewPassword(event.target.value)}
+                                        minLength={8}
+                                    />
+                                </label>
+                                <div className={styles.updatePasswordRequirements}>
+                                    {[
+                                        ["uppercase", "Uppercase letter"],
+                                        ["lowercase", "Lowercase letter"],
+                                        ["number", "Number"],
+                                        ["special", "Special character"],
+                                        ["minLength", "8 characters"],
+                                        ["matching", "Match passwords"]
+                                    ].map(([key, label]) => (
+                                        <p key={key} className={updatePasswordRequirements[key] ? styles.passwordRequirementMet : styles.passwordRequirementUnmet}>
+                                            {updatePasswordRequirements[key] ? <Check size={16} /> : <X size={16} />}
+                                            {t(label)}
+                                        </p>
+                                    ))}
+                                </div>
+                                <button type="button" onClick={handleUpdatePassword} disabled={savingPassword || !Object.values(updatePasswordRequirements).every(Boolean)} className={styles.primaryButton}>
                                     <KeyRound size={16} /> {savingPassword ? t("Updating...") : t("Update Password")}
                                 </button>
                             </div>
@@ -928,7 +1066,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                                 />
                                             </label>
                                             <label>
-                                                {t("Folder path (inside the owner's storage)") }
+                                                {t("Folder path (inside the owner's storage)")}
                                                 <input
                                                     value={sharedAccessEdit.folderPath}
                                                     onChange={(event) => setSharedAccessEdit((current) => ({ ...current, folderPath: event.target.value }))}
@@ -1004,6 +1142,45 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                 </div>
             )}
 
+            <ConfirmModal
+                open={activeView === "users" && showCreateUser}
+                title="Create User"
+                confirmLabel="Create User"
+                cancelLabel="Cancel"
+                confirmDisabled={!newUserEmail.trim() || !Object.values(newUserPasswordRequirements).every(Boolean)}
+                onCancel={() => setShowCreateUser(false)}
+                onConfirm={createUser}
+            >
+                <form className={styles.createUserForm} onSubmit={(event) => { event.preventDefault(); createUser(); }}>
+                    <label>
+                        {t("Email")}
+                        <input type="email" value={newUserEmail} onChange={(event) => setNewUserEmail(event.target.value)} required />
+                    </label>
+                    <label>
+                        {t("Temporary password")}
+                        <input type="password" value={newUserPassword} onChange={(event) => setNewUserPassword(event.target.value)} minLength={8} required />
+                    </label>
+                    <label>
+                        {t("Repeat Password")}
+                        <input type="password" value={repeatNewUserPassword} onChange={(event) => setRepeatNewUserPassword(event.target.value)} minLength={8} required />
+                    </label>
+                    <div className={styles.createPasswordRequirements}>
+                        {[
+                            ["uppercase", "Uppercase letter"],
+                            ["lowercase", "Lowercase letter"],
+                            ["number", "Number"],
+                            ["special", "Special character"],
+                            ["minLength", "8 characters"],
+                            ["matching", "Match passwords"]
+                        ].map(([key, label]) => (
+                            <p key={key} className={newUserPasswordRequirements[key] ? styles.passwordRequirementMet : styles.passwordRequirementUnmet}>
+                                {newUserPasswordRequirements[key] ? <Check size={16} /> : <X size={16} />}
+                                {t(label)}
+                            </p>
+                        ))}
+                    </div>
+                </form>
+            </ConfirmModal>
             <ConfirmModal
                 open={showRemoveConfirm}
                 title={t("Remove Account")}

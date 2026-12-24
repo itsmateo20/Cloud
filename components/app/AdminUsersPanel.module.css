@@ -96,23 +96,54 @@
 .userList {
     border-right: 1px solid var(--border-color);
     overflow: auto;
-    padding: 12px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    background: color-mix(in srgb, var(--surface) 44%, var(--background));
+}
+
+.userListHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    padding: 2px 2px 8px;
+}
+
+.userListHeader h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.userListHeader span {
+    min-width: 26px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--alt-text-2);
+    font-size: 12px;
+    text-align: center;
 }
 
 .userRow {
-    border: 1px solid var(--border-color);
-    background: var(--surface);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--text);
-    border-radius: 8px;
-    padding: 10px 12px;
+    border-radius: 10px;
+    padding: 12px;
     text-align: left;
     cursor: pointer;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+.userRow:hover {
+    border-color: var(--border-color);
+    background: var(--surface);
 }
 
 .userRow span:first-child {
@@ -120,6 +151,19 @@
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+}
+
+.userRowDetails strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.userRowDetails small {
+    color: var(--alt-text-2);
+    font-size: 11px;
 }
 
 .rowMeta {
@@ -147,15 +191,45 @@
 
 .activeUser {
     border-color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    background: color-mix(in srgb, var(--accent-color) 10%, var(--surface));
+    box-shadow: inset 3px 0 var(--accent-color);
 }
 
 .editor {
     overflow: auto;
-    padding: 16px 20px;
+    padding: clamp(16px, 2.4vw, 28px);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
+    background: color-mix(in srgb, var(--surface) 20%, var(--background));
+}
+
+.userProfileHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 2px 10px;
+}
+
+.userProfileHeader h3 {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+    font-size: clamp(18px, 2vw, 23px);
+}
+
+.firstAdminBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 6px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent-color) 38%, var(--border-color));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent-color) 9%, var(--surface));
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .meta {
@@ -166,12 +240,18 @@
 
 .card {
     border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 14px;
+    border-radius: 12px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 12px;
     background: var(--surface);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+}
+
+.card h4 {
+    margin: 0;
+    font-size: 16px;
 }
 
 .fields {
@@ -238,6 +318,96 @@
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 8px 10px;
+}
+
+.createUserForm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.createUserForm label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.createUserForm input {
+    width: 100%;
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 9px 10px;
+}
+
+.createPasswordRequirements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+}
+
+.createPasswordRequirements p {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.passwordRequirementMet {
+    color: var(--accent-color);
+}
+
+.passwordRequirementUnmet {
+    color: var(--alt-text-2);
+}
+
+.updatePasswordRequirements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    padding: 2px 0;
+}
+
+.updatePasswordRequirements p {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.accountActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.protectedAdminNotice {
+    margin: 0;
+    color: var(--alt-text-2);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.accountActions button:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+}
+
+.settingCheckbox {
+    align-self: end;
+}
+
+.retentionField {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.retentionField input {
+    width: 110px;
 }
 
 .dropdownSelect {

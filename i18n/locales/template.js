@@ -634,7 +634,6 @@ const template = {
   , "Save Settings": ""
   , "Reset Password": ""
   , "New Password": ""
-  , "Min 8 chars, upper/lower/number/symbol": ""
   , "Updating...": ""
   , "Update Password": ""
   , "User Files": ""
@@ -714,6 +713,13 @@ const template = {
   , "Account disabled": ""
   , "Account enabled": ""
   , "but the notification email could not be sent.": ""
+  , "Users": ""
+  , "Administrator": ""
+  , "User": ""
+  , "Disabled": ""
+  , "Active": ""
+  , "First Admin": ""
+  , "The first administrator account cannot be disabled, demoted, or removed.": ""
 };
 
 export default template;
