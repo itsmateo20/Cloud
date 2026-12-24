@@ -43,12 +43,15 @@ export async function DELETE(_req, context) {
     if (!check.success) return NextResponse.json(check.response, { status: check.status });
     const userId = parseUserId((await context.params)?.userId);
     if (!userId || userId === session.user.id) return NextResponse.json({ success: false, message: "Cannot remove this account" }, { status: 400 });
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, googleEmail: true } });
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, googleEmail: true, settings: { select: { language: true } } }
+    });
     await prisma.user.delete({ where: { id: userId } });
     await fs.rm(getUserUploadPath(userId), { recursive: true, force: true });
     let emailSent = false;
     try {
-        await sendAccountRemovedEmail(user?.email || user?.googleEmail);
+        await sendAccountRemovedEmail(user?.email || user?.googleEmail, user?.settings?.language);
         emailSent = true;
     } catch (error) {
         console.error("Account removed notification email delivery failed:", error);

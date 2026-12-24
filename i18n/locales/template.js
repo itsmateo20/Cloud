@@ -55,6 +55,58 @@ const template = {
       "long": ""
     }
   },
+  "emailTemplates": {
+    "passwordReset": {
+      "subject": "",
+      "title": "",
+      "paragraphs": [""],
+      "note": "",
+      "text": "",
+      "buttonLabel": "",
+      "linkPrompt": ""
+    },
+    "accountDisabled": {
+      "subject": "",
+      "title": "",
+      "paragraphs": [""],
+      "note": "",
+      "text": ""
+    },
+    "accountEnabled": {
+      "subject": "",
+      "title": "",
+      "paragraphs": [""],
+      "note": "",
+      "text": ""
+    },
+    "accountDeletionScheduled": {
+      "subject": "",
+      "title": "",
+      "paragraphsWithCancel": ["", ""],
+      "paragraphsWithoutCancel": ["", ""],
+      "note": "",
+      "textWithCancel": "",
+      "textWithoutCancel": "",
+      "buttonLabel": "",
+      "linkPrompt": ""
+    },
+    "deletionCancelled": {
+      "subject": "",
+      "title": "",
+      "paragraphs": [""],
+      "note": "",
+      "text": "",
+      "buttonLabel": "",
+      "linkPrompt": ""
+    },
+    "accountRemoved": {
+      "subject": "",
+      "title": "",
+      "paragraphs": [""],
+      "note": "",
+      "text": ""
+    }
+  },
   "Search": "",
   "Settings": "",
   "Edit Gravatar": "",

@@ -55,6 +55,58 @@ const en = {
       "long": "Please provide an email address to continue with authentication."
     }
   },
+  "emailTemplates": {
+    "passwordReset": {
+      "subject": "Reset your Cloud Storage password",
+      "title": "Reset Password",
+      "paragraphs": ["Use the button below to choose a new password for your cloud storage account."],
+      "note": "This link expires in one hour. If you didn't request this, you can ignore this email.",
+      "text": "Use this link to reset your password. It expires in one hour:\n\n{resetUrl}\n\nIf you did not request a password reset, you can ignore this email.",
+      "buttonLabel": "Reset Password",
+      "linkPrompt": "Button not working? Copy this link into your browser:"
+    },
+    "accountDisabled": {
+      "subject": "Your Cloud Storage account has been disabled",
+      "title": "Account Disabled",
+      "paragraphs": ["An administrator has disabled access to your Cloud Storage account."],
+      "note": "If you believe this is a mistake, please contact the administrator.",
+      "text": "An administrator has disabled access to your Cloud Storage account. If you believe this is a mistake, please contact the administrator."
+    },
+    "accountEnabled": {
+      "subject": "Your Cloud Storage account has been enabled",
+      "title": "Account Enabled",
+      "paragraphs": ["An administrator has restored access to your Cloud Storage account. You can sign in again."],
+      "note": "If you did not expect this change, please contact the administrator.",
+      "text": "An administrator has restored access to your Cloud Storage account. You can sign in again. If you did not expect this change, please contact the administrator."
+    },
+    "accountDeletionScheduled": {
+      "subject": "Your Cloud Storage account deletion is scheduled",
+      "title": "Account Deletion Scheduled",
+      "paragraphsWithCancel": ["Your account deletion request has been received. Your account and stored data are scheduled to be permanently deleted on {date}.", "You can cancel this request before that date using the button below."],
+      "paragraphsWithoutCancel": ["Your account deletion request has been received. Your account and stored data are scheduled to be permanently deleted on {date}.", "To cancel this request before that date, contact the administrator."],
+      "note": "If you did not request this, cancel the deletion and contact the administrator.",
+      "textWithCancel": "Your account deletion request has been received. Your account and stored data are scheduled to be permanently deleted on {date}.\n\nYou can cancel this request before that date using the link below.\n\n{cancelUrl}\n\nIf you did not request this, cancel the deletion and contact the administrator.",
+      "textWithoutCancel": "Your account deletion request has been received. Your account and stored data are scheduled to be permanently deleted on {date}.\n\nTo cancel this request before that date, contact the administrator.\n\nIf you did not request this, contact the administrator.",
+      "buttonLabel": "Cancel Deletion",
+      "linkPrompt": "Button not working? Open this link to review or cancel deletion:"
+    },
+    "deletionCancelled": {
+      "subject": "Your Cloud Storage account deletion was cancelled",
+      "title": "Deletion Cancelled",
+      "paragraphs": ["Your request to delete your account has been cancelled. Your account and stored data remain available."],
+      "note": "If you did not cancel this request, please contact the administrator.",
+      "text": "Your request to delete your account has been cancelled. Your account and stored data remain available.\n\nSign in to your account:\n{loginUrl}\n\nIf you did not cancel this request, please contact the administrator.",
+      "buttonLabel": "Log In",
+      "linkPrompt": "Button not working? Open this link to sign in:"
+    },
+    "accountRemoved": {
+      "subject": "Your Cloud Storage account has been permanently deleted",
+      "title": "Account Permanently Deleted",
+      "paragraphs": ["An administrator has permanently deleted your Cloud Storage account and its stored data. This action cannot be undone."],
+      "note": "If you believe this is a mistake, please contact the administrator.",
+      "text": "An administrator has permanently deleted your Cloud Storage account and its stored data. This action cannot be undone. If you believe this is a mistake, please contact the administrator."
+    }
+  },
   "Search": "Search",
   "Settings": "Settings",
   "Edit Gravatar": "Edit Gravatar",

@@ -55,6 +55,58 @@ const pl = {
       "long": "Proszę podać adres e-mail aby kontynuować z uwierzytelnianiem."
     }
   },
+  "emailTemplates": {
+    "passwordReset": {
+      "subject": "Zresetuj hasło do Cloud Storage",
+      "title": "Resetowanie hasła",
+      "paragraphs": ["Użyj przycisku poniżej, aby ustawić nowe hasło do konta Cloud Storage."],
+      "note": "Link wygaśnie za godzinę. Jeśli nie proszono o jego wysłanie, możesz zignorować tę wiadomość.",
+      "text": "Użyj tego linku, aby zresetować hasło. Link wygaśnie za godzinę:\n\n{resetUrl}\n\nJeśli nie proszono o reset hasła, możesz zignorować tę wiadomość.",
+      "buttonLabel": "Zresetuj hasło",
+      "linkPrompt": "Przycisk nie działa? Skopiuj ten link do przeglądarki:"
+    },
+    "accountDisabled": {
+      "subject": "Twoje konto Cloud Storage zostało wyłączone",
+      "title": "Konto wyłączone",
+      "paragraphs": ["Administrator wyłączył dostęp do Twojego konta Cloud Storage."],
+      "note": "Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem.",
+      "text": "Administrator wyłączył dostęp do Twojego konta Cloud Storage. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem."
+    },
+    "accountEnabled": {
+      "subject": "Twoje konto Cloud Storage zostało włączone",
+      "title": "Konto włączone",
+      "paragraphs": ["Administrator przywrócił dostęp do Twojego konta Cloud Storage. Możesz ponownie się zalogować."],
+      "note": "Jeśli ta zmiana jest dla Ciebie zaskoczeniem, skontaktuj się z administratorem.",
+      "text": "Administrator przywrócił dostęp do Twojego konta Cloud Storage. Możesz ponownie się zalogować. Jeśli ta zmiana jest dla Ciebie zaskoczeniem, skontaktuj się z administratorem."
+    },
+    "accountDeletionScheduled": {
+      "subject": "Zaplanowano usunięcie Twojego konta Cloud Storage",
+      "title": "Zaplanowano usunięcie konta",
+      "paragraphsWithCancel": ["Otrzymaliśmy prośbę o usunięcie konta. Twoje konto i zapisane dane zostaną trwale usunięte {date}.", "Możesz anulować tę prośbę przed tą datą, używając przycisku poniżej."],
+      "paragraphsWithoutCancel": ["Otrzymaliśmy prośbę o usunięcie konta. Twoje konto i zapisane dane zostaną trwale usunięte {date}.", "Aby anulować tę prośbę przed tą datą, skontaktuj się z administratorem."],
+      "note": "Jeśli nie proszono o usunięcie konta, anuluj tę operację i skontaktuj się z administratorem.",
+      "textWithCancel": "Otrzymaliśmy prośbę o usunięcie konta. Twoje konto i zapisane dane zostaną trwale usunięte {date}.\n\nMożesz anulować tę prośbę przed tą datą, korzystając z poniższego linku.\n\n{cancelUrl}\n\nJeśli nie proszono o usunięcie konta, anuluj tę operację i skontaktuj się z administratorem.",
+      "textWithoutCancel": "Otrzymaliśmy prośbę o usunięcie konta. Twoje konto i zapisane dane zostaną trwale usunięte {date}.\n\nAby anulować tę prośbę przed tą datą, skontaktuj się z administratorem.\n\nJeśli nie proszono o usunięcie konta, skontaktuj się z administratorem.",
+      "buttonLabel": "Anuluj usunięcie",
+      "linkPrompt": "Przycisk nie działa? Otwórz ten link, aby sprawdzić lub anulować usunięcie:"
+    },
+    "deletionCancelled": {
+      "subject": "Usunięcie Twojego konta Cloud Storage zostało anulowane",
+      "title": "Usunięcie anulowane",
+      "paragraphs": ["Prośba o usunięcie konta została anulowana. Twoje konto i zapisane dane są nadal dostępne."],
+      "note": "Jeśli nie anulowano tej prośby, skontaktuj się z administratorem.",
+      "text": "Prośba o usunięcie konta została anulowana. Twoje konto i zapisane dane są nadal dostępne.\n\nZaloguj się na swoje konto:\n{loginUrl}\n\nJeśli nie anulowano tej prośby, skontaktuj się z administratorem.",
+      "buttonLabel": "Zaloguj się",
+      "linkPrompt": "Przycisk nie działa? Otwórz ten link, aby się zalogować:"
+    },
+    "accountRemoved": {
+      "subject": "Twoje konto Cloud Storage zostało trwale usunięte",
+      "title": "Konto trwale usunięte",
+      "paragraphs": ["Administrator trwale usunął Twoje konto Cloud Storage i zapisane dane. Tej operacji nie można cofnąć."],
+      "note": "Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem.",
+      "text": "Administrator trwale usunął Twoje konto Cloud Storage i zapisane dane. Tej operacji nie można cofnąć. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem."
+    }
+  },
   "Search": "Szukaj",
   "Settings": "Ustawienia",
   "Edit Gravatar": "Edytuj Gravatar",
