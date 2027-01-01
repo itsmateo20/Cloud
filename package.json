@@ -1,6 +1,6 @@
 {
     "name": "cloud",
-    "version": "2.0.2",
+    "version": "2.0.3",
     "description": "The Cloud Storage App is a web-based application designed for users to store and manage their files and folders in the cloud. It offers a convenient way to organize, upload, download, and delete files and folders, making it easy to access your data from anywhere.",
     "repository": {
         "type": "git",
