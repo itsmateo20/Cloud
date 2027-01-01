@@ -27,6 +27,10 @@
 
 Cloud is a responsive private file-storage workspace for desktop and mobile with sharing, previews, settings, and admin controls. Built with Next.js App Router, React, Prisma, and a custom Socket.IO server, it stores files on disk, keeps metadata and auth (OAuth and passkeys) in the database, and pushes real-time updates.
 
+## Automatic updates
+
+In the admin panel, automatic updates can be enabled or disabled and the GitHub release-check interval can be set from 1 to 365 days (default: daily). In production, Cloud checks the latest release from `itsmateo20/Cloud`, waits for active file transfers to finish, then observes a 20-minute cooldown before installing, rebuilding, and restarting. The existing runtime determines whether dependencies are installed with Bun or npm. Updates preserve the local environment, uploads, and SQLite database; the first administrator is emailed after the updated server passes its startup health check. SMTP must be configured for email notifications. This in-place updater expects a writable source checkout launched directly with Cloud's Bun/Node server scripts; immutable containers or deployment platforms that control process restarts should use their platform's update mechanism instead. If updating manually, run `npm run dbsetup` once to add the new settings columns; the automatic installer does this itself. The safe environment template is stored in `maintenance/.env.example`.
+
 ---
 
 <div align="center" style="display: flex; align-items: center; align-content: space-around; justify-content: center; flex-direction: row;">

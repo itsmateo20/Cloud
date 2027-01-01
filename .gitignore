@@ -2,6 +2,7 @@
 /.next/
 /out/
 .env*
+!maintenance/.env.example
 /prisma/database.*
 /prisma/generated/*
 /prisma/migrations/*
@@ -9,10 +10,3 @@
 *.pdn
 package-lock.json
 bun.lock
-yarn.*
-.vscode
-
-# Capacitor
-android/
-ios/
-.capacitor/

@@ -1,5 +1,8 @@
 require('dotenv/config');
 const { spawn } = require('child_process');
+const path = require('path');
+
+const projectRoot = path.resolve(__dirname, '..');
 
 function getCommandInvocation(command, args) {
     if (process.platform !== 'win32') return { command, args };
@@ -14,7 +17,7 @@ function run(command, args) {
     return new Promise((resolve, reject) => {
         const invocation = getCommandInvocation(command, args);
         const child = spawn(invocation.command, invocation.args, {
-            cwd: __dirname,
+            cwd: projectRoot,
             stdio: 'inherit',
             shell: false,
             env: process.env,

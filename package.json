@@ -1,6 +1,6 @@
 {
     "name": "cloud",
-    "version": "2.0.0",
+    "version": "2.0.2",
     "description": "The Cloud Storage App is a web-based application designed for users to store and manage their files and folders in the cloud. It offers a convenient way to organize, upload, download, and delete files and folders, making it easy to access your data from anywhere.",
     "repository": {
         "type": "git",
@@ -26,9 +26,9 @@
         "build": "next build --turbopack",
         "start": "cross-env NODE_ENV=production bun server.js",
         "start2": "cross-env NODE_ENV=production node server.js",
-        "setup": "node setup.js",
-        "uninstall": "node uninstall.js",
-        "dbsetup": "node dbsetup.js"
+        "setup": "node maintenance/setup.js",
+        "uninstall": "node maintenance/uninstall.js",
+        "dbsetup": "node maintenance/dbsetup.js"
     },
     "dependencies": {
         "@monaco-editor/react": "^4.7.0",

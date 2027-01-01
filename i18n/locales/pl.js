@@ -105,6 +105,13 @@ const pl = {
       "paragraphs": ["Administrator trwale usunął Twoje konto Cloud Storage i zapisane dane. Tej operacji nie można cofnąć."],
       "note": "Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem.",
       "text": "Administrator trwale usunął Twoje konto Cloud Storage i zapisane dane. Tej operacji nie można cofnąć. Jeśli uważasz, że to pomyłka, skontaktuj się z administratorem."
+    },
+    "autoUpdateCompleted": {
+      "subject": "Cloud Storage został automatycznie zaktualizowany do wersji {version}",
+      "title": "Cloud zaktualizowany",
+      "paragraphs": ["Cloud Storage został automatycznie zaktualizowany do wydania {version}.", "Data publikacji: {publishedAt}. Aktualizacja zakończona: {updatedAt}. Zależności zainstalowano za pomocą {packageManager}."],
+      "note": "Aplikacja została automatycznie uruchomiona ponownie po zakończeniu transferów plików i 20-minutowym okresie oczekiwania.",
+      "text": "Cloud Storage został automatycznie zaktualizowany do wydania {version}.\n\nWydanie: {releaseUrl}\nData publikacji: {publishedAt}\nAktualizacja zakończona: {updatedAt}\nZależności zainstalowano za pomocą: {packageManager}\n\nAplikacja została automatycznie uruchomiona ponownie po zakończeniu transferów plików i 20-minutowym okresie oczekiwania."
     }
   },
   "Search": "Szukaj",
@@ -595,6 +602,14 @@ const pl = {
   , "Registration": "Rejestracja"
   , "Control whether anyone can create accounts on their own.": "Kontroluj, czy każdy może samodzielnie utworzyć konto."
   , "Allow public sign up": "Zezwalaj na publiczną rejestrację"
+  , "Automatic Updates": "Automatyczne aktualizacje"
+  , "Check official Cloud GitHub releases automatically. Updates wait for active file transfers, then allow a 20-minute cooldown before restarting.": "Automatycznie sprawdzaj oficjalne wydania Cloud w serwisie GitHub. Aktualizacje czekają na zakończenie transferów plików, a następnie odczekują 20 minut przed ponownym uruchomieniem."
+  , "Enable automatic updates": "Włącz automatyczne aktualizacje"
+  , "Check for updates every (days)": "Sprawdzaj aktualizacje co (dni)"
+  , "Save Update Interval": "Zapisz częstotliwość aktualizacji"
+  , "Automatic update setting saved": "Zapisano ustawienia automatycznych aktualizacji"
+  , "Failed to save automatic update settings": "Nie udało się zapisać ustawień automatycznych aktualizacji"
+  , "Update interval must be between 1 and 365 days": "Częstotliwość aktualizacji musi wynosić od 1 do 365 dni"
   , "Authentication Providers": "Usługi uwierzytelniania"
   , "Configure Google, GitHub, and Discord sign-in.": "Skonfiguruj logowanie przez Google, GitHub i Discord."
   , "Email": "Poczta"

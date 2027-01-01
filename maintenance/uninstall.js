@@ -1,11 +1,11 @@
-// uninstall.js
+// maintenance/uninstall.js
 
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
-const projectRoot = __dirname;
+const projectRoot = path.resolve(__dirname, '..');
 const packageCleanupConfirmation = 'CLOUD_UNINSTALL_PACKAGE_CLEANUP_CONFIRMED';
 
 function quoteForPowerShell(value) {

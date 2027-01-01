@@ -91,6 +91,9 @@ model AppSettings {
   smtpUser            String?
   smtpPassword        String?
   smtpFrom            String?
+  autoUpdateEnabled       Boolean  @default(true)
+  autoUpdateIntervalDays  Int      @default(1)
+  autoUpdateLastCheckedAt DateTime?
   updatedAt           DateTime @updatedAt
 }
 

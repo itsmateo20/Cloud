@@ -37,11 +37,23 @@ export async function POST(req) {
     if (body.defaultLanguage !== undefined && !validDefaultLanguages.includes(body.defaultLanguage)) {
         return NextResponse.json({ success: false, code: "invalid_default_language", message: "Default language must be en_UK or pl_PL." }, { status: 400 });
     }
+    if (body.autoUpdateEnabled !== undefined && typeof body.autoUpdateEnabled !== "boolean") {
+        return NextResponse.json({ success: false, code: "invalid_auto_update_enabled", message: "Automatic update enabled must be a boolean." }, { status: 400 });
+    }
+    const updateIntervalInput = body.autoUpdateIntervalDays;
+    const updateIntervalDays = Number(updateIntervalInput);
+    if (updateIntervalInput !== undefined &&
+        (!(typeof updateIntervalInput === "number" || (typeof updateIntervalInput === "string" && updateIntervalInput.trim())) ||
+            !Number.isInteger(updateIntervalDays) || updateIntervalDays < 1 || updateIntervalDays > 365)) {
+        return NextResponse.json({ success: false, code: "invalid_auto_update_interval", message: "Automatic update interval must be between 1 and 365 days." }, { status: 400 });
+    }
 
     const settings = await prisma.appSettings.upsert({
         where: { id: 1 },
         update: {
             ...(body.defaultLanguage !== undefined ? { defaultLanguage: body.defaultLanguage } : {}),
+            ...(typeof body.autoUpdateEnabled === "boolean" ? { autoUpdateEnabled: body.autoUpdateEnabled } : {}),
+            ...(body.autoUpdateIntervalDays !== undefined ? { autoUpdateIntervalDays: updateIntervalDays } : {}),
             ...(typeof body.signupEnabled === "boolean" ? { signupEnabled: body.signupEnabled } : {}),
             ...(typeof body.googleAuthEnabled === "boolean" ? { googleAuthEnabled: body.googleAuthEnabled } : {}),
             ...(typeof body.githubAuthEnabled === "boolean" ? { githubAuthEnabled: body.githubAuthEnabled } : {}),
@@ -62,6 +74,8 @@ export async function POST(req) {
         create: {
             id: 1,
             defaultLanguage: body.defaultLanguage || "en_UK",
+            autoUpdateEnabled: body.autoUpdateEnabled !== false,
+            autoUpdateIntervalDays: body.autoUpdateIntervalDays === undefined ? 1 : updateIntervalDays,
             signupEnabled: body.signupEnabled !== false,
             googleAuthEnabled: body.googleAuthEnabled !== false,
             githubAuthEnabled: body.githubAuthEnabled !== false,

@@ -54,6 +54,9 @@ const configuredBasePath = process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE
 const basePath = !configuredBasePath || configuredBasePath === "/"
     ? ""
     : `/${configuredBasePath.replace(/^\/+|\/+$/g, "")}`;
+global.__cloudActiveTransferCount = 0;
+global.__cloudUpdateDraining = false;
+global.__cloudUploadSessionTokens = new Set();
 
 const dev = process.env.NODE_ENV !== "production";
 const app = next({ quiet: !dev, dev });
@@ -80,11 +83,55 @@ console.log(` ${chalk.bold("○")} Booting up ...\n     ${chalk.bold.cyan("Envir
 app.prepare().then(() => {
     const server = createServer((req, res) => {
         if (redirectToBasePath(req, res)) return;
+
+        const requestPath = new URL(req.url || "/", "http://localhost").pathname;
+        const isTransfer = requestPath.includes("/api/") && (
+            /(?:^|\/)(?:upload|download|stream|zip|folder-zip|export-data)(?:\/|-[^/]+|$)/i.test(requestPath) ||
+            /\/qr-(?:upload|download)(?:\/|$)/i.test(requestPath)
+        );
+        const uploadToken = req.headers["x-upload-token"];
+        const resumableChunk = /\/api\/files\/upload\/chunk(?:\/|$)/.test(requestPath) &&
+            typeof uploadToken === "string" &&
+            global.__cloudUploadSessionTokens.has(uploadToken);
+        const finishingUpload = /\/api\/files\/upload\/(?:complete|abort)$/.test(requestPath);
+        if (isTransfer && global.__cloudUpdateDraining && !resumableChunk && !finishingUpload) {
+            res.writeHead(503, {
+                "Content-Type": "application/json",
+                "Retry-After": "1200"
+            });
+            res.end(JSON.stringify({
+                success: false,
+                code: "automatic_update_draining",
+                message: "Cloud is preparing an automatic update. Please retry the transfer shortly."
+            }));
+            return;
+        }
+        if (isTransfer) {
+            global.__cloudActiveTransferCount += 1;
+            let released = false;
+            const releaseTransfer = () => {
+                if (released) return;
+                released = true;
+                global.__cloudActiveTransferCount = Math.max(0, global.__cloudActiveTransferCount - 1);
+            };
+            res.once("finish", releaseTransfer);
+            res.once("close", releaseTransfer);
+        }
         return handle(req, res);
     });
     const io = new Server(server, { path: `${basePath}/socket.io` });
 
     global.io = io;
+
+    let shuttingDown = false;
+    process.on("SIGTERM", () => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.log("Shutting down Cloud for an automatic update.");
+        const timeout = setTimeout(() => process.exit(1), 60_000);
+        timeout.unref();
+        io.close(() => process.exit(0));
+    });
 
     io.on("connection", (socket) => {
         console.log(` ⚡ Socket ${chalk.bold.green("connected")}\n     ${chalk.bold.gray("ID:")} ${socket.id}\n     ${chalk.bold.gray("Secure:")} ${socket.handshake.secure}\n     ${chalk.bold.gray("Time:")} ${socket.handshake.time}`);

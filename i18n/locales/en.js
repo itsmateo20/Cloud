@@ -105,6 +105,13 @@ const en = {
       "paragraphs": ["An administrator has permanently deleted your Cloud Storage account and its stored data. This action cannot be undone."],
       "note": "If you believe this is a mistake, please contact the administrator.",
       "text": "An administrator has permanently deleted your Cloud Storage account and its stored data. This action cannot be undone. If you believe this is a mistake, please contact the administrator."
+    },
+    "autoUpdateCompleted": {
+      "subject": "Cloud Storage was automatically updated to {version}",
+      "title": "Cloud Updated",
+      "paragraphs": ["Cloud Storage was automatically updated to release {version}.", "Release published: {publishedAt}. Update completed: {updatedAt}. Dependencies were installed with {packageManager}."],
+      "note": "The application restarted automatically after active file transfers and a 20-minute cooldown.",
+      "text": "Cloud Storage was automatically updated to release {version}.\n\nRelease: {releaseUrl}\nPublished: {publishedAt}\nUpdate completed: {updatedAt}\nDependencies installed with: {packageManager}\n\nThe application restarted automatically after active file transfers and a 20-minute cooldown."
     }
   },
   "Search": "Search",
@@ -595,6 +602,14 @@ const en = {
   , "Registration": "Registration"
   , "Control whether anyone can create accounts on their own.": "Control whether anyone can create accounts on their own."
   , "Allow public sign up": "Allow public sign up"
+  , "Automatic Updates": "Automatic Updates"
+  , "Check official Cloud GitHub releases automatically. Updates wait for active file transfers, then allow a 20-minute cooldown before restarting.": "Check official Cloud GitHub releases automatically. Updates wait for active file transfers, then allow a 20-minute cooldown before restarting."
+  , "Enable automatic updates": "Enable automatic updates"
+  , "Check for updates every (days)": "Check for updates every (days)"
+  , "Save Update Interval": "Save Update Interval"
+  , "Automatic update setting saved": "Automatic update setting saved"
+  , "Failed to save automatic update settings": "Failed to save automatic update settings"
+  , "Update interval must be between 1 and 365 days": "Update interval must be between 1 and 365 days"
   , "Authentication Providers": "Authentication Providers"
   , "Configure Google, GitHub, and Discord sign-in.": "Configure Google, GitHub, and Discord sign-in."
   , "Email": "Email"

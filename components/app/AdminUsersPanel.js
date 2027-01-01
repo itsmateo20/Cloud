@@ -54,6 +54,9 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [impersonating, setImpersonating] = useState(false);
     const [signupEnabled, setSignupEnabled] = useState(true);
     const [defaultLanguage, setDefaultLanguage] = useState("en_UK");
+    const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(true);
+    const [autoUpdateIntervalDays, setAutoUpdateIntervalDays] = useState("1");
+    const [savingAutoUpdate, setSavingAutoUpdate] = useState(false);
     const [authProviders, setAuthProviders] = useState({ google: true, github: true, discord: true });
     const [oauthSettings, setOauthSettings] = useState({
         googleClientId: "",
@@ -179,6 +182,8 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             if (response?.success) {
                 setSignupEnabled(response.settings.signupEnabled);
                 setDefaultLanguage(response.settings.defaultLanguage || "en_UK");
+                setAutoUpdateEnabled(response.settings.autoUpdateEnabled !== false);
+                setAutoUpdateIntervalDays(String(response.settings.autoUpdateIntervalDays || 1));
                 setAuthProviders({
                     google: response.settings.googleAuthEnabled !== false,
                     github: response.settings.githubAuthEnabled !== false,
@@ -314,6 +319,31 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         const response = await api.post("/api/admin/settings", { signupEnabled: enabled });
         if (response?.success) setSignupEnabled(enabled);
         else addError(response?.message || t("Failed to update signup policy"));
+    };
+
+    const updateAutoUpdateEnabled = async (enabled) => {
+        const response = await api.post("/api/admin/settings", { autoUpdateEnabled: enabled });
+        if (response?.success) {
+            setAutoUpdateEnabled(response.settings.autoUpdateEnabled);
+            addSuccess(t("Automatic update setting saved"));
+        } else {
+            addError(response?.message || t("Failed to save automatic update settings"));
+        }
+    };
+
+    const saveAutoUpdateInterval = async () => {
+        const intervalDays = Number(autoUpdateIntervalDays);
+        if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 365) {
+            addError(t("Update interval must be between 1 and 365 days"));
+            return;
+        }
+
+        setSavingAutoUpdate(true);
+        const response = await api.post("/api/admin/settings", { autoUpdateIntervalDays: intervalDays });
+        setSavingAutoUpdate(false);
+        if (!response?.success) return addError(response?.message || t("Failed to save automatic update settings"));
+        setAutoUpdateIntervalDays(String(response.settings.autoUpdateIntervalDays));
+        addSuccess(t("Automatic update setting saved"));
     };
 
     const updateDefaultLanguage = async (language) => {
@@ -575,6 +605,30 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                 ]}
                             />
                         </label>
+                    </div>
+                    <div className={styles.card}>
+                        <h4>{t("Automatic Updates")}</h4>
+                        <p className={styles.cardDescription}>{t("Check official Cloud GitHub releases automatically. Updates wait for active file transfers, then allow a 20-minute cooldown before restarting.")}</p>
+                        <label>
+                            <input type="checkbox" checked={autoUpdateEnabled} onChange={(event) => updateAutoUpdateEnabled(event.target.checked)} />
+                            {t("Enable automatic updates")}
+                        </label>
+                        <div className={styles.fields}>
+                            <label>
+                                {t("Check for updates every (days)")}
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="365"
+                                    step="1"
+                                    value={autoUpdateIntervalDays}
+                                    onChange={(event) => setAutoUpdateIntervalDays(event.target.value)}
+                                />
+                            </label>
+                        </div>
+                        <button type="button" onClick={saveAutoUpdateInterval} disabled={savingAutoUpdate} className={styles.primaryButton}>
+                            <Save size={16} /> {savingAutoUpdate ? t("Saving...") : t("Save Update Interval")}
+                        </button>
                     </div>
                     <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("auth")}>
                         <KeyRound size={24} />

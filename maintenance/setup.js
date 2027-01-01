@@ -1,13 +1,13 @@
-// setup.js
+// maintenance/setup.js
 
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
-const projectRoot = __dirname;
+const projectRoot = path.resolve(__dirname, '..');
 const envPath = path.join(projectRoot, '.env');
-const envExamplePath = path.join(projectRoot, '.env.example');
+const envExamplePath = path.join(__dirname, '.env.example');
 
 function quoteForCmd(value) {
     const stringValue = String(value);
@@ -390,7 +390,7 @@ async function main() {
     prepareStorageDirectories();
 
     console.log('Preparing the database and Prisma client...');
-    await run(process.execPath, ['dbsetup.js'], {
+    await run(process.execPath, [path.join('maintenance', 'dbsetup.js')], {
         env: { ...process.env, CLOUD_SETUP_PACKAGE_MANAGER: packageManager },
         shell: false,
     });
