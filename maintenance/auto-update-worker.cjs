@@ -255,12 +255,13 @@ async function installRelease({
     runtime,
     runtimeArgs,
     packageManager,
+    offline,
     release,
     resultPath,
     state
 }) {
     const backupRoot = path.join(stageRoot, "backup");
-    const packageEnv = { ...process.env };
+    const packageEnv = { ...process.env, CLOUD_SETUP_PACKAGE_MANAGER: packageManager };
     const runtimeBackupPaths = [
         ["node_modules", "node_modules"],
         [".next", "next-build"],
@@ -344,6 +345,16 @@ async function installRelease({
         });
     }
 
+    if (offline) {
+        await fs.unlink(resultPath).catch((error) => {
+            if (error.code !== "ENOENT") console.error("Could not remove offline update result:", error);
+        });
+        await fs.unlink(`${resultPath}.failed`).catch((error) => {
+            if (error.code !== "ENOENT") console.error("Could not clear previous failed update marker:", error);
+        });
+        return { updatedApp: null };
+    }
+
     const appEnv = {
         ...process.env,
         CLOUD_AUTO_UPDATE_RESULT_FILE: resultPath
@@ -397,8 +408,9 @@ async function main() {
     const release = JSON.parse(process.env.CLOUD_UPDATE_RELEASE || "{}");
     const packageManager = process.env.CLOUD_UPDATE_PACKAGE_MANAGER;
     const resultPath = process.env.CLOUD_UPDATE_RESULT_FILE;
+    const offline = process.env.CLOUD_UPDATE_MODE === "offline";
 
-    if (!Number.isInteger(parentPid) || parentPid <= 0 || !runtime || !resultPath ||
+    if ((!offline && (!Number.isInteger(parentPid) || parentPid <= 0)) || !runtime || !resultPath ||
         !["bun", "npm"].includes(packageManager) || typeof release.archiveUrl !== "string") {
         throw new Error("Automatic update worker received invalid startup parameters");
     }
@@ -426,9 +438,11 @@ async function main() {
         await run("tar", ["-xzf", archivePath, "-C", sourceRoot, "--strip-components=1"], { stdio: "inherit" });
         await writeResult(resultPath, { status: "prepared", version: release.version });
 
-        process.kill(parentPid, "SIGTERM");
-        await waitForParentExit(parentPid);
-        parentStopped = true;
+        if (!offline) {
+            process.kill(parentPid, "SIGTERM");
+            await waitForParentExit(parentPid);
+            parentStopped = true;
+        }
 
         const result = await installRelease({
             appRoot,
@@ -437,6 +451,7 @@ async function main() {
             runtime,
             runtimeArgs,
             packageManager,
+            offline,
             release,
             resultPath,
             state
@@ -465,7 +480,7 @@ async function main() {
             .catch((markerError) => {
                 console.error("Could not save failed release marker:", markerError);
             });
-        if (parentStopped) {
+        if (parentStopped && !offline) {
             try {
                 const oldEnv = { ...process.env, CLOUD_AUTO_UPDATE_RESULT_FILE: resultPath };
                 const oldApp = await startApp(runtime, runtimeArgs, appRoot, oldEnv);
@@ -474,7 +489,7 @@ async function main() {
             } catch (restartError) {
                 failureMessage += `; recovery server could not start: ${restartError.message}`;
             }
-        } else if (await pidIsRunning(parentPid).catch(() => false)) {
+        } else if (!offline && await pidIsRunning(parentPid).catch(() => false)) {
             failureMessage += "; the existing Cloud process was left running";
         }
 
@@ -498,6 +513,7 @@ async function main() {
                 console.error("Could not remove rolled-back update staging files:", cleanupError);
             });
         }
+        process.exitCode = 1;
     } finally {
         if (lockHandle) await lockHandle.close().catch(() => {});
         if (lockHandle) {
@@ -516,11 +532,19 @@ async function main() {
 main().catch(async (error) => {
     const resultPath = process.env.CLOUD_UPDATE_RESULT_FILE;
     if (resultPath) {
-        await writeResult(resultPath, {
+        const result = {
             status: "failed",
-            version: process.env.CLOUD_UPDATE_RELEASE ? JSON.parse(process.env.CLOUD_UPDATE_RELEASE).version : "unknown",
-            message: error?.message || String(error)
-        }).catch(() => {});
+            version: "unknown",
+            message: error?.message || String(error),
+            failedAt: new Date().toISOString()
+        };
+        try {
+            result.version = JSON.parse(process.env.CLOUD_UPDATE_RELEASE || "{}").version || "unknown";
+            await fs.writeFile(`${resultPath}.failed`, JSON.stringify({ version: result.version }), "utf8");
+            await writeResult(resultPath, result);
+        } catch (writeError) {
+            console.error("Could not save automatic update failure state:", writeError);
+        }
     }
     console.error("Automatic update worker failed:", error);
     process.exitCode = 1;

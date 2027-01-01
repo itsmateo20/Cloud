@@ -28,7 +28,8 @@
         "start2": "cross-env NODE_ENV=production node server.js",
         "setup": "node maintenance/setup.js",
         "uninstall": "node maintenance/uninstall.js",
-        "dbsetup": "node maintenance/dbsetup.js"
+        "dbsetup": "node maintenance/dbsetup.js",
+        "update": "node maintenance/update.js"
     },
     "dependencies": {
         "@monaco-editor/react": "^4.7.0",
