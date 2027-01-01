@@ -54,7 +54,8 @@ async function assertCloudIsStopped() {
     try {
         await fetch(getHealthUrl(), { signal: AbortSignal.timeout(3000) });
     } catch (error) {
-        if (error.cause?.code === "ECONNREFUSED") return;
+        const errorCodes = [error.code, error.cause?.code, error.cause?.cause?.code];
+        if (errorCodes.includes("ECONNREFUSED") || /\bECONNREFUSED\b/i.test(error.message || "")) return;
         throw new Error(`Could not confirm Cloud is stopped: ${error.message}`);
     }
     throw new Error("Cloud is responding locally. Stop the server before running the offline update.");
