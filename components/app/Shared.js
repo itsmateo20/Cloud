@@ -11,6 +11,7 @@ import ConfirmModal from "@/components/app/ConfirmModal";
 import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./Shared.module.css";
 import { getCurrentLocale } from "@/lib/locale";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 function encodePasscode(passcode) {
     const value = String(passcode || "");
@@ -32,9 +33,9 @@ function passcodeQuery(passcode) {
 
 function SharedItemVisual({ item, token, passcode, size, variant }) {
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
-    const extension = item.name.split(".").pop()?.toLowerCase();
-    const isImage = item.type === "file" && ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"].includes(extension);
-    const isVideo = item.type === "file" && ["mp4", "avi", "mov", "wmv", "webm", "mkv"].includes(extension);
+    const category = getMimeTypeCategory(item.name);
+    const isImage = item.type === "file" && category === "image";
+    const isVideo = item.type === "file" && category === "video";
 
     useEffect(() => {
         setThumbnailFailed(false);

@@ -9,7 +9,7 @@ import sharp from "sharp";
 import fsSync from 'fs';
 import { resolveUserUploadPath } from "@/lib/paths";
 import { verifyFolderOwnership } from "@/lib/folderAuth";
-import { RAW_IMAGE_EXTENSIONS } from "@/lib/mimeTypes";
+import { getMimeType, getMimeTypeCategory, RAW_IMAGE_EXTENSIONS } from "@/lib/mimeTypes";
 import { Readable } from "stream";
 
 export async function POST(req) {
@@ -107,7 +107,6 @@ export async function GET(req) {
             return NextResponse.json({ error: "File not found" }, { status: 404 });
         }
 
-        const fileExtension = path.extname(filePath).toLowerCase();
         const stat = await fs.stat(fullPath);
         const sourceMTimeMs = stat.mtimeMs;
         const etag = `"${sourceMTimeMs}-img-${targetSize}"`;
@@ -116,10 +115,11 @@ export async function GET(req) {
         if (ifNoneMatch && ifNoneMatch === etag) {
             return new NextResponse(null, { status: 304, headers: { 'ETag': etag } });
         }
-        const isImage = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.avif'].includes(fileExtension);
-        const isVideo = ['.mp4', '.avi', '.mov', '.wmv', '.webm', '.mkv', '.m4v', '.3gp', '.3g2', '.mpg', '.mpeg', '.mts', '.m2ts'].includes(fileExtension);
-        const isSvg = fileExtension === '.svg';
-        const isRawImage = RAW_IMAGE_EXTENSIONS.includes(fileExtension.slice(1));
+        const fileCategory = getMimeTypeCategory(fullPath);
+        const isImage = fileCategory === 'image';
+        const isVideo = fileCategory === 'video';
+        const isSvg = getMimeType(fullPath) === 'image/svg+xml';
+        const isRawImage = fileCategory === 'raw';
 
         if (isRawImage) {
             const thumbnailsDir = path.join(/*turbopackIgnore: true*/ resolveUserUploadPath(userId).basePath, '.thumbnails');

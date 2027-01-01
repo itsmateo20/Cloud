@@ -27,32 +27,6 @@ function decodePasscodeFromQuery(url) {
     return url.searchParams.get("passcode") || "";
 }
 
-function getMime(ext) {
-    const mimeTypes = {
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".png": "image/png",
-        ".gif": "image/gif",
-        ".webp": "image/webp",
-        ".svg": "image/svg+xml",
-        ".bmp": "image/bmp",
-        ".mp4": "video/mp4",
-        ".webm": "video/webm",
-        ".ogg": "video/ogg",
-        ".mov": "video/quicktime",
-        ".mkv": "video/x-matroska",
-        ".avi": "video/x-msvideo",
-        ".wmv": "video/x-ms-wmv",
-        ".pdf": "application/pdf",
-        ".txt": "text/plain; charset=utf-8",
-        ".md": "text/markdown; charset=utf-8",
-        ".json": "application/json; charset=utf-8",
-        ".xml": "application/xml; charset=utf-8",
-        ".csv": "text/csv; charset=utf-8"
-    };
-    return mimeTypes[ext] || "application/octet-stream";
-}
-
 export async function GET(req, { params }) {
     try {
         const { token } = await params;

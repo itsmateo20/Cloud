@@ -12,7 +12,7 @@ import { api } from '@/utils/api';
 import { withBasePath } from '@/lib/basePath';
 import { useIsMobile } from '@/utils/useIsMobile';
 import { rawImageDataToJpegBlob } from '@/utils/rawPreview';
-import { getMimeType, RAW_IMAGE_EXTENSIONS } from '@/lib/mimeTypes';
+import { getCodeLanguage, getMimeType, getMimeTypeCategory } from '@/lib/mimeTypes';
 import { getCurrentLocale } from "@/lib/locale";
 import { useLanguage } from "@/context/LanguageProvider";
 import { useModalEscape } from "./useModalEscape";
@@ -471,31 +471,6 @@ export function FileViewer({
         if (!response.ok) throw new Error('Failed to cache RAW photo thumbnail');
         onRawThumbnailReady?.();
     }, [onRawThumbnailReady]);
-    const getVideoMimeType = (filename) => {
-        const ext = (filename || '').split('.').pop()?.toLowerCase();
-        switch (ext) {
-            case 'mp4':
-            case 'm4v':
-                return 'video/mp4';
-            case 'webm':
-                return 'video/webm';
-            case 'ogg':
-                return 'video/ogg';
-            case 'mov':
-                return 'video/quicktime';
-            case 'avi':
-                return 'video/avi';
-            case 'wmv':
-                return 'video/x-ms-wmv';
-            case 'flv':
-                return 'video/x-flv';
-            case 'mkv':
-                return 'video/x-matroska';
-            default:
-                return 'video/mp4';
-        }
-    };
-
     const releaseMediaResources = useCallback(() => {
         if (videoRef.current) {
             try {
@@ -505,7 +480,6 @@ export function FileViewer({
             } catch {
             }
         }
-
         preloadVideoElementsRef.current.forEach((video) => {
             try {
                 video.pause?.();
@@ -950,31 +924,10 @@ export function FileViewer({
 
     const getFileType = (filename) => {
         if (!filename) return 'unknown';
-
-        const ext = filename.split('.').pop()?.toLowerCase();
-
-        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif'].includes(ext)) {
-            return 'image';
-        }
-        if (['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts'].includes(ext)) {
-            return 'video';
-        }
-        if (['mp3', 'wav', 'flac', 'aac', 'acc', 'm4a', 'm4b', 'oga', 'opus', 'wma', 'aif', 'aiff'].includes(ext)) {
-            return 'audio';
-        }
-        if (RAW_IMAGE_EXTENSIONS.includes(ext)) {
-            return 'raw';
-        }
-        if (['txt', 'md', 'json', 'xml', 'csv', 'log'].includes(ext)) {
-            return 'text';
-        }
-        if (['js', 'jsx', 'ts', 'tsx', 'html', 'htm', 'css', 'scss', 'sass', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'php', 'rb', 'go', 'rs', 'swift', 'sql', 'sh', 'bash', 'ps1', 'yml', 'yaml', 'toml', 'ini', 'cfg'].includes(ext)) {
-            return 'code';
-        }
-        if (ext === 'pdf') {
-            return 'pdf';
-        }
-        return 'unknown';
+        const category = getMimeTypeCategory(filename);
+        return ['image', 'video', 'audio', 'raw', 'text', 'code', 'pdf'].includes(category)
+            ? category
+            : 'unknown';
     };
 
     const loadFileContent = async (file) => {
@@ -1140,56 +1093,16 @@ export function FileViewer({
     const getPrismLanguage = (filename) => {
         if (!filename) return 'text';
 
-        const ext = filename.split('.').pop()?.toLowerCase();
-        const languageMap = {
-            'js': 'javascript',
-            'jsx': 'jsx',
-            'ts': 'typescript',
-            'tsx': 'tsx',
-            'html': 'markup',
-            'htm': 'markup',
-            'css': 'css',
-            'scss': 'scss',
-            'sass': 'scss',
-            'py': 'python',
-            'java': 'java',
-            'c': 'c',
-            'cpp': 'cpp',
-            'cc': 'cpp',
-            'cxx': 'cpp',
-            'h': 'c',
-            'hpp': 'cpp',
-            'cs': 'csharp',
-            'php': 'text',
-            'rb': 'ruby',
-            'go': 'go',
-            'rs': 'rust',
-            'swift': 'swift',
-            'kt': 'kotlin',
-            'scala': 'scala',
-            'sql': 'sql',
-            'sh': 'bash',
-            'bash': 'bash',
-            'ps1': 'powershell',
-            'yml': 'yaml',
-            'yaml': 'yaml',
-            'json': 'json',
-            'xml': 'markup',
-            'md': 'markdown',
-            'markdown': 'markdown',
-            'toml': 'ini',
-            'ini': 'ini',
-            'cfg': 'ini',
-            'txt': 'text',
-            'log': 'text',
-            'lua': 'lua',
-            'perl': 'perl',
-            'pl': 'perl'
-        };
+        const codeLanguage = getCodeLanguage(filename);
+        const mimeType = getMimeType(filename);
+        let language = codeLanguage;
+        if (mimeType === 'text/jsx') language = 'jsx';
+        else if (mimeType === 'text/tsx') language = 'tsx';
+        else if (codeLanguage === 'html' || codeLanguage === 'xml') language = 'markup';
+        else if (codeLanguage === 'shell') language = 'bash';
+        else if (codeLanguage === 'plaintext') language = 'text';
 
-        const language = languageMap[ext] || 'text';
         if (language !== 'text' && !Prism.languages[language]) {
-
             return 'text';
         }
 
@@ -1331,26 +1244,17 @@ export function FileViewer({
 
     const isEditableFile = (filename) => {
         if (!filename) return false;
-        const ext = filename.split('.').pop()?.toLowerCase();
-        const editableExtensions = [
-            'js', 'jsx', 'ts', 'tsx', 'html', 'htm', 'css', 'scss', 'sass',
-            'py', 'java', 'c', 'cpp', 'h', 'cs', 'php', 'rb', 'go', 'rs',
-            'swift', 'sql', 'sh', 'bash', 'ps1', 'yml', 'yaml', 'json', 'xml',
-            'md', 'markdown', 'txt', 'toml', 'ini', 'cfg'
-        ];
-        return editableExtensions.includes(ext);
+        return ['code', 'text'].includes(getMimeTypeCategory(filename));
     };
 
     const isHtmlFile = (filename) => {
         if (!filename) return false;
-        const ext = filename.split('.').pop()?.toLowerCase();
-        return ext === 'html' || ext === 'htm';
+        return getMimeType(filename) === 'text/html';
     };
 
     const isMarkdownFile = (filename) => {
         if (!filename) return false;
-        const ext = filename.split('.').pop()?.toLowerCase();
-        return ext === 'md' || ext === 'markdown';
+        return getMimeType(filename) === 'text/markdown';
     };
 
     const getMarkdownPreviewDocument = (markdown) => {
@@ -1602,7 +1506,7 @@ export function FileViewer({
                                 }}
                                 onClick={handleVideoClick}
                             >
-                                <source src={getStreamUrl(currentFile)} type={getVideoMimeType(currentFile?.name)} />
+                                <source src={getStreamUrl(currentFile)} type={getMimeType(currentFile.name)} />
                                 <source src={getStreamUrl(currentFile)} type="video/x-msvideo" />
                                 Your browser does not support the video tag.
                             </video>
@@ -2613,22 +2517,3 @@ export function FileViewer({
         </>
     );
 }
-
-const getVideoMimeType = (filename) => {
-    if (!filename) return 'video/mp4';
-
-    const ext = filename.split('.').pop()?.toLowerCase();
-    const mimeTypes = {
-        'mp4': 'video/mp4',
-        'webm': 'video/webm',
-        'ogg': 'video/ogg',
-        'avi': 'video/x-msvideo',
-        'mov': 'video/quicktime',
-        'wmv': 'video/x-ms-wmv',
-        'mkv': 'video/x-matroska',
-        'm4v': 'video/mp4',
-        'flv': 'video/x-flv'
-    };
-
-    return mimeTypes[ext] || 'video/mp4';
-};

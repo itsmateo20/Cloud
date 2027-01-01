@@ -4,11 +4,12 @@
 
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import styles from './FilePropertiesModal.module.css';
-import { X, Copy, Star, FileText, Image, Video, Music, Archive, Camera } from 'lucide-react';
+import { X, Copy, Star, FileText, FileSpreadsheet, Image, Video, Music, Archive, Camera } from 'lucide-react';
 import { useIsMobile } from '@/utils/useIsMobile';
 import { getCurrentLocale } from "@/lib/locale";
 import { useLanguage } from "@/context/LanguageProvider";
 import { useModalEscape } from "./useModalEscape";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 const FILE_TYPE_TRANSLATION_KEYS = {
     folder: 'File folder',
@@ -18,8 +19,12 @@ const FILE_TYPE_TRANSLATION_KEYS = {
     'raw image': 'Raw Image',
     video: 'Video',
     audio: 'Audio',
+    pdf: 'PDF Document',
     document: 'Document',
+    spreadsheet: 'Spreadsheet',
+    presentation: 'Presentation',
     code: 'Code',
+    text: 'Text Document',
     archive: 'Archive',
     executable: 'Executable',
     other: 'Other',
@@ -36,42 +41,22 @@ function formatSize(size) {
 
 function getFileIcon(filename, isDirectory) {
     if (isDirectory) return null;
-    const ext = filename?.split('.').pop()?.toLowerCase();
-    if (!ext) return <FileText size={16} />;
-
-    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) return <Image size={16} />;
-    if (['nef', 'cr2', 'arw', 'dng', 'raf', 'rw2', 'orf', 'srw', 'pef', 'x3f', '3fr', 'erf', 'sr2', 'kdc', 'mef', 'mos', 'bay', 'rwl', 'raw'].includes(ext)) return <Camera size={16} />;
-    if (['mp4', 'avi', 'mov', 'webm', 'mkv', 'wmv', 'flv'].includes(ext)) return <Video size={16} />;
-    if (['mp3', 'wav', 'ogg', 'flac', 'm4a', 'm4b', 'aac', 'acc', 'oga', 'opus', 'wma', 'aif', 'aiff'].includes(ext)) return <Music size={16} />;
-    if (['zip', 'rar', '7z', 'tar', 'gz', 'bz2'].includes(ext)) return <Archive size={16} />;
-    return <FileText size={16} />;
-}
-
-function getMimeTypeCategory(filename) {
-    if (!filename) return 'Unknown';
-    const ext = filename.split('.').pop()?.toLowerCase();
-    if (!ext) return 'Unknown';
-
-    const categories = {
-        image: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico', 'tiff'],
-        raw: ['nef', 'cr2', 'arw', 'dng', 'raf', 'rw2', 'orf', 'srw', 'pef', 'x3f', '3fr', 'erf', 'sr2', 'kdc', 'mef', 'mos', 'bay', 'rwl', 'raw'],
-        video: ['mp4', 'avi', 'mov', 'webm', 'mkv', 'wmv', 'flv', 'm4v', '3gp'],
-        audio: ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'm4b', 'aac', 'acc', 'oga', 'opus', 'wma', 'aif', 'aiff'],
-        document: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'rtf'],
-        code: ['js', 'jsx', 'ts', 'tsx', 'html', 'css', 'json', 'xml', 'py', 'java', 'c', 'cpp'],
-        archive: ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'],
-        executable: ['exe', 'msi', 'dmg', 'pkg', 'deb', 'rpm']
-    };
-
-    for (const [category, extensions] of Object.entries(categories)) {
-        if (extensions.includes(ext)) {
-            if (category === 'raw') {
-                return 'Raw Image';
-            }
-            return category.charAt(0).toUpperCase() + category.slice(1);
-        }
+    switch (getMimeTypeCategory(filename)) {
+        case 'image':
+            return <Image size={16} />;
+        case 'raw':
+            return <Camera size={16} />;
+        case 'video':
+            return <Video size={16} />;
+        case 'audio':
+            return <Music size={16} />;
+        case 'archive':
+            return <Archive size={16} />;
+        case 'spreadsheet':
+            return <FileSpreadsheet size={16} />;
+        default:
+            return <FileText size={16} />;
     }
-    return 'Other';
 }
 
 export default function FilePropertiesModal({ open, items = [], onClose }) {

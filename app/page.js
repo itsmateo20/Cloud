@@ -33,6 +33,7 @@ import { normalizeRelativeUploadPath } from "@/utils/uploadPath";
 import { uploadFile as uploadLargeFile } from "@/utils/uploadUtils";
 import { useIsMobile } from "@/utils/useIsMobile";
 import { withBasePath } from "@/lib/basePath";
+import { getMimeType, getMimeTypeCategory } from "@/lib/mimeTypes";
 
 import { Resizable } from "re-resizable";
 import {
@@ -742,8 +743,7 @@ export default function Page() {
     const [imageLoading, setImageLoading] = useState(false);
     const [thumbError, setThumbError] = useState(false);
     const thumbnail = getFileThumbnail(file);
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    const isGif = ext === 'gif';
+    const isGif = getMimeType(file.name) === 'image/gif';
 
     useEffect(() => {
       if (thumbnail) {
@@ -814,67 +814,26 @@ export default function Page() {
   };
 
   const getFileIcon = (filename) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    switch (ext) {
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'gif':
-      case 'bmp':
-      case 'webp':
+    switch (getMimeTypeCategory(filename)) {
+      case 'image':
         return <ImageIcon size={22} />;
-      case 'pdf':
-        return <FileText size={22} />;
-      case 'doc':
-      case 'docx':
-        return <FileText size={22} />;
-      case 'xls':
-      case 'xlsx':
-        return <FileSpreadsheet size={22} />;
-      case 'txt':
-        return <FileText size={22} />;
-      case 'zip':
-      case 'rar':
-        return <Archive size={22} />;
-      case 'mp4':
-      case 'avi':
-      case 'mov':
-      case 'webm':
-      case 'mkv':
-        return <Video size={22} />;
-      case 'mp3':
-      case 'wav':
-      case 'flac':
-      case 'm4a':
-      case 'm4b':
-      case 'aac':
-      case 'acc':
-      case 'oga':
-      case 'opus':
-      case 'wma':
-      case 'aif':
-      case 'aiff':
-        return <Music size={22} />;
-      case 'nef':
-      case 'cr2':
-      case 'arw':
-      case 'dng':
-      case 'raf':
-      case 'rw2':
-      case 'orf':
-      case 'srw':
-      case 'pef':
-      case 'x3f':
-      case '3fr':
-      case 'erf':
-      case 'sr2':
-      case 'kdc':
-      case 'mef':
-      case 'mos':
-      case 'bay':
-      case 'rwl':
       case 'raw':
         return <Camera size={22} />;
+      case 'pdf':
+      case 'document':
+      case 'presentation':
+        return <FileText size={22} />;
+      case 'spreadsheet':
+        return <FileSpreadsheet size={22} />;
+      case 'archive':
+        return <Archive size={22} />;
+      case 'video':
+        return <Video size={22} />;
+      case 'audio':
+        return <Music size={22} />;
+      case 'text':
+      case 'code':
+        return <FileText size={22} />;
       default:
         return <Paperclip size={22} />;
     }
@@ -890,16 +849,14 @@ export default function Page() {
 
     const thumbnailSize = resolveThumbnailSizeParam(thumbnailResolution);
 
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    const isImage = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext);
-    const isVideo = ['mp4', 'avi', 'mov', 'webm', 'mkv', 'wmv'].includes(ext);
+    const category = getMimeTypeCategory(file.name);
 
-    if (isImage) {
+    if (category === 'image') {
       const thumbnailUrl = withBasePath(`/api/files/thumbnail?path=${encodeURIComponent(normalizedPath)}&size=${thumbnailSize}`);
       return thumbnailUrl;
     }
 
-    if (isVideo) {
+    if (category === 'video') {
       const thumbnailUrl = withBasePath(`/api/files/video-thumbnail?path=${encodeURIComponent(normalizedPath)}&size=${thumbnailSize}`);
       return thumbnailUrl;
     }

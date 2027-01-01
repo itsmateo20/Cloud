@@ -10,6 +10,7 @@ import sharp from "sharp";
 import { getSession } from "@/lib/session";
 import { canAccessShare, ensureShareTables, getShareByToken } from "@/lib/shares";
 import { normalizeRelativeUploadPath } from "@/utils/uploadPath";
+import { getMimeType, getMimeTypeCategory } from "@/lib/mimeTypes";
 
 function decodePasscodeFromQuery(url) {
     const encoded = url.searchParams.get("pc") || "";
@@ -87,11 +88,11 @@ export async function GET(req, { params }) {
         }
         const fullPath = itemResolution.resolvedPath;
 
-        const fileExtension = path.extname(fullPath).toLowerCase();
-        const isImage = [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg"].includes(fileExtension);
-        const isVideo = [".mp4", ".avi", ".mov", ".wmv", ".webm", ".mkv"].includes(fileExtension);
+        const fileCategory = getMimeTypeCategory(fullPath);
+        const isImage = fileCategory === "image";
+        const isVideo = fileCategory === "video";
 
-        if (fileExtension === ".svg") {
+        if (getMimeType(fullPath) === "image/svg+xml") {
             const svg = await fs.readFile(/*turbopackIgnore: true*/ fullPath, "utf-8");
             return new NextResponse(svg, {
                 headers: { "Content-Type": "image/svg+xml", "Cache-Control": "private, max-age=120" }

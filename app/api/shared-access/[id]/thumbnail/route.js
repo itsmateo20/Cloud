@@ -8,9 +8,7 @@ import sharp from "sharp";
 import { getSession } from "@/lib/session";
 import { getUserUploadPath, resolvePathWithinBase } from "@/lib/paths";
 import { canAccessSharedFolder } from "@/lib/sharedAccess";
-
-const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg"]);
-const videoExtensions = new Set([".mp4", ".avi", ".mov", ".wmv", ".webm", ".mkv"]);
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 export async function GET(req, { params }) {
     const session = await getSession();
@@ -60,8 +58,8 @@ export async function GET(req, { params }) {
     if (!stat.isFile()) {
         return NextResponse.json({ success: false, code: "file_not_found" }, { status: 404 });
     }
-    const extension = path.extname(target.resolvedPath).toLowerCase();
-    if (!imageExtensions.has(extension) && !videoExtensions.has(extension)) {
+    const fileCategory = getMimeTypeCategory(target.resolvedPath);
+    if (!["image", "video"].includes(fileCategory)) {
         return NextResponse.json({ success: false, code: "unsupported_thumbnail" }, { status: 400 });
     }
 
@@ -70,7 +68,7 @@ export async function GET(req, { params }) {
         return new NextResponse(null, { status: 304, headers: { ETag: etag } });
     }
 
-    if (videoExtensions.has(extension)) {
+    if (fileCategory === "video") {
         const thumbnailsDir = path.join(/*turbopackIgnore: true*/ userFolder, ".thumbnails");
         const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, `${target.relativePath}.video.${targetSize}.jpg`);
         await fs.mkdir(path.dirname(cacheFile), { recursive: true });

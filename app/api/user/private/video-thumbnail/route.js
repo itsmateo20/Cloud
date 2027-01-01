@@ -7,6 +7,7 @@ import { spawn } from "child_process";
 import { getSession } from "@/lib/session";
 import { getUserUploadPath } from "@/lib/paths";
 import { isPrivateAccess } from "@/lib/privateAccess";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 export async function GET(req) {
     const session = await getSession();
@@ -33,8 +34,7 @@ export async function GET(req) {
         return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
     }
 
-    const allowed = [".mp4", ".webm", ".mov", ".mkv", ".avi", ".wmv"];
-    if (!allowed.includes(path.extname(target).toLowerCase())) {
+    if (getMimeTypeCategory(target) !== "video") {
         return NextResponse.json({ success: false, code: "unsupported_video_type" }, { status: 400 });
     }
 

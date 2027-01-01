@@ -7,6 +7,7 @@ import { Editor } from '@monaco-editor/react';
 import { api } from '@/utils/api';
 import styles from './CodeEditor.module.css';
 import { marked } from 'marked';
+import { getCodeLanguage, getMimeType } from '@/lib/mimeTypes';
 import Prism from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-markdown';
@@ -43,8 +44,7 @@ export function CodeEditor({
     });
 
     useEffect(() => {
-        const ext = file.name.split('.').pop()?.toLowerCase();
-        setIsMarkdown(ext === 'md' || ext === 'markdown');
+        setIsMarkdown(getMimeType(file.name) === 'text/markdown');
         document.body.style.overflow = 'hidden';
         document.body.style.paddingTop = '0';
 
@@ -81,88 +81,7 @@ export function CodeEditor({
     }, [hasChanges]);
 
     const getLanguage = (filename) => {
-        const ext = filename.split('.').pop()?.toLowerCase();
-        const languageMap = {
-            'js': 'javascript',
-            'jsx': 'javascript',
-            'ts': 'typescript',
-            'tsx': 'typescript',
-            'html': 'html',
-            'htm': 'html',
-            'css': 'css',
-            'scss': 'scss',
-            'sass': 'scss',
-            'less': 'less',
-            'py': 'python',
-            'java': 'java',
-            'c': 'c',
-            'cpp': 'cpp',
-            'cc': 'cpp',
-            'cxx': 'cpp',
-            'h': 'c',
-            'hpp': 'cpp',
-            'cs': 'csharp',
-            'php': 'php',
-            'rb': 'ruby',
-            'go': 'go',
-            'rs': 'rust',
-            'swift': 'swift',
-            'kt': 'kotlin',
-            'scala': 'scala',
-            'sql': 'sql',
-            'sh': 'shell',
-            'bash': 'shell',
-            'zsh': 'shell',
-            'fish': 'shell',
-            'ps1': 'powershell',
-            'psm1': 'powershell',
-            'yml': 'yaml',
-            'yaml': 'yaml',
-            'json': 'json',
-            'xml': 'xml',
-            'md': 'markdown',
-            'markdown': 'markdown',
-            'txt': 'plaintext',
-            'log': 'plaintext',
-            'ini': 'ini',
-            'conf': 'ini',
-            'config': 'ini',
-            'dockerfile': 'dockerfile',
-            'r': 'r',
-            'R': 'r',
-            'dart': 'dart',
-            'lua': 'lua',
-            'perl': 'perl',
-            'pl': 'perl',
-            'vim': 'vim',
-            'coffee': 'coffeescript',
-            'proto': 'protobuf',
-            'graphql': 'graphql',
-            'gql': 'graphql',
-            'handlebars': 'handlebars',
-            'hbs': 'handlebars',
-            'mustache': 'handlebars',
-            'pug': 'pug',
-            'jade': 'pug',
-            'stylus': 'stylus',
-            'styl': 'stylus',
-            'clj': 'clojure',
-            'cljs': 'clojure',
-            'fs': 'fsharp',
-            'fsx': 'fsharp',
-            'ml': 'ocaml',
-            'mli': 'ocaml',
-            'pas': 'pascal',
-            'pp': 'pascal',
-            'asm': 'asm',
-            's': 'asm',
-            'bat': 'batch',
-            'cmd': 'batch',
-            'makefile': 'makefile',
-            'mk': 'makefile',
-            'cmake': 'cmake'
-        };
-        return languageMap[ext] || 'plaintext';
+        return getCodeLanguage(filename);
     };
 
     const renderMarkdown = async (markdownText) => {

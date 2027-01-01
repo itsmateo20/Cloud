@@ -4,7 +4,7 @@
 import React, { useRef, useState, useEffect, forwardRef, useImperativeHandle, useCallback, useMemo } from "react";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
-import { RAW_IMAGE_EXTENSIONS } from "@/lib/mimeTypes";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 import { getCurrentLocale } from "@/lib/locale";
 import { rawImageDataToJpegBlob } from "@/utils/rawPreview";
 import { downloadFile, downloadFolder, downloadPrivateFile } from "@/utils/downloadUtils";
@@ -20,14 +20,12 @@ import { useModalEscape } from "./useModalEscape";
 import {
     Image,
     FileText,
-    FileSpreadsheet,
     FolderClosed,
     Music,
     Video,
     Archive,
     File,
     Code,
-    FileJson,
     Camera,
     Star,
     MoreVertical
@@ -319,126 +317,56 @@ const formatDate = (date) => {
 };
 
 const getFileIcon = (filename, size = 16) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    if (RAW_IMAGE_EXTENSIONS.includes(ext)) return <Camera size={size} />;
-    switch (ext) {
-        case 'jpg':
-        case 'jpeg':
-        case 'png':
-        case 'gif':
-        case 'bmp':
-        case 'svg':
-        case 'webp':
-        case 'avif':
+    switch (getMimeTypeCategory(filename)) {
+        case 'image':
             return <Image size={size} />;
-        case 'pdf':
-            return <FileText size={size} />;
-        case 'doc':
-        case 'docx':
-            return <FileText size={size} />;
-        case 'xls':
-        case 'xlsx':
-            return <FileSpreadsheet size={size} />;
-        case 'txt':
-        case 'md':
-            return <FileText size={size} />;
-        case 'zip':
-        case 'rar':
-        case '7z':
-        case 'tar':
-        case 'gz':
-            return <Archive size={size} />;
-        case 'mp3':
-        case 'wav':
-        case 'flac':
-        case 'm4a':
-        case 'm4b':
-        case 'aac':
-        case 'acc':
-        case 'oga':
-        case 'opus':
-        case 'wma':
-        case 'aif':
-        case 'aiff':
+        case 'raw':
+            return <Camera size={size} />;
+        case 'audio':
             return <Music size={size} />;
-        case 'mp4':
-        case 'avi':
-        case 'mkv':
-        case 'webm':
-        case 'ogg':
-        case 'mov':
-        case 'wmv':
-        case 'flv':
+        case 'video':
             return <Video size={size} />;
-        case 'js':
-        case 'jsx':
-        case 'ts':
-        case 'tsx':
-        case 'html':
-        case 'htm':
-        case 'css':
-        case 'scss':
-        case 'sass':
-        case 'py':
-        case 'java':
-        case 'c':
-        case 'cpp':
-        case 'h':
-        case 'cs':
-        case 'php':
-        case 'rb':
-        case 'go':
-        case 'rs':
-        case 'swift':
-        case 'sql':
-        case 'sh':
-        case 'bash':
-        case 'ps1':
+        case 'archive':
+            return <Archive size={size} />;
+        case 'code':
             return <Code size={size} />;
-        case 'json':
-        case 'xml':
-        case 'yml':
-        case 'yaml':
-        case 'toml':
-        case 'ini':
-        case 'cfg':
-        case 'conf':
-            return <FileJson size={size} />;
+        case 'pdf':
+        case 'document':
+        case 'spreadsheet':
+        case 'presentation':
+        case 'text':
+            return <FileText size={size} />;
         default:
             return <File size={size} />;
     }
 };
 
 const getFileType = (filename) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    if (RAW_IMAGE_EXTENSIONS.includes(ext)) return 'Raw Image';
-    const types = {
-        'jpg': 'Image', 'jpeg': 'Image', 'png': 'Image', 'gif': 'Image', 'bmp': 'Image', 'svg': 'Image', 'webp': 'Image', 'avif': 'Image',
-        'mp4': 'Video', 'webm': 'Video', 'ogg': 'Video', 'avi': 'Video', 'mov': 'Video', 'wmv': 'Video', 'flv': 'Video', 'mkv': 'Video', 'm4v': 'Video', '3gp': 'Video', '3g2': 'Video', 'mpg': 'Video', 'mpeg': 'Video', 'mts': 'Video', 'm2ts': 'Video',
-        'mp3': 'Audio', 'wav': 'Audio', 'flac': 'Audio', 'm4a': 'Audio', 'm4b': 'Audio', 'aac': 'Audio', 'acc': 'Audio', 'oga': 'Audio', 'opus': 'Audio', 'wma': 'Audio', 'aif': 'Audio', 'aiff': 'Audio',
-        'pdf': 'PDF Document', 'doc': 'Word Document', 'docx': 'Word Document', 'xls': 'Excel Spreadsheet', 'xlsx': 'Excel Spreadsheet',
-        'ppt': 'PowerPoint', 'pptx': 'PowerPoint', 'txt': 'Text Document', 'rtf': 'Rich Text Document',
-        'js': 'JavaScript', 'jsx': 'React JSX', 'ts': 'TypeScript', 'tsx': 'TypeScript JSX', 'html': 'HTML Document',
-        'css': 'CSS Stylesheet', 'scss': 'SCSS Stylesheet', 'sass': 'Sass Stylesheet', 'py': 'Python', 'java': 'Java',
-        'c': 'C Source', 'cpp': 'C++ Source', 'h': 'Header File', 'cs': 'C# Source', 'php': 'PHP', 'rb': 'Ruby',
-        'go': 'Go Source', 'rs': 'Rust Source', 'swift': 'Swift Source', 'sql': 'SQL Script',
-        'zip': 'ZIP Archive', 'rar': 'RAR Archive', '7z': '7-Zip Archive', 'tar': 'TAR Archive', 'gz': 'Gzip Archive',
-        'json': 'JSON File', 'xml': 'XML File', 'yml': 'YAML File', 'yaml': 'YAML File', 'toml': 'TOML File',
-        'ini': 'Configuration File', 'cfg': 'Configuration File', 'conf': 'Configuration File'
+    const category = getMimeTypeCategory(filename);
+    const fileTypeLabels = {
+        image: 'Image',
+        raw: 'Raw Image',
+        video: 'Video',
+        audio: 'Audio',
+        pdf: 'PDF Document',
+        document: 'Document',
+        spreadsheet: 'Spreadsheet',
+        presentation: 'Presentation',
+        archive: 'Archive',
+        code: 'Code',
+        text: 'Text Document'
     };
-    return types[ext] || 'File';
+    return fileTypeLabels[category] || 'File';
 };
 
 const isImage = (filename) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif'].includes(ext);
+    return getMimeTypeCategory(filename) === 'image';
 };
 
-const isRawImage = (filename) => RAW_IMAGE_EXTENSIONS.includes(filename.split('.').pop()?.toLowerCase());
+const isRawImage = (filename) => getMimeTypeCategory(filename) === 'raw';
 
 const isVideo = (filename) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    return ['mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts'].includes(ext);
+    return getMimeTypeCategory(filename) === 'video';
 };
 
 let getPreviewUrl = (file, currentPath) => null;
@@ -1962,19 +1890,7 @@ const FileList = forwardRef(({
     }, [clearMarqueeSelection, files, folders, getMarqueeTargetItems, mobile, selectedItems]);
 
     const isViewableFile = (filename) => {
-        const ext = filename.split('.').pop()?.toLowerCase();
-        const viewableExtensions = [
-            'jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'avif',
-            'mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'm4v', '3gp', '3g2', 'mpg', 'mpeg', 'mts', 'm2ts',
-            'mp3', 'wav', 'flac', 'm4a', 'm4b', 'aac', 'acc', 'oga', 'opus', 'wma', 'aif', 'aiff',
-            ...RAW_IMAGE_EXTENSIONS,
-            'txt', 'md', 'json', 'xml', 'csv', 'log',
-            'js', 'jsx', 'ts', 'tsx', 'html', 'htm', 'css', 'scss', 'sass',
-            'py', 'java', 'c', 'cpp', 'h', 'cs', 'php', 'rb', 'go', 'rs',
-            'swift', 'sql', 'sh', 'bash', 'ps1', 'yml', 'yaml', 'toml', 'ini', 'cfg',
-            'pdf', 'docx'
-        ];
-        return viewableExtensions.includes(ext);
+        return ['image', 'video', 'audio', 'raw', 'text', 'code', 'pdf'].includes(getMimeTypeCategory(filename));
     };
 
     const openFileViewer = (file) => {

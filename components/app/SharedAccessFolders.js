@@ -9,6 +9,7 @@ import ConfirmModal from "@/components/app/ConfirmModal";
 import { useLanguage } from "@/context/LanguageProvider";
 import styles from "./SharedAccessFolders.module.css";
 import { useModalEscape } from "./useModalEscape";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 const SharedAccessFolders = forwardRef(function SharedAccessFolders({ toast, viewMode = "grid", sortBy = "name", mobile = false, onSelectionChange, onReadyChange }, ref) {
     const { t } = useLanguage();
@@ -619,9 +620,9 @@ function ItemActions({ item, onRename, onDelete, shareId }) {
 
 function ItemVisual({ item, shareId, size, variant }) {
     const [thumbnailFailed, setThumbnailFailed] = useState(false);
-    const extension = item.name.split(".").pop()?.toLowerCase();
-    const isImage = item.type === "file" && ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"].includes(extension);
-    const isVideo = item.type === "file" && ["mp4", "avi", "mov", "wmv", "webm", "mkv"].includes(extension);
+    const category = getMimeTypeCategory(item.name);
+    const isImage = item.type === "file" && category === "image";
+    const isVideo = item.type === "file" && category === "video";
 
     useEffect(() => {
         setThumbnailFailed(false);

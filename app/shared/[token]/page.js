@@ -11,17 +11,11 @@ import loadingStyles from "@/public/styles/loading.module.css";
 import styles from "./page.module.css";
 import { getCurrentLocale } from "@/lib/locale";
 import { useLanguage } from "@/context/LanguageProvider";
+import { getMimeTypeCategory } from "@/lib/mimeTypes";
 
 function getFileType(name) {
-    const ext = String(name || "").split(".").pop()?.toLowerCase();
-    if (["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp"].includes(ext)) return "image";
-    if (["mp4", "webm", "ogg", "avi", "mov", "wmv", "flv", "mkv"].includes(ext)) return "video";
-    if (["mp3", "wav", "flac", "aac", "acc", "m4a", "m4b", "oga", "opus", "wma", "aif", "aiff"].includes(ext)) return "audio";
-    if (["nef", "cr2", "arw", "dng", "raf", "rw2", "orf", "srw", "pef", "x3f", "3fr", "erf", "sr2", "kdc", "mef", "mos", "bay", "rwl", "raw"].includes(ext)) return "raw";
-    if (["txt", "md", "json", "xml", "csv", "log"].includes(ext)) return "text";
-    if (["js", "jsx", "ts", "tsx", "css", "scss", "sass", "html", "htm", "py", "java", "c", "cpp", "h", "cs", "php", "rb", "go", "rs", "swift", "sql", "sh", "bash", "ps1", "yml", "yaml", "toml", "ini", "cfg"].includes(ext)) return "code";
-    if (String(name || "").toLowerCase().endsWith(".pdf")) return "pdf";
-    return "file";
+    const category = getMimeTypeCategory(String(name || ""));
+    return category === "other" ? "file" : category;
 }
 
 export default function SharedPage() {
