@@ -34,11 +34,12 @@ function run(command, args) {
 async function main() {
     process.env.DATABASE_URL ||= 'file:./prisma/database.sqlite';
     const packageManager = process.env.CLOUD_SETUP_PACKAGE_MANAGER || (process.versions.bun ? 'bun' : 'npm');
-    const runner = packageManager === 'bun' ? 'bunx' : 'npx';
+    const runner = packageManager === 'bun' ? 'bun' : 'npx';
+    const runnerArgs = packageManager === 'bun' ? ['x'] : [];
 
-    console.log(`Updating the database with ${runner}...`);
-    await run(runner, ['prisma', 'db', 'push']);
-    await run(runner, ['prisma', 'generate']);
+    console.log(`Updating the database with ${packageManager === 'bun' ? 'bun x' : runner}...`);
+    await run(runner, [...runnerArgs, 'prisma', 'db', 'push']);
+    await run(runner, [...runnerArgs, 'prisma', 'generate']);
     console.log('Database schema and Prisma client are ready.');
 }
 

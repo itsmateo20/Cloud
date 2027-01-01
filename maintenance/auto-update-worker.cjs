@@ -255,18 +255,15 @@ async function installRelease({
     runtime,
     runtimeArgs,
     packageManager,
-    offline,
+    manualUpdate,
     release,
     resultPath,
     state
 }) {
     const backupRoot = path.join(/*turbopackIgnore: true*/ stageRoot, "backup");
     const packageEnv = { ...process.env, CLOUD_SETUP_PACKAGE_MANAGER: packageManager };
-    const runtimeBackupPaths = [
-        ["node_modules", "node_modules"],
-        [".next", "next-build"],
-        ["prisma/generated", "prisma-generated"]
-    ];
+    packageEnv.DATABASE_URL ||= "file:./prisma/database.sqlite";
+    const runtimeBackupPaths = ["node_modules", ".next", "prisma/generated"];
     const lockfiles = ["package-lock.json", "npm-shrinkwrap.json", "bun.lock", "bun.lockb", "yarn.lock"];
     const healthUrl = getHealthUrl();
     let updatedApp;
@@ -299,9 +296,12 @@ async function installRelease({
         await fs.copyFile(file.sourcePath, targetPath);
     }
 
-    for (const [relativePath, backupName] of runtimeBackupPaths) {
+    for (const relativePath of runtimeBackupPaths) {
         const targetPath = path.join(/*turbopackIgnore: true*/ appRoot, relativePath);
-        const backupPath = path.join(/*turbopackIgnore: true*/ backupRoot, backupName);
+        const backupPath = path.join(
+            path.dirname(targetPath),
+            `.cloud-auto-update-${path.basename(stageRoot)}-${path.basename(targetPath)}`
+        );
         const targetExists = await exists(targetPath);
         if (targetExists) {
             await fs.mkdir(path.dirname(backupPath), { recursive: true });
@@ -333,7 +333,17 @@ async function installRelease({
         });
     }
 
-    await run(runtime, [path.join(/*turbopackIgnore: true*/ "maintenance", "dbsetup.js")], { cwd: appRoot, env: packageEnv, stdio: "inherit" });
+    const prismaRunner = packageManager === "bun" ? runtime : "npx";
+    const prismaPrefix = packageManager === "bun" ? ["x"] : [];
+    const prismaOptions = {
+        cwd: appRoot,
+        env: packageEnv,
+        shell: packageManager === "npm" && process.platform === "win32",
+        stdio: "inherit"
+    };
+    console.log(`Updating the database with ${packageManager === "bun" ? "bun x" : "npx"}...`);
+    await run(prismaRunner, [...prismaPrefix, "prisma", "db", "push"], prismaOptions);
+    await run(prismaRunner, [...prismaPrefix, "prisma", "generate"], prismaOptions);
     if (packageManager === "bun") {
         await run(runtime, ["run", "build"], { cwd: appRoot, env: packageEnv, stdio: "inherit" });
     } else {
@@ -345,9 +355,9 @@ async function installRelease({
         });
     }
 
-    if (offline) {
+    if (manualUpdate) {
         await fs.unlink(resultPath).catch((error) => {
-            if (error.code !== "ENOENT") console.error("Could not remove offline update result:", error);
+            if (error.code !== "ENOENT") console.error("Could not remove manual update result:", error);
         });
         await fs.unlink(`${resultPath}.failed`).catch((error) => {
             if (error.code !== "ENOENT") console.error("Could not clear previous failed update marker:", error);
@@ -408,9 +418,9 @@ async function main() {
     const release = JSON.parse(process.env.CLOUD_UPDATE_RELEASE || "{}");
     const packageManager = process.env.CLOUD_UPDATE_PACKAGE_MANAGER;
     const resultPath = process.env.CLOUD_UPDATE_RESULT_FILE;
-    const offline = process.env.CLOUD_UPDATE_MODE === "offline";
+    const manualUpdate = process.env.CLOUD_UPDATE_MODE === "manual";
 
-    if ((!offline && (!Number.isInteger(parentPid) || parentPid <= 0)) || !runtime || !resultPath ||
+    if ((!manualUpdate && (!Number.isInteger(parentPid) || parentPid <= 0)) || !runtime || !resultPath ||
         !["bun", "npm"].includes(packageManager) || typeof release.archiveUrl !== "string") {
         throw new Error("Automatic update worker received invalid startup parameters");
     }
@@ -438,7 +448,7 @@ async function main() {
         await run("tar", ["-xzf", archivePath, "-C", sourceRoot, "--strip-components=1"], { stdio: "inherit" });
         await writeResult(resultPath, { status: "prepared", version: release.version });
 
-        if (!offline) {
+        if (!manualUpdate) {
             process.kill(parentPid, "SIGTERM");
             await waitForParentExit(parentPid);
             parentStopped = true;
@@ -451,13 +461,18 @@ async function main() {
             runtime,
             runtimeArgs,
             packageManager,
-            offline,
+            manualUpdate,
             release,
             resultPath,
             state
         });
         state.updatedApp = result.updatedApp;
         updateApplied = true;
+        for (const movedPath of state.movedPaths) {
+            await fs.rm(movedPath.backupPath, { recursive: true, force: true }).catch((error) => {
+                console.error("Could not remove successful update runtime backup:", error);
+            });
+        }
         await fs.rm(stageRoot, { recursive: true, force: true }).catch((error) => {
             console.error("Could not remove successful update staging files:", error);
         });
@@ -480,7 +495,7 @@ async function main() {
             .catch((markerError) => {
                 console.error("Could not save failed release marker:", markerError);
             });
-        if (parentStopped && !offline) {
+        if (parentStopped && !manualUpdate) {
             try {
                 const oldEnv = { ...process.env, CLOUD_AUTO_UPDATE_RESULT_FILE: resultPath };
                 const oldApp = await startApp(runtime, runtimeArgs, appRoot, oldEnv);
@@ -489,7 +504,7 @@ async function main() {
             } catch (restartError) {
                 failureMessage += `; recovery server could not start: ${restartError.message}`;
             }
-        } else if (!offline && await pidIsRunning(parentPid).catch(() => false)) {
+        } else if (!manualUpdate && await pidIsRunning(parentPid).catch(() => false)) {
             failureMessage += "; the existing Cloud process was left running";
         }
 

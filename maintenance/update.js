@@ -58,7 +58,7 @@ async function assertCloudIsStopped() {
         if (errorCodes.includes("ECONNREFUSED") || /\bECONNREFUSED\b/i.test(error.message || "")) return;
         throw new Error(`Could not confirm Cloud is stopped: ${error.message}`);
     }
-    throw new Error("Cloud is responding locally. Stop the server before running the offline update.");
+    throw new Error("Cloud is responding locally. Stop the server before running this update.");
 }
 
 async function getLatestRelease() {
@@ -85,7 +85,7 @@ function runWorker(release, packageManager, resultPath) {
     const env = {
         ...process.env,
         CLOUD_UPDATE_APP_ROOT: appRoot,
-        CLOUD_UPDATE_MODE: "offline",
+        CLOUD_UPDATE_MODE: "manual",
         CLOUD_UPDATE_RELEASE: JSON.stringify({
             version: release.tag_name,
             releaseUrl: release.html_url,
@@ -108,7 +108,7 @@ function runWorker(release, packageManager, resultPath) {
         worker.once("error", reject);
         worker.once("close", (code, signal) => {
             if (code === 0) resolve();
-            else reject(new Error(`Offline update worker exited with ${signal || `code ${code}`}`));
+            else reject(new Error(`Manual update worker exited with ${signal || `code ${code}`}`));
         });
     });
 }
