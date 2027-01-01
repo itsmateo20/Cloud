@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
+import { getPasswordRequirements } from "@/lib/passwordValidation";
 import { use, useEffect, useState } from "react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -34,14 +35,7 @@ export default function ThirdPartyAuthPage({ provider, mode, searchParams }) {
         }
     }, [email, signature, mode]);
 
-    const requirements = {
-        uppercase: /[A-Z]/.test(password),
-        lowercase: /[a-z]/.test(password),
-        number: /[0-9]/.test(password),
-        special: /[^A-Za-z0-9]/.test(password),
-        minLength: password.length >= 8,
-        matching: password === repeatPassword && password.length > 0
-    };
+    const requirements = getPasswordRequirements(password, repeatPassword);
 
     const handleSubmit = async (event) => {
         event.preventDefault();

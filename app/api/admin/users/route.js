@@ -23,12 +23,24 @@ export async function GET() {
                 id: true,
                 email: true,
                 googleEmail: true,
+                githubEmail: true,
+                discordEmail: true,
                 provider: true,
                 admin: true,
                 isDisabled: true,
                 createdAt: true,
                 updatedAt: true,
                 settings: true,
+                passkeys: {
+                    orderBy: { createdAt: "desc" },
+                    select: {
+                        id: true,
+                        name: true,
+                        deviceType: true,
+                        backedUp: true,
+                        createdAt: true,
+                    },
+                },
             },
         });
 

@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import { useAuth } from "@/context/AuthProvider";
@@ -83,6 +83,10 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [showCreateUser, setShowCreateUser] = useState(false);
     const [activeView, setActiveView] = useState("overview");
     const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+    const [providerToUnlink, setProviderToUnlink] = useState(null);
+    const [unlinkingProvider, setUnlinkingProvider] = useState("");
+    const [passkeyToRemove, setPasskeyToRemove] = useState(null);
+    const [removingPasskey, setRemovingPasskey] = useState(false);
     const [shares, setShares] = useState([]);
     const [sharedAccessFolders, setSharedAccessFolders] = useState([]);
     const [sharedAccessFolderToRemove, setSharedAccessFolderToRemove] = useState(null);
@@ -103,6 +107,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [shareDetails, setShareDetails] = useState(null);
     const [shareRowMenuId, setShareRowMenuId] = useState(null);
     const [editingShare, setEditingShare] = useState(false);
+    const editorRef = useRef(null);
 
     const selectedUser = useMemo(() => users.find((item) => item.id === selectedUserId) || null, [users, selectedUserId]);
     const selectedShare = useMemo(() => shares.find((item) => item.id === selectedShareId) || null, [shares, selectedShareId]);
@@ -203,6 +208,11 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         });
     }, []);
 
+    // Start each selected user's editor at the top instead of keeping the previous user's scroll position.
+    useEffect(() => {
+        if (editorRef.current) editorRef.current.scrollTop = 0;
+    }, [selectedUserId]);
+
     useEffect(() => {
         if (activeView === "shares") loadShares();
         if (activeView === "sharedAccess") loadSharedAccessFolders();
@@ -253,6 +263,51 @@ export default function AdminUsersPanel({ onClose, openToken }) {
             addSuccess(t("User removed"));
         }
         loadUsers();
+    };
+
+    const unlinkUserProvider = async () => {
+        if (!selectedUser || !providerToUnlink) return;
+        setUnlinkingProvider(providerToUnlink);
+        try {
+            const response = await api.raw("DELETE", `/api/admin/users/${selectedUser.id}/providers`, { provider: providerToUnlink });
+            const result = await response.json();
+            if (!response.ok) {
+                setProviderToUnlink(null);
+                return addError(result?.message || t("Failed to remove OAuth login"));
+            }
+
+            setUsers((current) => current.map((entry) => entry.id === selectedUser.id
+                ? { ...entry, ...result.user }
+                : entry));
+            setProviderToUnlink(null);
+            addSuccess(t("OAuth login removed"));
+        } catch (error) {
+            addError(error?.message || t("Failed to remove OAuth login"));
+        } finally {
+            setUnlinkingProvider("");
+        }
+    };
+
+    const removeUserPasskey = async () => {
+        if (!selectedUser || !passkeyToRemove) return;
+        setRemovingPasskey(true);
+        try {
+            const response = await api.raw("DELETE", `/api/admin/users/${selectedUser.id}/passkeys`, { id: passkeyToRemove.id });
+            const result = await response.json();
+            if (!response.ok) {
+                return addError(result?.message || t("Failed to remove passkey"));
+            }
+
+            setUsers((current) => current.map((entry) => entry.id === selectedUser.id
+                ? { ...entry, passkeys: entry.passkeys.filter((passkey) => passkey.id !== passkeyToRemove.id) }
+                : entry));
+            setPasskeyToRemove(null);
+            addSuccess(t("Passkey removed"));
+        } catch (error) {
+            addError(error?.message || t("Failed to remove passkey"));
+        } finally {
+            setRemovingPasskey(false);
+        }
     };
 
     const updateSignupPolicy = async (enabled) => {
@@ -670,7 +725,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                     )}
                 </aside>
 
-                <section className={styles.editor}>
+                <section className={styles.editor} ref={editorRef}>
                     {!selectedUser ? (
                         <p>{t("Select a user to manage.")}</p>
                     ) : (
@@ -691,6 +746,49 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                     <button type="button" onClick={() => updateUser({ isDisabled: !selectedUser.isDisabled })} disabled={selectedUser.isFirstAdmin} className={styles.secondaryButton}><Ban size={16} /> {selectedUser.isDisabled ? t("Enable Account") : t("Disable Account")}</button>
                                     <button type="button" onClick={() => setShowRemoveConfirm(true)} disabled={selectedUser.isFirstAdmin} className={styles.dangerButton}><Trash2 size={16} /> {t("Remove Account")}</button>
                                 </div>
+                            </div>
+
+                            <div className={styles.card}>
+                                <h4>{t("Connected Providers")}</h4>
+                                {["google", "github", "discord"].map((provider) => {
+                                    const providerEmail = selectedUser[`${provider}Email`];
+                                    return (
+                                        <div key={provider} className={styles.accountActions}>
+                                            <span>{provider[0].toUpperCase() + provider.slice(1)}{providerEmail ? ` · ${providerEmail}` : ` · ${t("Not connected")}`}</span>
+                                            {providerEmail && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setProviderToUnlink(provider)}
+                                                    disabled={Boolean(unlinkingProvider)}
+                                                    className={styles.dangerButton}
+                                                >
+                                                    <Trash2 size={16} /> {t("Unlink")}
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            <div className={styles.card}>
+                                <h4>{t("Passkeys")}</h4>
+                                {selectedUser.passkeys?.length ? selectedUser.passkeys.map((passkey) => (
+                                    <div key={passkey.id} className={styles.accountActions}>
+                                        <span>
+                                            {passkey.name || t("Passkey")}
+                                            {passkey.deviceType ? ` · ${passkey.deviceType}` : ""}
+                                            {` · ${new Date(passkey.createdAt).toLocaleString(getCurrentLocale())}`}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPasskeyToRemove(passkey)}
+                                            disabled={removingPasskey}
+                                            className={styles.dangerButton}
+                                        >
+                                            <Trash2 size={16} /> {t("Remove")}
+                                        </button>
+                                    </div>
+                                )) : <p className={styles.cardDescription}>{t("No passkeys registered.")}</p>}
                             </div>
 
                             <div className={styles.card}>
@@ -1190,6 +1288,28 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                 destructive
                 onCancel={() => setShowRemoveConfirm(false)}
                 onConfirm={removeUser}
+            />
+            <ConfirmModal
+                open={Boolean(providerToUnlink)}
+                title={t("Remove OAuth Login")}
+                message={t("Removing this login will prevent the user from signing in with this provider.")}
+                confirmLabel={t("Unlink")}
+                cancelLabel={t("Cancel")}
+                destructive
+                isLoading={Boolean(unlinkingProvider)}
+                onCancel={() => setProviderToUnlink(null)}
+                onConfirm={unlinkUserProvider}
+            />
+            <ConfirmModal
+                open={Boolean(passkeyToRemove)}
+                title={t("Remove Passkey")}
+                message={t("Remove this user's passkey? They will no longer be able to use it to sign in.")}
+                confirmLabel={t("Remove")}
+                cancelLabel={t("Cancel")}
+                destructive
+                isLoading={removingPasskey}
+                onCancel={() => setPasskeyToRemove(null)}
+                onConfirm={removeUserPasskey}
             />
             <ConfirmModal
                 open={showRemoveShareConfirm}

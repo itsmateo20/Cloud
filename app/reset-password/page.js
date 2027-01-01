@@ -10,6 +10,7 @@ import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
 import { useIsMobile } from "@/utils/useIsMobile";
+import { getPasswordRequirements } from "@/lib/passwordValidation";
 import { Check, X } from "lucide-react";
 import style from "@/public/styles/signup.module.css";
 
@@ -25,14 +26,7 @@ function ResetPasswordForm() {
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
-    const passwordRequirements = {
-        uppercase: /[A-Z]/.test(password),
-        lowercase: /[a-z]/.test(password),
-        number: /[0-9]/.test(password),
-        special: /[^A-Za-z0-9]/.test(password),
-        minLength: password.length >= 8,
-        matching: password === repeatPassword && password.length > 0
-    };
+    const passwordRequirements = getPasswordRequirements(password, repeatPassword);
 
     const handleSubmit = async (event) => {
         event.preventDefault();

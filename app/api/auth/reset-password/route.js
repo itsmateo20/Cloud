@@ -2,15 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/db";
-
-function meetsPasswordRequirements(password) {
-    return typeof password === "string" &&
-        /[A-Z]/.test(password) &&
-        /[a-z]/.test(password) &&
-        /\d/.test(password) &&
-        /[^A-Za-z0-9]/.test(password) &&
-        password.length >= 8;
-}
+import { meetsPasswordRequirements } from "@/lib/passwordValidation";
 
 export async function POST(req) {
     try {

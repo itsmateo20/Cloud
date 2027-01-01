@@ -2222,7 +2222,7 @@ export default function Page() {
         </div>
       )}
 
-      <Layout styleStyle={style.main} loading={loading} user={user} sideNav={true} currentPath={currentPath} onOpenSettings={handleOpenSettings} onOpenShares={handleOpenShares} onOpenAdminUsers={handleOpenAdminUsers}>
+      <Layout mainStyle={style.main} loading={loading} user={user} sideNav={true} currentPath={currentPath} onOpenSettings={handleOpenSettings} onOpenShares={handleOpenShares} onOpenAdminUsers={handleOpenAdminUsers}>
         <ConfirmModal
           open={confirmState.open}
           title={confirmState.title}

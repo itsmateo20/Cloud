@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { useLanguage } from "@/context/LanguageProvider";
 import { api } from "@/utils/api";
 import { withBasePath } from "@/lib/basePath";
+import { getPasswordRequirements } from "@/lib/passwordValidation";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -79,23 +80,7 @@ export default function Page() {
         setIsVisible(prev => !prev);
     }
 
-    const [passwordRequirements, setPasswordRequirements] = useState({
-        uppercase: false,
-        lowercase: false,
-        number: false,
-        special: false,
-        minLength: false
-    });
-
-    useEffect(() => {
-        setPasswordRequirements({
-            uppercase: /[A-Z]/.test(password),
-            lowercase: /[a-z]/.test(password),
-            number: /[0-9]/.test(password),
-            special: /[!@#$%^&*()_+\-=\[\]{};":"\\|,.<>\/?]/.test(password),
-            minLength: password.length >= 8,
-        });
-    }, [password]);
+    const passwordRequirements = getPasswordRequirements(password);
 
     return (
         <Layout mainStyle={style.main} loading={loading} user={user} showNavigation={isMobile === false}>
