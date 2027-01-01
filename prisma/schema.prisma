@@ -73,28 +73,28 @@ model UserSettings {
 }
 
 model AppSettings {
-  id                  Int      @id @default(1)
-  defaultLanguage     String   @default("en_UK")
-  signupEnabled       Boolean  @default(true)
-  googleAuthEnabled   Boolean  @default(false)
-  githubAuthEnabled   Boolean  @default(false)
-  discordAuthEnabled  Boolean  @default(false)
-  googleClientId      String?
-  googleClientSecret  String?
-  githubClientId      String?
-  githubClientSecret  String?
-  discordClientId     String?
-  discordClientSecret String?
-  smtpHost            String?
-  smtpPort            Int?
-  smtpSecure          Boolean  @default(false)
-  smtpUser            String?
-  smtpPassword        String?
-  smtpFrom            String?
-  autoUpdateEnabled       Boolean  @default(true)
-  autoUpdateIntervalDays  Int      @default(1)
+  id                      Int       @id @default(1)
+  defaultLanguage         String    @default("en_UK")
+  signupEnabled           Boolean   @default(true)
+  googleAuthEnabled       Boolean   @default(false)
+  githubAuthEnabled       Boolean   @default(false)
+  discordAuthEnabled      Boolean   @default(false)
+  googleClientId          String?
+  googleClientSecret      String?
+  githubClientId          String?
+  githubClientSecret      String?
+  discordClientId         String?
+  discordClientSecret     String?
+  smtpHost                String?
+  smtpPort                Int?
+  smtpSecure              Boolean   @default(false)
+  smtpUser                String?
+  smtpPassword            String?
+  smtpFrom                String?
+  autoUpdateEnabled       Boolean   @default(true)
+  autoUpdateIntervalDays  Int       @default(7)
   autoUpdateLastCheckedAt DateTime?
-  updatedAt           DateTime @updatedAt
+  updatedAt               DateTime  @updatedAt
 }
 
 model PasswordResetToken {

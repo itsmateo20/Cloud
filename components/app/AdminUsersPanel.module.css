@@ -445,6 +445,13 @@
     color: var(--text);
 }
 
+.autoUpdateActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 .error {
     color: #ef4444;
     margin: 8px 20px 0;

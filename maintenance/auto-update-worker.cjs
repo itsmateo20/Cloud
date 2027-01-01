@@ -461,6 +461,10 @@ async function main() {
                 failureMessage += `; rollback failed: ${rollbackError.message}`;
             }
         }
+        await fs.writeFile(`${resultPath}.failed`, JSON.stringify({ version: release.version }), "utf8")
+            .catch((markerError) => {
+                console.error("Could not save failed release marker:", markerError);
+            });
         if (parentStopped) {
             try {
                 const oldEnv = { ...process.env, CLOUD_AUTO_UPDATE_RESULT_FILE: resultPath };
@@ -481,6 +485,7 @@ async function main() {
             status: "failed",
             version: release.version,
             message: failureMessage,
+            failedAt: new Date().toISOString(),
             log: "inherited server output"
         }).catch((writeError) => {
             console.error("Could not save automatic update failure state:", writeError);

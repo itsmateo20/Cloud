@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import prisma from "@/lib/db";
-import { sendAutoUpdateEmail } from "@/lib/email";
+import { sendAutoUpdateEmail, sendAutoUpdateFailureEmail } from "@/lib/email";
 import { uploadSessionManager } from "@/lib/uploadSessionManager";
 
 const repository = "itsmateo20/Cloud";
@@ -45,6 +45,17 @@ function getResultFilePath() {
     return path.join(os.tmpdir(), `cloud-auto-update-${rootHash}.json`);
 }
 
+function getFailedReleaseFilePath() {
+    return `${getResultFilePath()}.failed`;
+}
+
+async function writeUpdateResult(result) {
+    const resultPath = getResultFilePath();
+    const temporaryPath = `${resultPath}.${process.pid}.tmp`;
+    await fs.writeFile(temporaryPath, JSON.stringify(result), "utf8");
+    await fs.rename(temporaryPath, resultPath);
+}
+
 function sleep(milliseconds) {
     return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
@@ -67,62 +78,91 @@ async function isAutoUpdateEnabled() {
     return settings.autoUpdateEnabled !== false;
 }
 
+async function getFirstAdminRecipient() {
+    const firstAdmin = await prisma.user.findFirst({
+        where: { admin: true },
+        orderBy: { id: "asc" },
+        select: { email: true, googleEmail: true, githubEmail: true, discordEmail: true }
+    });
+    return [
+        firstAdmin?.email,
+        firstAdmin?.googleEmail,
+        firstAdmin?.githubEmail,
+        firstAdmin?.discordEmail
+    ].find((email) => typeof email === "string" && email.trim());
+}
+
 async function loadUpdateResult() {
-    const resultPath = getResultFilePath();
-    let result;
+    if (globalThis.__cloudAutoUpdateResultProcessing) return;
+    globalThis.__cloudAutoUpdateResultProcessing = true;
     try {
-        result = JSON.parse(await fs.readFile(resultPath, "utf8"));
-    } catch (error) {
-        if (error.code !== "ENOENT") console.error("Could not read automatic update result:", error);
-        return;
-    }
-
-    if (result.status === "completed") {
+        const resultPath = getResultFilePath();
+        let result;
         try {
-            const firstAdmin = await prisma.user.findFirst({
-                where: { admin: true },
-                orderBy: { id: "asc" },
-                select: { email: true, googleEmail: true, githubEmail: true, discordEmail: true }
-            });
-            const recipient = [
-                firstAdmin?.email,
-                firstAdmin?.googleEmail,
-                firstAdmin?.githubEmail,
-                firstAdmin?.discordEmail
-            ].find((email) => typeof email === "string" && email.trim());
-
-            if (!recipient) {
-                console.error("Automatic update completed, but the first admin has no email address.");
-            } else {
-                await sendAutoUpdateEmail(recipient, {
-                    version: result.version,
-                    releaseUrl: result.releaseUrl,
-                    publishedAt: result.publishedAt,
-                    updatedAt: new Date(result.updatedAt).toLocaleString(),
-                    packageManager: result.packageManager
-                });
-            }
+            result = JSON.parse(await fs.readFile(resultPath, "utf8"));
         } catch (error) {
-            console.error("Automatic update completed, but the admin notification email failed:", error);
+            if (error.code !== "ENOENT") console.error("Could not read automatic update result:", error);
+            return;
         }
-        await fs.unlink(resultPath).catch((error) => {
-            if (error.code !== "ENOENT") console.error("Could not remove automatic update result:", error);
-        });
-        return;
-    }
 
-    if (result.status === "failed") {
-        globalThis.__cloudUpdateDraining = false;
-        console.error("Automatic update failed:", result.message);
-        await fs.unlink(resultPath).catch((error) => {
-            if (error.code !== "ENOENT") console.error("Could not remove automatic update result:", error);
-        });
+        if (result.status === "completed") {
+            await fs.unlink(getFailedReleaseFilePath()).catch((error) => {
+                if (error.code !== "ENOENT") console.error("Could not clear failed automatic update marker:", error);
+            });
+            try {
+                const recipient = await getFirstAdminRecipient();
+                if (!recipient) {
+                    console.error("Automatic update completed, but the first admin has no email address.");
+                } else {
+                    await sendAutoUpdateEmail(recipient, {
+                        version: result.version,
+                        releaseUrl: result.releaseUrl,
+                        publishedAt: result.publishedAt,
+                        updatedAt: new Date(result.updatedAt).toLocaleString(),
+                        packageManager: result.packageManager
+                    });
+                }
+            } catch (error) {
+                console.error("Automatic update completed, but the admin notification email failed:", error);
+            }
+            await fs.unlink(resultPath).catch((error) => {
+                if (error.code !== "ENOENT") console.error("Could not remove automatic update result:", error);
+            });
+            return;
+        }
+
+        if (result.status === "failed") {
+            globalThis.__cloudUpdateDraining = false;
+            await fs.writeFile(getFailedReleaseFilePath(), JSON.stringify({ version: result.version }), "utf8")
+                .catch((error) => console.error("Could not save failed automatic update marker:", error));
+            console.error("Automatic update failed:", result.message);
+            try {
+                const recipient = await getFirstAdminRecipient();
+                if (!recipient) {
+                    console.error("Automatic update failed, but the first admin has no email address.");
+                } else {
+                    const failedAt = new Date(result.failedAt || Date.now());
+                    await sendAutoUpdateFailureEmail(recipient, {
+                        version: result.version,
+                        message: String(result.message || "Unknown error").slice(0, 2000),
+                        failedAt: Number.isNaN(failedAt.getTime()) ? new Date().toLocaleString() : failedAt.toLocaleString()
+                    });
+                }
+            } catch (error) {
+                console.error("Automatic update failed, and the admin notification email could not be sent:", error);
+            }
+            await fs.unlink(resultPath).catch((error) => {
+                if (error.code !== "ENOENT") console.error("Could not remove automatic update result:", error);
+            });
+        }
+    } finally {
+        globalThis.__cloudAutoUpdateResultProcessing = false;
     }
 }
 
-async function checkForRelease() {
+async function checkForRelease({ force = false, allowDisabled = false, retryFailed = false } = {}) {
     const settings = await getAppSettings();
-    if (settings.autoUpdateEnabled === false) return;
+    if (settings.autoUpdateEnabled === false && !allowDisabled) return { status: "disabled" };
 
     const intervalDays = Number(settings.autoUpdateIntervalDays);
     if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > 365) {
@@ -131,7 +171,9 @@ async function checkForRelease() {
 
     const now = new Date();
     const lastCheckedAt = settings.autoUpdateLastCheckedAt?.getTime() || 0;
-    if (now.getTime() - lastCheckedAt < intervalDays * 24 * 60 * 60 * 1000) return;
+    if (!force && now.getTime() - lastCheckedAt < intervalDays * 24 * 60 * 60 * 1000) {
+        return { status: "not-due" };
+    }
 
     await prisma.appSettings.update({
         where: { id: 1 },
@@ -153,14 +195,33 @@ async function checkForRelease() {
     if (comparison === null) {
         throw new Error(`Unsupported release or installed version: ${release.tag_name} / ${packageJson.version}`);
     }
-    if (comparison <= 0) return;
+    if (comparison <= 0) return { status: "up-to-date" };
     if (typeof release.tarball_url !== "string" || !release.tarball_url.startsWith(`https://api.github.com/repos/${repository}/tarball/`)) {
         throw new Error(`GitHub returned an invalid source archive URL for release ${release.tag_name}`);
     }
 
+    if (!retryFailed) {
+        try {
+            const failedRelease = JSON.parse(await fs.readFile(getFailedReleaseFilePath(), "utf8"));
+            if (failedRelease.version === release.tag_name) {
+                return { status: "previously-failed", version: release.tag_name };
+            }
+        } catch (error) {
+            if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+        }
+    }
+
+    return {
+        status: "update-available",
+        version: release.tag_name,
+        release,
+        updatesEnabled: settings.autoUpdateEnabled !== false
+    };
+}
+
+async function applyAvailableRelease(release) {
     console.log(`Automatic update ${release.tag_name} is available; waiting for file transfers and cooldown.`);
     const packageManager = process.versions.bun ? "bun" : "npm";
-
     if (!await waitForNoActiveTransfers()) return;
 
     const cooldownEnd = Date.now() + cooldownMilliseconds;
@@ -188,6 +249,58 @@ async function checkForRelease() {
     } catch (error) {
         globalThis.__cloudUpdateDraining = false;
         console.error("Could not start automatic update worker:", error);
+        const failure = {
+            status: "failed",
+            version: release.tag_name,
+            message: error?.message || String(error),
+            failedAt: new Date().toISOString()
+        };
+        try {
+            await fs.writeFile(getFailedReleaseFilePath(), JSON.stringify({ version: release.tag_name }), "utf8");
+            await writeUpdateResult(failure);
+        } catch (recordError) {
+            console.error("Could not record automatic update worker failure:", recordError);
+        }
+    }
+}
+
+async function runScheduledUpdateCheck(force = false) {
+    if (globalThis.__cloudAutoUpdateRunning) return;
+    globalThis.__cloudAutoUpdateRunning = true;
+    try {
+        const result = await checkForRelease({ force });
+        if (result.status === "update-available") await applyAvailableRelease(result.release);
+    } finally {
+        globalThis.__cloudAutoUpdateRunning = false;
+    }
+}
+
+export async function checkForUpdatesManually() {
+    if (!globalThis.__cloudAutoUpdateSchedulerStarted) {
+        return { status: "unavailable" };
+    }
+    if (globalThis.__cloudAutoUpdateRunning) {
+        return { status: "in-progress" };
+    }
+
+    globalThis.__cloudAutoUpdateRunning = true;
+    try {
+        const result = await checkForRelease({ force: true, allowDisabled: true, retryFailed: true });
+        if (result.status !== "update-available") return result;
+        if (!result.updatesEnabled) return { status: "updates-disabled", version: result.version };
+
+        applyAvailableRelease(result.release)
+            .catch((error) => {
+                globalThis.__cloudUpdateDraining = false;
+                console.error("Could not start manually requested automatic update:", error);
+            })
+            .finally(() => {
+                globalThis.__cloudAutoUpdateRunning = false;
+            });
+        return { status: "update-available", version: result.version };
+    } catch (error) {
+        globalThis.__cloudAutoUpdateRunning = false;
+        throw error;
     }
 }
 
@@ -248,22 +361,13 @@ export function startAutoUpdateScheduler() {
         loadUpdateResult().catch((error) => console.error("Could not process automatic update result:", error));
     }, resultPollMilliseconds);
     resultPoll.unref?.();
-    loadUpdateResult().catch((error) => console.error("Could not process automatic update result:", error));
 
     const checkInterval = setInterval(() => {
-        if (globalThis.__cloudAutoUpdateRunning) return;
-        globalThis.__cloudAutoUpdateRunning = true;
-        checkForRelease()
-            .catch((error) => console.error("Automatic update check failed:", error))
-            .finally(() => {
-                globalThis.__cloudAutoUpdateRunning = false;
-            });
+        runScheduledUpdateCheck()
+            .catch((error) => console.error("Automatic update check failed:", error));
     }, checkEveryMilliseconds);
     checkInterval.unref?.();
-    globalThis.__cloudAutoUpdateRunning = true;
-    checkForRelease()
-        .catch((error) => console.error("Automatic update check failed:", error))
-        .finally(() => {
-            globalThis.__cloudAutoUpdateRunning = false;
-        });
+    loadUpdateResult()
+        .then(() => runScheduledUpdateCheck(true))
+        .catch((error) => console.error("Could not process startup update result:", error));
 }

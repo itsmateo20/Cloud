@@ -57,6 +57,7 @@ export default function AdminUsersPanel({ onClose, openToken }) {
     const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(true);
     const [autoUpdateIntervalDays, setAutoUpdateIntervalDays] = useState("1");
     const [savingAutoUpdate, setSavingAutoUpdate] = useState(false);
+    const [checkingForUpdates, setCheckingForUpdates] = useState(false);
     const [authProviders, setAuthProviders] = useState({ google: true, github: true, discord: true });
     const [oauthSettings, setOauthSettings] = useState({
         googleClientId: "",
@@ -345,6 +346,31 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         addSuccess(t("Automatic update setting saved"));
     };
 
+    const checkForUpdates = async () => {
+        setCheckingForUpdates(true);
+        try {
+            const response = await api.post("/api/admin/updates/check");
+            if (!response?.success) {
+                addError(response?.message || t("Failed to check for updates"));
+                return;
+            }
+
+            if (response.status === "up-to-date") {
+                addSuccess(t("Cloud is up to date"));
+            } else if (response.status === "update-available") {
+                addSuccess(`${t("Update found. It will install after active transfers and the cooldown.")} (${response.version})`);
+            } else if (response.status === "updates-disabled") {
+                addSuccess(`${t("An update is available, but automatic updates are disabled.")} (${response.version})`);
+            } else if (response.status === "in-progress") {
+                addSuccess(t("An automatic update is already in progress"));
+            } else {
+                addError(t("Failed to check for updates"));
+            }
+        } finally {
+            setCheckingForUpdates(false);
+        }
+    };
+
     const updateDefaultLanguage = async (language) => {
         const response = await api.post("/api/admin/settings", { defaultLanguage: language });
         if (!response?.success) return addError(response?.message || t("Failed to update default language"));
@@ -625,9 +651,14 @@ export default function AdminUsersPanel({ onClose, openToken }) {
                                 />
                             </label>
                         </div>
-                        <button type="button" onClick={saveAutoUpdateInterval} disabled={savingAutoUpdate} className={styles.primaryButton}>
-                            <Save size={16} /> {savingAutoUpdate ? t("Saving...") : t("Save Update Interval")}
-                        </button>
+                        <div className={styles.autoUpdateActions}>
+                            <button type="button" onClick={saveAutoUpdateInterval} disabled={savingAutoUpdate} className={styles.primaryButton}>
+                                <Save size={16} /> {savingAutoUpdate ? t("Saving...") : t("Save Update Interval")}
+                            </button>
+                            <button type="button" onClick={checkForUpdates} disabled={checkingForUpdates} className={styles.secondaryButton}>
+                                <RefreshCw size={16} /> {checkingForUpdates ? t("Checking for updates...") : t("Check for updates")}
+                            </button>
+                        </div>
                     </div>
                     <button type="button" className={`${styles.manageUsersCard} ${styles.mobileSettingTile}`} onClick={() => setActiveView("auth")}>
                         <KeyRound size={24} />

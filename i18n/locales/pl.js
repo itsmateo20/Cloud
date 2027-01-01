@@ -112,6 +112,13 @@ const pl = {
       "paragraphs": ["Cloud Storage został automatycznie zaktualizowany do wydania {version}.", "Data publikacji: {publishedAt}. Aktualizacja zakończona: {updatedAt}. Zależności zainstalowano za pomocą {packageManager}."],
       "note": "Aplikacja została automatycznie uruchomiona ponownie po zakończeniu transferów plików i 20-minutowym okresie oczekiwania.",
       "text": "Cloud Storage został automatycznie zaktualizowany do wydania {version}.\n\nWydanie: {releaseUrl}\nData publikacji: {publishedAt}\nAktualizacja zakończona: {updatedAt}\nZależności zainstalowano za pomocą: {packageManager}\n\nAplikacja została automatycznie uruchomiona ponownie po zakończeniu transferów plików i 20-minutowym okresie oczekiwania."
+    },
+    "autoUpdateFailed": {
+      "subject": "Aktualizacja Cloud Storage do wersji {version} nie powiodła się",
+      "title": "Aktualizacja Cloud nie powiodła się",
+      "paragraphs": ["Automatyczna aktualizacja do wydania {version} nie zakończyła się pomyślnie.", "Szczegóły błędu: {message}"],
+      "note": "Cloud próbował przywrócić poprzednią wersję. Sprawdź dzienniki serwera, aby potwierdzić przywrócenie.",
+      "text": "Automatyczna aktualizacja do wydania {version} nie zakończyła się pomyślnie.\n\nSzczegóły błędu: {message}\nNiepowodzenie: {failedAt}\n\nCloud próbował przywrócić poprzednią wersję. Sprawdź dzienniki serwera, aby potwierdzić przywrócenie."
     }
   },
   "Search": "Szukaj",
@@ -607,6 +614,13 @@ const pl = {
   , "Enable automatic updates": "Włącz automatyczne aktualizacje"
   , "Check for updates every (days)": "Sprawdzaj aktualizacje co (dni)"
   , "Save Update Interval": "Zapisz częstotliwość aktualizacji"
+  , "Check for updates": "Sprawdź aktualizacje"
+  , "Checking for updates...": "Sprawdzanie aktualizacji..."
+  , "Cloud is up to date": "Cloud jest aktualny"
+  , "Update found. It will install after active transfers and the cooldown.": "Znaleziono aktualizację. Zostanie zainstalowana po zakończeniu transferów i okresie oczekiwania."
+  , "An update is available, but automatic updates are disabled.": "Aktualizacja jest dostępna, ale automatyczne aktualizacje są wyłączone."
+  , "An automatic update is already in progress": "Automatyczna aktualizacja jest już w toku"
+  , "Failed to check for updates": "Nie udało się sprawdzić aktualizacji"
   , "Automatic update setting saved": "Zapisano ustawienia automatycznych aktualizacji"
   , "Failed to save automatic update settings": "Nie udało się zapisać ustawień automatycznych aktualizacji"
   , "Update interval must be between 1 and 365 days": "Częstotliwość aktualizacji musi wynosić od 1 do 365 dni"

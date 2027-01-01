@@ -112,6 +112,13 @@ const en = {
       "paragraphs": ["Cloud Storage was automatically updated to release {version}.", "Release published: {publishedAt}. Update completed: {updatedAt}. Dependencies were installed with {packageManager}."],
       "note": "The application restarted automatically after active file transfers and a 20-minute cooldown.",
       "text": "Cloud Storage was automatically updated to release {version}.\n\nRelease: {releaseUrl}\nPublished: {publishedAt}\nUpdate completed: {updatedAt}\nDependencies installed with: {packageManager}\n\nThe application restarted automatically after active file transfers and a 20-minute cooldown."
+    },
+    "autoUpdateFailed": {
+      "subject": "Cloud Storage update to {version} failed",
+      "title": "Cloud Update Failed",
+      "paragraphs": ["The automatic update to release {version} did not complete successfully.", "Failure details: {message}"],
+      "note": "Cloud attempted to restore the previous version. Check the server logs to confirm recovery.",
+      "text": "The automatic update to release {version} did not complete successfully.\n\nFailure details: {message}\nFailed at: {failedAt}\n\nCloud attempted to restore the previous version. Check the server logs to confirm recovery."
     }
   },
   "Search": "Search",
@@ -607,6 +614,13 @@ const en = {
   , "Enable automatic updates": "Enable automatic updates"
   , "Check for updates every (days)": "Check for updates every (days)"
   , "Save Update Interval": "Save Update Interval"
+  , "Check for updates": "Check for updates"
+  , "Checking for updates...": "Checking for updates..."
+  , "Cloud is up to date": "Cloud is up to date"
+  , "Update found. It will install after active transfers and the cooldown.": "Update found. It will install after active transfers and the cooldown."
+  , "An update is available, but automatic updates are disabled.": "An update is available, but automatic updates are disabled."
+  , "An automatic update is already in progress": "An automatic update is already in progress"
+  , "Failed to check for updates": "Failed to check for updates"
   , "Automatic update setting saved": "Automatic update setting saved"
   , "Failed to save automatic update settings": "Failed to save automatic update settings"
   , "Update interval must be between 1 and 365 days": "Update interval must be between 1 and 365 days"
