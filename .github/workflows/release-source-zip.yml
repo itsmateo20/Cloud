@@ -27,7 +27,7 @@ jobs:
             release-source/thoughts-todolist-ideas.md \
             release-source/CONTRIBUTING.md \
             release-source/.gitignore
-          rm -rf release-source/.github release-source/.vscode
+          rm -rf release-source/.github
 
           safe_tag="${GITHUB_REF_NAME//\//-}"
           asset_name="cloud-source-${safe_tag}.zip"
