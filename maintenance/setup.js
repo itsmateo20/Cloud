@@ -384,6 +384,12 @@ async function main() {
     const packageManager = useBun ? 'bun' : 'npm';
     console.log(`Installing dependencies with ${packageManager}...`);
     await run(packageManager, ['install']);
+    const telemetryCommand = packageManager === 'bun' ? 'bun' : 'npx';
+    const telemetryArgs = packageManager === 'bun'
+        ? ['x', 'next', 'telemetry', 'disable']
+        : ['next', 'telemetry', 'disable'];
+    console.log(`Disabling Next.js telemetry with ${packageManager}...`);
+    await run(telemetryCommand, telemetryArgs);
     await prepareSharpRuntime();
     await prepareFFmpeg();
 
