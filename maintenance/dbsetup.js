@@ -2,7 +2,7 @@ require('dotenv/config');
 const { spawn } = require('child_process');
 const path = require('path');
 
-const projectRoot = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(/*turbopackIgnore: true*/ __dirname, '..');
 
 function getCommandInvocation(command, args) {
     if (process.platform !== 'win32') return { command, args };

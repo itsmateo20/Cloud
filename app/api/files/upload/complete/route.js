@@ -72,10 +72,10 @@ export async function POST(req) {
             let assembledSize = 0;
 
             for (let i = 0; i < uploadSession.chunkCount; i++) {
-                const chunkPath = path.join(uploadSession.tempDir, `chunk_${i}`);
+                const chunkPath = path.join(/*turbopackIgnore: true*/ uploadSession.tempDir, `chunk_${i}`);
 
                 try {
-                    const chunkData = await fs.readFile(chunkPath);
+                    const chunkData = await fs.readFile(/*turbopackIgnore: true*/ chunkPath);
                     await writeStream.write(chunkData);
                     assembledSize += chunkData.length;
                 } catch (chunkError) {

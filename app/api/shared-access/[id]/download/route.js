@@ -62,7 +62,7 @@ export async function GET(req, { params }) {
                         if (!selectedResolution.isInside) return;
                         const selectedSourceRelative = path.relative(source.resolvedPath, selectedResolution.resolvedPath).replace(/\\/g, "/");
                         if (selectedSourceRelative === "" || selectedSourceRelative.startsWith("..")) {
-                            if (path.resolve(source.resolvedPath) !== path.resolve(selectedResolution.resolvedPath)) return;
+                            if (path.resolve(/*turbopackIgnore: true*/ source.resolvedPath) !== path.resolve(/*turbopackIgnore: true*/ selectedResolution.resolvedPath)) return;
                         }
                         const selectedStat = await fs.stat(selectedResolution.resolvedPath).catch(() => null);
                         if (!selectedStat) return;
@@ -98,7 +98,7 @@ export async function GET(req, { params }) {
         }
         const sourceRelative = path.relative(source.resolvedPath, resolution.resolvedPath).replace(/\\/g, "/");
         if (sourceRelative === "" || sourceRelative.startsWith("..")) {
-            if (path.resolve(source.resolvedPath) !== path.resolve(resolution.resolvedPath)) {
+            if (path.resolve(/*turbopackIgnore: true*/ source.resolvedPath) !== path.resolve(/*turbopackIgnore: true*/ resolution.resolvedPath)) {
                 return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
             }
         }
@@ -158,7 +158,7 @@ export async function GET(req, { params }) {
 async function addFolderToArchive(archive, folderPath, relativePath) {
     const entries = await fs.readdir(folderPath, { withFileTypes: true });
     for (const entry of entries) {
-        const absolutePath = path.join(folderPath, entry.name);
+        const absolutePath = path.join(/*turbopackIgnore: true*/ folderPath, entry.name);
         const archivePath = path.posix.join(relativePath, entry.name);
         if (entry.isDirectory()) {
             await addFolderToArchive(archive, absolutePath, archivePath);

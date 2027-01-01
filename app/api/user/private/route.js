@@ -30,7 +30,7 @@ async function hasPrivateAccess(userId) {
 }
 
 function privatePath(userId) {
-    return path.join(getUserUploadPath(userId), PRIVATE_DIR);
+    return path.join(/*turbopackIgnore: true*/ getUserUploadPath(userId), PRIVATE_DIR);
 }
 
 export async function GET() {

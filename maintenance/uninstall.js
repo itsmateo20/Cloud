@@ -5,7 +5,7 @@ const path = require('path');
 const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
-const projectRoot = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(/*turbopackIgnore: true*/ __dirname, '..');
 const packageCleanupConfirmation = 'CLOUD_UNINSTALL_PACKAGE_CLEANUP_CONFIRMED';
 
 function quoteForPowerShell(value) {
@@ -17,7 +17,7 @@ function quoteForWindowsArgument(value) {
 }
 
 function getPowerShellPath() {
-    return path.join(
+    return path.join(/*turbopackIgnore: true*/
         process.env.SystemRoot || 'C:\\Windows',
         'System32',
         'WindowsPowerShell',
@@ -27,7 +27,7 @@ function getPowerShellPath() {
 }
 
 function findNativeWindowsCommand(command) {
-    const wherePath = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe');
+    const wherePath = path.join(/*turbopackIgnore: true*/ process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe');
     const result = spawnSync(wherePath, [command], {
         cwd: projectRoot,
         encoding: 'utf8',
@@ -83,21 +83,21 @@ function getChocolateyInstallation() {
     const commandPath = findNativeWindowsCommand('choco');
     const configuredRoots = [
         process.env.ChocolateyInstall,
-        path.join(process.env.ProgramData || 'C:\\ProgramData', 'chocolatey'),
+        path.join(/*turbopackIgnore: true*/ process.env.ProgramData || 'C:\\ProgramData', 'chocolatey'),
     ].filter(Boolean);
     const configuredCommand = configuredRoots
-        .map((root) => path.join(root, 'bin', 'choco.exe'))
+        .map((root) => path.join(/*turbopackIgnore: true*/ root, 'bin', 'choco.exe'))
         .find((candidate) => fs.existsSync(candidate));
     const executable = commandPath || configuredCommand;
     if (!executable) return null;
-    const root = path.resolve(path.dirname(path.dirname(executable)));
-    const projectPath = path.resolve(projectRoot);
+    const root = path.resolve(/*turbopackIgnore: true*/ path.dirname(path.dirname(executable)));
+    const projectPath = path.resolve(/*turbopackIgnore: true*/ projectRoot);
 
     if (
         root === path.parse(root).root
         || isWithinPath(projectPath, root)
         || isWithinPath(root, projectPath)
-        || !fs.existsSync(path.join(root, 'lib'))
+        || !fs.existsSync(path.join(/*turbopackIgnore: true*/ root, 'lib'))
     ) {
         throw new Error(`Refusing to remove an invalid Chocolatey installation path: ${root}`);
     }
@@ -107,8 +107,8 @@ function getChocolateyInstallation() {
 
 function removeProjectDirectories() {
     for (const directory of ['.next', 'node_modules']) {
-        const target = path.resolve(projectRoot, directory);
-        if (path.dirname(target) !== path.resolve(projectRoot)) {
+        const target = path.resolve(/*turbopackIgnore: true*/ projectRoot, directory);
+        if (path.dirname(target) !== path.resolve(/*turbopackIgnore: true*/ projectRoot)) {
             throw new Error(`Refusing to remove a directory outside the project: ${target}`);
         }
 
@@ -163,15 +163,15 @@ async function restartAsAdministrator() {
 }
 
 function getRemainingChocolateyPackages(installRoot) {
-    const libraryPath = path.join(installRoot, 'lib');
+    const libraryPath = path.join(/*turbopackIgnore: true*/ installRoot, 'lib');
     return fs.readdirSync(libraryPath, { withFileTypes: true })
         .filter((entry) => !['chocolatey', 'chocolatey.nupkg'].includes(entry.name.toLowerCase()))
         .map((entry) => entry.name);
 }
 
 async function removeChocolatey(installRoot) {
-    const installPath = path.resolve(installRoot);
-    const binPath = path.join(installPath, 'bin');
+    const installPath = path.resolve(/*turbopackIgnore: true*/ installRoot);
+    const binPath = path.join(/*turbopackIgnore: true*/ installPath, 'bin');
     const script = [
         "$ErrorActionPreference = 'Stop'",
         `$installPath = ${quoteForPowerShell(installPath)}`,
@@ -202,7 +202,7 @@ async function removeChocolatey(installRoot) {
 }
 
 async function removeOptionalPackages(installation) {
-    const ffmpegPackagePath = path.join(installation.root, 'lib', 'ffmpeg');
+    const ffmpegPackagePath = path.join(/*turbopackIgnore: true*/ installation.root, 'lib', 'ffmpeg');
     if (fs.existsSync(ffmpegPackagePath)) {
         console.log('Uninstalling FFmpeg with Chocolatey...');
         await run(installation.executable, ['uninstall', 'ffmpeg', '--yes']);

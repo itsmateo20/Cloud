@@ -18,8 +18,8 @@ async function getAllFilesInDirectory(dirPath, basePath = '') {
         const entries = await fs.readdir(dirPath, { withFileTypes: true });
 
         for (const entry of entries) {
-            const fullPath = path.join(dirPath, entry.name);
-            const relativePath = path.join(basePath, entry.name);
+            const fullPath = path.join(/*turbopackIgnore: true*/ dirPath, entry.name);
+            const relativePath = path.join(/*turbopackIgnore: true*/ basePath, entry.name);
 
             if (entry.isDirectory()) {
                 const subFiles = await getAllFilesInDirectory(fullPath, relativePath);

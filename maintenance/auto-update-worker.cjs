@@ -20,7 +20,7 @@ function exists(targetPath) {
 }
 
 function resolveInside(root, relativePath) {
-    const target = path.resolve(root, relativePath);
+    const target = path.resolve(/*turbopackIgnore: true*/ root, relativePath);
     const relative = path.relative(root, target);
     if (!relative || relative.startsWith(`..${path.sep}`) || relative === ".." || path.isAbsolute(relative)) {
         throw new Error(`Release contains an invalid path: ${relativePath}`);
@@ -82,11 +82,11 @@ async function downloadArchive(url, targetPath) {
 
 async function collectReleaseFiles(sourceRoot, relativeDirectory = "") {
     const files = [];
-    const entries = await fs.readdir(path.join(sourceRoot, relativeDirectory), { withFileTypes: true });
+    const entries = await fs.readdir(path.join(/*turbopackIgnore: true*/ sourceRoot, relativeDirectory), { withFileTypes: true });
     for (const entry of entries) {
-        const relativePath = path.join(relativeDirectory, entry.name);
+        const relativePath = path.join(/*turbopackIgnore: true*/ relativeDirectory, entry.name);
         if (shouldSkip(relativePath)) continue;
-        const sourcePath = path.join(sourceRoot, relativePath);
+        const sourcePath = path.join(/*turbopackIgnore: true*/ sourceRoot, relativePath);
         if (entry.isDirectory()) {
             files.push(...await collectReleaseFiles(sourceRoot, relativePath));
         } else if (entry.isFile()) {
@@ -100,7 +100,7 @@ async function collectReleaseFiles(sourceRoot, relativeDirectory = "") {
 
 async function collectTargetFiles(targetRoot, relativeDirectory = "") {
     const files = [];
-    const currentDirectory = path.join(targetRoot, relativeDirectory);
+    const currentDirectory = path.join(/*turbopackIgnore: true*/ targetRoot, relativeDirectory);
     let entries;
     try {
         entries = await fs.readdir(currentDirectory, { withFileTypes: true });
@@ -110,12 +110,12 @@ async function collectTargetFiles(targetRoot, relativeDirectory = "") {
     }
 
     for (const entry of entries) {
-        const relativePath = path.join(relativeDirectory, entry.name);
+        const relativePath = path.join(/*turbopackIgnore: true*/ relativeDirectory, entry.name);
         if (shouldSkip(relativePath)) continue;
         if (entry.isDirectory()) {
             files.push(...await collectTargetFiles(targetRoot, relativePath));
         } else if (entry.isFile()) {
-            files.push({ targetPath: path.join(targetRoot, relativePath), relativePath });
+            files.push({ targetPath: path.join(/*turbopackIgnore: true*/ targetRoot, relativePath), relativePath });
         }
     }
     return files;
@@ -131,14 +131,14 @@ async function removeStaleReleaseFiles(appRoot, releaseFiles, backupRoot, state)
 
     for (const directory of topLevelDirectories) {
         if (directory === "prisma" || shouldSkip(directory)) continue;
-        const targetDirectory = path.join(appRoot, directory);
+        const targetDirectory = path.join(/*turbopackIgnore: true*/ appRoot, directory);
         if (!await exists(targetDirectory)) continue;
         const targetStat = await fs.lstat(targetDirectory);
         if (!targetStat.isDirectory()) continue;
         for (const file of await collectTargetFiles(appRoot, directory)) {
             const normalizedPath = file.relativePath.replace(/\\/g, "/");
             if (releasePaths.has(normalizedPath) || shouldSkip(normalizedPath)) continue;
-            const backupPath = path.join(backupRoot, "stale", file.relativePath);
+            const backupPath = path.join(/*turbopackIgnore: true*/ backupRoot, "stale", file.relativePath);
             await fs.mkdir(path.dirname(backupPath), { recursive: true });
             await fs.copyFile(file.targetPath, backupPath);
             state.deletedFiles.push({ targetPath: file.targetPath, backupPath });
@@ -171,7 +171,7 @@ async function acquireUpdateLock(lockPath) {
         return handle;
     } catch (error) {
         if (error.code !== "EEXIST") throw error;
-        const lockedPid = Number(await fs.readFile(lockPath, "utf8").catch(() => ""));
+        const lockedPid = Number(await fs.readFile(/*turbopackIgnore: true*/ lockPath, "utf8").catch(() => ""));
         if (!Number.isInteger(lockedPid) || lockedPid <= 0 || await pidIsRunning(lockedPid)) {
             throw new Error("Another automatic update worker is already running");
         }
@@ -260,7 +260,7 @@ async function installRelease({
     resultPath,
     state
 }) {
-    const backupRoot = path.join(stageRoot, "backup");
+    const backupRoot = path.join(/*turbopackIgnore: true*/ stageRoot, "backup");
     const packageEnv = { ...process.env, CLOUD_SETUP_PACKAGE_MANAGER: packageManager };
     const runtimeBackupPaths = [
         ["node_modules", "node_modules"],
@@ -277,7 +277,7 @@ async function installRelease({
         throw new Error("Release archive does not contain package.json");
     }
 
-    const releasePackage = JSON.parse(await fs.readFile(path.join(sourceRoot, "package.json"), "utf8"));
+    const releasePackage = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ sourceRoot, "package.json"), "utf8"));
     if (releasePackage.name !== "cloud" || releasePackage.version !== release.version.replace(/^v/, "")) {
         throw new Error(`Release tag ${release.version} does not match package version ${releasePackage.version}`);
     }
@@ -286,7 +286,7 @@ async function installRelease({
 
     for (const file of files) {
         const targetPath = resolveInside(appRoot, file.relativePath);
-        const backupPath = path.join(backupRoot, "source", file.relativePath);
+        const backupPath = path.join(/*turbopackIgnore: true*/ backupRoot, "source", file.relativePath);
         let targetExists = await exists(targetPath);
         if (targetExists) {
             const targetStat = await fs.lstat(targetPath);
@@ -300,8 +300,8 @@ async function installRelease({
     }
 
     for (const [relativePath, backupName] of runtimeBackupPaths) {
-        const targetPath = path.join(appRoot, relativePath);
-        const backupPath = path.join(backupRoot, backupName);
+        const targetPath = path.join(/*turbopackIgnore: true*/ appRoot, relativePath);
+        const backupPath = path.join(/*turbopackIgnore: true*/ backupRoot, backupName);
         const targetExists = await exists(targetPath);
         if (targetExists) {
             await fs.mkdir(path.dirname(backupPath), { recursive: true });
@@ -311,8 +311,8 @@ async function installRelease({
     }
 
     for (const relativePath of lockfiles) {
-        const targetPath = path.join(appRoot, relativePath);
-        const backupPath = path.join(backupRoot, "lockfiles", relativePath);
+        const targetPath = path.join(/*turbopackIgnore: true*/ appRoot, relativePath);
+        const backupPath = path.join(/*turbopackIgnore: true*/ backupRoot, "lockfiles", relativePath);
         const targetExists = await exists(targetPath);
         if (targetExists) {
             await fs.mkdir(path.dirname(backupPath), { recursive: true });
@@ -333,7 +333,7 @@ async function installRelease({
         });
     }
 
-    await run(runtime, [path.join("maintenance", "dbsetup.js")], { cwd: appRoot, env: packageEnv, stdio: "inherit" });
+    await run(runtime, [path.join(/*turbopackIgnore: true*/ "maintenance", "dbsetup.js")], { cwd: appRoot, env: packageEnv, stdio: "inherit" });
     if (packageManager === "bun") {
         await run(runtime, ["run", "build"], { cwd: appRoot, env: packageEnv, stdio: "inherit" });
     } else {
@@ -401,7 +401,7 @@ async function rollback(state) {
 }
 
 async function main() {
-    const appRoot = path.resolve(process.env.CLOUD_UPDATE_APP_ROOT || process.cwd());
+    const appRoot = path.resolve(/*turbopackIgnore: true*/ process.env.CLOUD_UPDATE_APP_ROOT || process.cwd());
     const parentPid = Number(process.env.CLOUD_UPDATE_PARENT_PID);
     const runtime = process.env.CLOUD_UPDATE_RUNTIME;
     const runtimeArgs = JSON.parse(process.env.CLOUD_UPDATE_RUNTIME_ARGS || "[]");
@@ -421,8 +421,8 @@ async function main() {
     }
 
     const rootHash = crypto.createHash("sha256").update(appRoot).digest("hex").slice(0, 20);
-    const lockPath = path.join(os.tmpdir(), `cloud-auto-update-${rootHash}.lock`);
-    const stageRoot = await fs.mkdtemp(path.join(os.tmpdir(), "cloud-auto-update-stage-"));
+    const lockPath = path.join(/*turbopackIgnore: true*/ os.tmpdir(), `cloud-auto-update-${rootHash}.lock`);
+    const stageRoot = await fs.mkdtemp(path.join(/*turbopackIgnore: true*/ os.tmpdir(), "cloud-auto-update-stage-"));
     process.chdir(os.tmpdir());
     let lockHandle;
     const state = { changes: [], deletedFiles: [], movedPaths: [], lockfileBackups: [], updatedApp: null };
@@ -431,8 +431,8 @@ async function main() {
 
     try {
         lockHandle = await acquireUpdateLock(lockPath);
-        const archivePath = path.join(stageRoot, "release.tar.gz");
-        const sourceRoot = path.join(stageRoot, "release");
+        const archivePath = path.join(/*turbopackIgnore: true*/ stageRoot, "release.tar.gz");
+        const sourceRoot = path.join(/*turbopackIgnore: true*/ stageRoot, "release");
         await fs.mkdir(sourceRoot);
         await downloadArchive(release.archiveUrl, archivePath);
         await run("tar", ["-xzf", archivePath, "-C", sourceRoot, "--strip-components=1"], { stdio: "inherit" });
@@ -494,7 +494,7 @@ async function main() {
         }
 
         if (rolledBack) {
-            await fs.rm(path.join(stageRoot, "backup"), { recursive: true, force: true });
+            await fs.rm(path.join(/*turbopackIgnore: true*/ stageRoot, "backup"), { recursive: true, force: true });
         }
         await writeResult(resultPath, {
             status: "failed",
@@ -515,7 +515,7 @@ async function main() {
         }
         process.exitCode = 1;
     } finally {
-        if (lockHandle) await lockHandle.close().catch(() => {});
+        if (lockHandle) await lockHandle.close().catch(() => { });
         if (lockHandle) {
             await fs.unlink(lockPath).catch((error) => {
                 if (error.code !== "ENOENT") console.error("Could not remove automatic update lock:", error);

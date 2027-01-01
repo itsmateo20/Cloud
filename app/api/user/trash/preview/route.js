@@ -17,7 +17,7 @@ export async function GET(req) {
         const entry = (await getTrashEntries(session.user.id)).find((item) => item.id === id);
         if (!entry || entry.type !== "file") return NextResponse.json({ success: false, code: "trash_file_not_found" }, { status: 404 });
 
-        const filePath = path.join(getUserUploadPath(session.user.id), ".trash", entry.id);
+        const filePath = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".trash", entry.id);
         const stat = await fs.stat(filePath);
         const range = req.headers.get("range");
         let start = 0;

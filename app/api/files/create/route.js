@@ -41,7 +41,7 @@ export async function POST(req) {
             return NextResponse.json({ success: false, code: 'directory_error', message: `Failed to create upload directory: ${pathResult.error}` }, { status: 500 });
         }
 
-        const userBase = path.resolve(pathResult.path);
+        const userBase = path.resolve(/*turbopackIgnore: true*/ pathResult.path);
         const targetDirResult = resolvePathWithinBase(userBase, normalizedCurrentPath);
         if (!targetDirResult.isInside) {
             return NextResponse.json({ success: false, code: 'path_traversal', message: 'Invalid path' }, { status: 400 });
@@ -56,7 +56,7 @@ export async function POST(req) {
             finalName += '.txt';
         }
 
-        const candidateTargetPath = path.resolve(targetDir, finalName);
+        const candidateTargetPath = path.resolve(/*turbopackIgnore: true*/ targetDir, finalName);
         const relativeToTargetDir = path.relative(targetDir, candidateTargetPath);
         if (relativeToTargetDir.startsWith('..') || path.isAbsolute(relativeToTargetDir)) {
             return NextResponse.json({ success: false, code: 'path_traversal', message: 'Invalid path' }, { status: 400 });
@@ -84,7 +84,7 @@ export async function POST(req) {
             code: 'created',
             item: {
                 name: finalName,
-                path: path.join(targetDirResult.relativePath || '', finalName).split(path.sep).join('/'),
+                path: path.join(/*turbopackIgnore: true*/ targetDirResult.relativePath || '', finalName).split(path.sep).join('/'),
                 size: stat.isDirectory() ? 0 : stat.size,
                 isDirectory: stat.isDirectory(),
                 modified: stat.mtime

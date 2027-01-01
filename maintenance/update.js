@@ -7,8 +7,8 @@ const os = require("node:os");
 const path = require("node:path");
 
 const repository = "itsmateo20/Cloud";
-const appRoot = path.resolve(__dirname, "..");
-require("dotenv").config({ path: path.join(appRoot, ".env") });
+const appRoot = path.resolve(/*turbopackIgnore: true*/ __dirname, "..");
+require("dotenv").config({ path: path.join(/*turbopackIgnore: true*/ appRoot, ".env") });
 
 function parseVersion(version) {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(version || ""));
@@ -36,8 +36,8 @@ function getPackageManager() {
     const userAgent = process.env.npm_config_user_agent || "";
     if (userAgent.startsWith("npm/")) return "npm";
     if (userAgent.startsWith("bun/")) return "bun";
-    if (process.versions.bun || fs.existsSync(path.join(appRoot, "bun.lock")) ||
-        fs.existsSync(path.join(appRoot, "bun.lockb"))) return "bun";
+    if (process.versions.bun || fs.existsSync(path.join(/*turbopackIgnore: true*/ appRoot, "bun.lock")) ||
+        fs.existsSync(path.join(/*turbopackIgnore: true*/ appRoot, "bun.lockb"))) return "bun";
     return "npm";
 }
 
@@ -80,7 +80,7 @@ async function getLatestRelease() {
 }
 
 function runWorker(release, packageManager, resultPath) {
-    const workerPath = path.join(__dirname, "auto-update-worker.cjs");
+    const workerPath = path.join(/*turbopackIgnore: true*/ __dirname, "auto-update-worker.cjs");
     const runtime = packageManager === "bun" ? "bun" : process.execPath;
     const env = {
         ...process.env,
@@ -114,7 +114,7 @@ function runWorker(release, packageManager, resultPath) {
 }
 
 async function main() {
-    const packageJson = JSON.parse(fs.readFileSync(path.join(appRoot, "package.json"), "utf8"));
+    const packageJson = JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ appRoot, "package.json"), "utf8"));
     if (packageJson.name !== "cloud") throw new Error("This directory does not contain the Cloud application.");
     await assertCloudIsStopped();
 
@@ -129,7 +129,7 @@ async function main() {
     }
 
     const rootHash = createHash("sha256").update(appRoot).digest("hex").slice(0, 20);
-    const resultPath = path.join(os.tmpdir(), `cloud-auto-update-${rootHash}.json`);
+    const resultPath = path.join(/*turbopackIgnore: true*/ os.tmpdir(), `cloud-auto-update-${rootHash}.json`);
     const packageManager = getPackageManager();
     console.log(`Updating Cloud to ${release.tag_name} with ${packageManager}.`);
     await runWorker(release, packageManager, resultPath);

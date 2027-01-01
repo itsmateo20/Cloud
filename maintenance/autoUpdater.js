@@ -42,7 +42,7 @@ function compareVersions(leftVersion, rightVersion) {
 function getResultFilePath() {
     if (process.env.CLOUD_AUTO_UPDATE_RESULT_FILE) return process.env.CLOUD_AUTO_UPDATE_RESULT_FILE;
     const rootHash = createHash("sha256").update(process.cwd()).digest("hex").slice(0, 20);
-    return path.join(os.tmpdir(), `cloud-auto-update-${rootHash}.json`);
+    return path.join(/*turbopackIgnore: true*/ os.tmpdir(), `cloud-auto-update-${rootHash}.json`);
 }
 
 function getFailedReleaseFilePath() {
@@ -99,7 +99,7 @@ async function loadUpdateResult() {
         const resultPath = getResultFilePath();
         let result;
         try {
-            result = JSON.parse(await fs.readFile(resultPath, "utf8"));
+            result = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ resultPath, "utf8"));
         } catch (error) {
             if (error.code !== "ENOENT") console.error("Could not read automatic update result:", error);
             return;
@@ -180,7 +180,7 @@ async function checkForRelease({ force = false, allowDisabled = false, retryFail
         data: { autoUpdateLastCheckedAt: now }
     });
 
-    const packageJson = JSON.parse(await fs.readFile(path.join(process.cwd(), "package.json"), "utf8"));
+    const packageJson = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ process.cwd(), "package.json"), "utf8"));
     const response = await fetch(`https://api.github.com/repos/${repository}/releases/latest`, {
         headers: {
             Accept: "application/vnd.github+json",
@@ -202,7 +202,7 @@ async function checkForRelease({ force = false, allowDisabled = false, retryFail
 
     if (!retryFailed) {
         try {
-            const failedRelease = JSON.parse(await fs.readFile(getFailedReleaseFilePath(), "utf8"));
+            const failedRelease = JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ getFailedReleaseFilePath(), "utf8"));
             if (failedRelease.version === release.tag_name) {
                 return { status: "previously-failed", version: release.tag_name };
             }
@@ -323,7 +323,7 @@ async function waitForNoActiveTransfers() {
 
 async function startUpdateWorker(release, packageManager) {
     const resultPath = getResultFilePath();
-    const workerPath = path.join(process.cwd(), "maintenance", "auto-update-worker.cjs");
+    const workerPath = path.join(/*turbopackIgnore: true*/ process.cwd(), "maintenance", "auto-update-worker.cjs");
     const worker = spawn(process.execPath, [workerPath], {
         cwd: process.cwd(),
         detached: true,

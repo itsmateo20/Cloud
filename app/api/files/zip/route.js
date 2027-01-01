@@ -87,7 +87,7 @@ export async function POST(req) {
                 const walk = async (dirPath) => {
                     const entries = await fs.readdir(dirPath, { withFileTypes: true });
                     for (const entry of entries) {
-                        const entryFullPath = path.join(dirPath, entry.name);
+                        const entryFullPath = path.join(/*turbopackIgnore: true*/ dirPath, entry.name);
                         const entryRelativePath = path.relative(userFolder, entryFullPath).replace(/\\/g, '/');
                         if (entry.isDirectory()) {
                             await walk(entryFullPath);

@@ -71,8 +71,8 @@ export async function GET(req, { params }) {
     }
 
     if (videoExtensions.has(extension)) {
-        const thumbnailsDir = path.join(userFolder, ".thumbnails");
-        const cacheFile = path.join(thumbnailsDir, `${target.relativePath}.video.${targetSize}.jpg`);
+        const thumbnailsDir = path.join(/*turbopackIgnore: true*/ userFolder, ".thumbnails");
+        const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, `${target.relativePath}.video.${targetSize}.jpg`);
         await fs.mkdir(path.dirname(cacheFile), { recursive: true });
 
         let useCached = false;

@@ -16,8 +16,8 @@ async function collectFiles(dirPath, basePath = '') {
     const files = [];
     const entries = await readdir(dirPath, { withFileTypes: true });
     for (const entry of entries) {
-        const fullPath = path.join(dirPath, entry.name);
-        const relativePath = path.join(basePath, entry.name);
+        const fullPath = path.join(/*turbopackIgnore: true*/ dirPath, entry.name);
+        const relativePath = path.join(/*turbopackIgnore: true*/ basePath, entry.name);
         if (entry.isDirectory()) files.push(...await collectFiles(fullPath, relativePath));
         else if (entry.isFile()) files.push({ fullPath, relativePath: relativePath.replace(/\\/g, '/') });
     }

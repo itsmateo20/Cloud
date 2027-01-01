@@ -27,13 +27,13 @@ export async function POST(req) {
 
         const userFolder = oldResolved.basePath;
         const oldFullPath = oldResolved.resolvedPath;
-        const newFullPath = path.resolve(path.dirname(oldFullPath), safeNewName);
+        const newFullPath = path.resolve(/*turbopackIgnore: true*/ path.dirname(oldFullPath), safeNewName);
         const relativeNewPath = path.relative(userFolder, newFullPath).replace(/\\/g, '/');
         const newResolved = resolveUserUploadPath(id, relativeNewPath);
 
         if (!newResolved.isInside) return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
 
-        const canonicalNewFullPath = path.resolve(userFolder, newResolved.relativePath);
+        const canonicalNewFullPath = path.resolve(/*turbopackIgnore: true*/ userFolder, newResolved.relativePath);
         if (canonicalNewFullPath !== userFolder && !canonicalNewFullPath.startsWith(userFolder + path.sep)) {
             return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
         }

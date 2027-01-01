@@ -87,14 +87,14 @@ export async function POST(request) {
             const baseName = originalName.includes('.') ? originalName.substring(0, originalName.lastIndexOf('.')) : originalName;
 
             let fileName = originalName;
-            let filePath = path.join(uploadDir, fileName);
+            let filePath = path.join(/*turbopackIgnore: true*/ uploadDir, fileName);
             let counter = 1;
 
             while (true) {
                 try {
                     await access(filePath);
                     fileName = `${baseName} (${counter})${ext}`;
-                    filePath = path.join(uploadDir, fileName);
+                    filePath = path.join(/*turbopackIgnore: true*/ uploadDir, fileName);
                     counter++;
                 } catch {
                     break;

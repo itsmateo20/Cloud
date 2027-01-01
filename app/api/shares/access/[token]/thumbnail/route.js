@@ -54,11 +54,11 @@ export async function GET(req, { params }) {
         }
 
         const uploadFolder = process.env.UPLOAD_FOLDER?.trim() || "uploads";
-        const userFolder = path.resolve(uploadFolder, String(share.ownerId));
+        const userFolder = path.resolve(/*turbopackIgnore: true*/ uploadFolder, String(share.ownerId));
         const normalizedItemPath = normalizeRelativeUploadPath(itemPath);
         const itemResolution = {
-            basePath: path.resolve(userFolder),
-            resolvedPath: normalizedItemPath ? path.resolve(userFolder,  normalizedItemPath) : path.resolve(userFolder),
+            basePath: path.resolve(/*turbopackIgnore: true*/ userFolder),
+            resolvedPath: normalizedItemPath ? path.resolve(/*turbopackIgnore: true*/ userFolder, normalizedItemPath) : path.resolve(/*turbopackIgnore: true*/ userFolder),
             relativePath: normalizedItemPath,
             isInside: true
         };
@@ -92,14 +92,14 @@ export async function GET(req, { params }) {
         const isVideo = [".mp4", ".avi", ".mov", ".wmv", ".webm", ".mkv"].includes(fileExtension);
 
         if (fileExtension === ".svg") {
-            const svg = await fs.readFile(fullPath, "utf-8");
+            const svg = await fs.readFile(/*turbopackIgnore: true*/ fullPath, "utf-8");
             return new NextResponse(svg, {
                 headers: { "Content-Type": "image/svg+xml", "Cache-Control": "private, max-age=120" }
             });
         }
 
         if (isImage) {
-            const imageBuffer = await fs.readFile(fullPath);
+            const imageBuffer = await fs.readFile(/*turbopackIgnore: true*/ fullPath);
             const outBuffer = await sharp(imageBuffer)
                 .resize(targetSize, targetSize, { fit: "cover", position: "center" })
                 .jpeg({ quality: targetSize <= 96 ? 60 : 72, mozjpeg: true })
@@ -111,8 +111,8 @@ export async function GET(req, { params }) {
         }
 
         if (isVideo) {
-            const thumbnailsDir = path.join(userFolder, ".thumbnails");
-            const cacheFile = path.join(thumbnailsDir, `${normalizedItemPath}.video.${targetSize}.jpg`);
+            const thumbnailsDir = path.join(/*turbopackIgnore: true*/ userFolder, ".thumbnails");
+            const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, `${normalizedItemPath}.video.${targetSize}.jpg`);
             await fs.mkdir(path.dirname(cacheFile), { recursive: true });
 
             let useCached = false;

@@ -64,7 +64,7 @@ export async function GET(req, { params }) {
             const items = await Promise.all(entries
                 .filter((entry) => entry.isDirectory() || entry.isFile())
                 .map(async (entry) => {
-                    const fullPath = path.join(currentResolution.resolvedPath, entry.name);
+                    const fullPath = path.join(/*turbopackIgnore: true*/ currentResolution.resolvedPath, entry.name);
                     const relativePath = normalizedRequested
                         ? `${normalizedRequested}/${entry.name}`
                         : entry.name;

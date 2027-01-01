@@ -47,10 +47,10 @@ export async function GET(req, { params }) {
             .filter((entry) => entry.isDirectory() || entry.isFile())
             .filter((entry) => entry.name !== ".thumbnails" && entry.name !== ".trash" && entry.name !== ".private")
             .map(async (entry) => {
-                const absolutePath = path.join(targetResolution.resolvedPath, entry.name);
+                const absolutePath = path.join(/*turbopackIgnore: true*/ targetResolution.resolvedPath, entry.name);
                 const itemStat = await fs.stat(absolutePath);
                 const sourceRelativePath = path.relative(sourceResolution.resolvedPath, absolutePath).replace(/\\/g, "/");
-                const ownerRelativePath = path.join(share.folderPath, sourceRelativePath).replace(/\\/g, "/");
+                const ownerRelativePath = path.join(/*turbopackIgnore: true*/ share.folderPath, sourceRelativePath).replace(/\\/g, "/");
                 return {
                     id: ownerRelativePath,
                     name: entry.name,
@@ -71,7 +71,7 @@ export async function GET(req, { params }) {
             where: { folder_ownerId_path: { ownerId: share.ownerId, path: share.folderPath } },
             update: {},
             create: { ownerId: share.ownerId, name: path.basename(share.folderPath), path: share.folderPath }
-        }).catch(() => {});
+        }).catch(() => { });
 
         return NextResponse.json({
             success: true,

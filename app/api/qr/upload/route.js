@@ -72,7 +72,7 @@ export async function POST(request) {
                 const buffer = Buffer.from(bytes);
                 const originalName = path.basename(file.name || 'upload');
                 let fileName = originalName;
-                let filePath = path.join(target.resolvedPath, fileName);
+                let filePath = path.join(/*turbopackIgnore: true*/ target.resolvedPath, fileName);
                 let counter = 1;
                 while (true) {
                     try {
@@ -80,7 +80,7 @@ export async function POST(request) {
                         const ext = path.extname(originalName);
                         const baseName = path.basename(originalName, ext);
                         fileName = `${baseName} (${counter})${ext}`;
-                        filePath = path.join(target.resolvedPath, fileName);
+                        filePath = path.join(/*turbopackIgnore: true*/ target.resolvedPath, fileName);
                         counter++;
                     } catch {
                         break;
@@ -91,7 +91,7 @@ export async function POST(request) {
             }
             try {
                 global.io?.to(`user:${data.ownerId}`).emit('file-updated', { userId: data.ownerId, action: 'upload', path: data.targetPath || '' });
-            } catch {}
+            } catch { }
             return NextResponse.json({
                 success: true,
                 message: `Successfully uploaded ${uploadedFiles.length} file(s)`,
@@ -140,14 +140,14 @@ export async function POST(request) {
             const baseName = originalName.includes('.') ? originalName.substring(0, originalName.lastIndexOf('.')) : originalName;
 
             let fileName = originalName;
-            let filePath = path.join(uploadDir, fileName);
+            let filePath = path.join(/*turbopackIgnore: true*/ uploadDir, fileName);
             let counter = 1;
 
             while (true) {
                 try {
                     await access(filePath);
                     fileName = `${baseName} (${counter})${ext}`;
-                    filePath = path.join(uploadDir, fileName);
+                    filePath = path.join(/*turbopackIgnore: true*/ uploadDir, fileName);
                     counter++;
                 } catch {
                     break;

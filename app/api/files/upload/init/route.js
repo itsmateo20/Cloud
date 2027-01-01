@@ -81,7 +81,7 @@ export async function POST(req) {
             }, { status: 500 });
         }
 
-        const userFolder = path.resolve(pathResult.path);
+        const userFolder = path.resolve(/*turbopackIgnore: true*/ pathResult.path);
         const normalizedCurrentPath = normalizeRelativeUploadPath(String(currentPath || ''));
         const targetDirResult = resolvePathWithinBase(userFolder, normalizedCurrentPath);
         if (!targetDirResult.isInside) {
@@ -93,7 +93,7 @@ export async function POST(req) {
         }
 
         const targetDir = targetDirResult.resolvedPath;
-        const finalPath = path.join(targetDir, fileName);
+        const finalPath = path.join(/*turbopackIgnore: true*/ targetDir, fileName);
 
         try {
             await fs.mkdir(targetDir, { recursive: true });

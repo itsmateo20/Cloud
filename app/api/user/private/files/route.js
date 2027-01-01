@@ -21,8 +21,8 @@ export async function GET(req) {
 
     const requestedPath = new URL(req.url).searchParams.get("path") || "";
     if (isReservedPrivatePath(requestedPath)) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
-    const privateRoot = path.join(getUserUploadPath(session.user.id), ".private");
-    const target = path.resolve(privateRoot, requestedPath);
+    const privateRoot = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".private");
+    const target = path.resolve(/*turbopackIgnore: true*/ privateRoot, requestedPath);
     const relative = path.relative(privateRoot, target);
     if (relative.startsWith("..") || path.isAbsolute(relative)) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
 
@@ -33,7 +33,7 @@ export async function GET(req) {
         const files = [];
         for (const entry of entries) {
             if (entry.name === ".trash") continue;
-            const childPath = path.join(target, entry.name);
+            const childPath = path.join(/*turbopackIgnore: true*/ target, entry.name);
             const childRelative = path.relative(privateRoot, childPath).replace(/\\/g, "/");
             if (entry.isDirectory()) folders.push({ name: entry.name, path: childRelative, type: "folder" });
             else files.push({ name: entry.name, path: childRelative, type: "file", size: (await fs.stat(childPath)).size });
@@ -49,14 +49,14 @@ export async function POST(req) {
     if (!session?.success || !session.user?.id) return NextResponse.json({ success: false, code: "unauthorized" }, { status: 401 });
     if (!await isPrivateAccess(session.user.id)) return NextResponse.json({ success: false, code: "private_locked" }, { status: 403 });
 
-    const privateRoot = path.join(getUserUploadPath(session.user.id), ".private");
+    const privateRoot = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".private");
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
         const body = await req.json();
         const action = String(body.action || "");
         const resolvePrivatePath = (requestedPath) => {
             if (isReservedPrivatePath(requestedPath)) return null;
-            const target = path.resolve(privateRoot, String(requestedPath || ""));
+            const target = path.resolve(/*turbopackIgnore: true*/ privateRoot, String(requestedPath || ""));
             const relative = path.relative(privateRoot, target);
             return relative.startsWith("..") || path.isAbsolute(relative) ? null : target;
         };
@@ -68,7 +68,7 @@ export async function POST(req) {
             if (!oldTarget || !safeNewName || safeNewName === "." || safeNewName === "..") {
                 return NextResponse.json({ success: false, code: "invalid_parameters" }, { status: 400 });
             }
-            const newTarget = path.resolve(path.dirname(oldTarget), safeNewName);
+            const newTarget = path.resolve(/*turbopackIgnore: true*/ path.dirname(oldTarget), safeNewName);
             if (!resolvePrivatePath(path.relative(privateRoot, newTarget))) {
                 return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
             }
@@ -92,7 +92,7 @@ export async function POST(req) {
     const action = String(formData.get("action") || "upload");
     const requestedPath = String(formData.get("path") || "");
     if (isReservedPrivatePath(requestedPath)) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
-    const target = path.resolve(privateRoot, requestedPath);
+    const target = path.resolve(/*turbopackIgnore: true*/ privateRoot, requestedPath);
     const relative = path.relative(privateRoot, target);
     if (relative.startsWith("..") || path.isAbsolute(relative)) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
 
@@ -101,7 +101,7 @@ export async function POST(req) {
     if (action === "create_folder") {
         const name = path.basename(String(formData.get("name") || ""));
         if (!name || name === "." || name === ".." || name.includes("/")) return NextResponse.json({ success: false, message: "Invalid folder name" }, { status: 400 });
-        await fs.mkdir(path.join(target, name), { recursive: true });
+        await fs.mkdir(path.join(/*turbopackIgnore: true*/ target, name), { recursive: true });
         return NextResponse.json({ success: true });
     }
 
@@ -111,7 +111,7 @@ export async function POST(req) {
             return NextResponse.json({ success: false, code: "invalid_file_name", message: "Invalid file name" }, { status: 400 });
         }
         try {
-            await fs.writeFile(path.join(target, name), "", { flag: "wx" });
+            await fs.writeFile(path.join(/*turbopackIgnore: true*/ target, name), "", { flag: "wx" });
         } catch (error) {
             if (error.code === "EEXIST") {
                 return NextResponse.json({ success: false, code: "item_exists", message: "An item with that name already exists" }, { status: 409 });
@@ -126,7 +126,7 @@ export async function POST(req) {
         if (!file || typeof file === "string") continue;
         const name = path.basename(String(file.name || ""));
         if (!name || name === "." || name === "..") continue;
-        const destination = path.join(target, name);
+        const destination = path.join(/*turbopackIgnore: true*/ target, name);
         await fs.writeFile(destination, Buffer.from(await file.arrayBuffer()));
     }
     return NextResponse.json({ success: true });

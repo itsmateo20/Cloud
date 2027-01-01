@@ -87,7 +87,7 @@ export async function POST(req) {
             chunkNumber
         });
 
-        const chunkPath = path.join(uploadSession.tempDir, `chunk_${chunkNumber}`);
+        const chunkPath = path.join(/*turbopackIgnore: true*/ uploadSession.tempDir, `chunk_${chunkNumber}`);
 
         try {
             await fs.writeFile(chunkPath, chunkBuffer);

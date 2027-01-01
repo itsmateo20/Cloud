@@ -79,8 +79,8 @@ async function addFolderToArchive(archive, folderPath, relativePath) {
         for (const item of items) {
             if (item.endsWith('.INF')) continue;
 
-            const itemPath = path.join(folderPath, item);
-            const itemRelativePath = path.join(relativePath, item);
+            const itemPath = path.join(/*turbopackIgnore: true*/ folderPath, item);
+            const itemRelativePath = path.join(/*turbopackIgnore: true*/ relativePath, item);
             const stat = await fs.stat(itemPath);
 
             if (stat.isDirectory()) await addFolderToArchive(archive, itemPath, itemRelativePath);

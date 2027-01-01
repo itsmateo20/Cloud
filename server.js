@@ -166,7 +166,7 @@ app.prepare().then(() => {
 
         const ipAddress = getIPv4Address();
 
-        if (port !== process.env.PORT) console.log(` ${chalk.bold.yellow("⚠")} Port ${port} is in use, using available port ${process.env.PORT} instead.`);
+        if (port.toString() !== process.env.PORT.toString()) console.log(` ${chalk.bold.yellow("⚠")} Port ${port} is in use, using available port ${process.env.PORT} instead.`);
         console.log(` ${chalk.bold.green("✓")} Booted up\n     ${chalk.bold.cyan("Local:")} http://localhost:${port}\n     ${chalk.bold.cyan("Network:")} http://${ipAddress}:${port}\n     ${chalk.bold.cyan("Secure:")} ${dev ? "No" : "Yes"}\n     ${chalk.bold.magenta("Turbo mode:")} Yes\n     ${chalk.bold.gray("Process version:")} ${process.version}\n     ${chalk.bold.gray("Platform:")} ${os.platform()} ${os.arch()} ${os.release()}\n     ${chalk.bold.gray("Time:")} ${new Date().toLocaleString()}\n`);
     });
 });

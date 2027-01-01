@@ -32,7 +32,7 @@ export async function GET(req) {
     const userFolder = getUserUploadPath(userId);
     const targetPath = targetPathResult.resolvedPath;
 
-    const infoPath = path.join(userFolder, "USRINF.INF");
+    const infoPath = path.join(/*turbopackIgnore: true*/ userFolder, "USRINF.INF");
     const infoData = { id: userId, email };
 
     try {
@@ -40,7 +40,7 @@ export async function GET(req) {
 
         const fileExists = await fs.stat(infoPath).then(() => true).catch(() => false);
         if (fileExists) {
-            const raw = await fs.readFile(infoPath, "utf8");
+            const raw = await fs.readFile(/*turbopackIgnore: true*/ infoPath, "utf8");
             const parsed = JSON.parse(raw);
             if (parsed.id !== userId || parsed.email !== email) return NextResponse.json({ success: false, code: "explorer_unauthorized_folder_access" }, { status: 401 });
         } else await fs.writeFile(infoPath, JSON.stringify(infoData, null, 2), "utf8");
@@ -55,7 +55,7 @@ export async function GET(req) {
 
         const itemStats = await Promise.all(
             items.filter(item => !item.endsWith(".INF") && item !== '.thumbnails' && item !== '.trash' && item !== '.private').map(async item => {
-                const itemPath = path.join(targetPath, item);
+                const itemPath = path.join(/*turbopackIgnore: true*/ targetPath, item);
                 const stat = await fs.stat(itemPath);
                 const relativePath = path.relative(userFolder, itemPath).replace(/\\/g, "/");
 
@@ -93,7 +93,7 @@ export async function GET(req) {
             const contents = await fs.readdir(item.fullPath).catch(() => []);
             const hasSubfolders = await Promise.all(
                 contents.map(async subItem => {
-                    const subItemPath = path.join(item.fullPath, subItem);
+                    const subItemPath = path.join(/*turbopackIgnore: true*/ item.fullPath, subItem);
                     const subStat = await fs.stat(subItemPath).catch(() => null);
                     return subStat?.isDirectory() || false;
                 })
@@ -305,8 +305,8 @@ export async function POST(req) {
                 return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
             }
 
-            const userFolder = path.resolve(getUserUploadPath(userId));
-            const folderPath = path.resolve(folderTargetResult.resolvedPath, safeName);
+            const userFolder = path.resolve(/*turbopackIgnore: true*/ getUserUploadPath(userId));
+            const folderPath = path.resolve(/*turbopackIgnore: true*/ folderTargetResult.resolvedPath, safeName);
             const isInsideUserFolder = folderPath === userFolder || folderPath.startsWith(userFolder + path.sep);
             if (!isInsideUserFolder) {
                 return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
@@ -365,8 +365,8 @@ export async function POST(req) {
             }
 
             const userFolder = getUserUploadPath(userId);
-            const filePath = path.resolve(fileTargetResult.resolvedPath, safeName);
-            const normalizedBase = path.resolve(fileTargetResult.resolvedPath);
+            const filePath = path.resolve(/*turbopackIgnore: true*/ fileTargetResult.resolvedPath, safeName);
+            const normalizedBase = path.resolve(/*turbopackIgnore: true*/ fileTargetResult.resolvedPath);
             const relativeToBase = path.relative(normalizedBase, filePath);
             if (!relativeToBase || relativeToBase.startsWith("..") || path.isAbsolute(relativeToBase)) {
                 return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });

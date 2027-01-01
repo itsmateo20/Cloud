@@ -36,9 +36,9 @@ export async function GET(req) {
         const ifNoneMatch = req.headers.get('if-none-match');
         if (ifNoneMatch && ifNoneMatch === etag) return new NextResponse(null, { status: 304, headers: { 'ETag': etag } });
 
-        const thumbsDir = path.join(resolveUserUploadPath(userId).basePath, '.thumbnails');
+        const thumbsDir = path.join(/*turbopackIgnore: true*/ resolveUserUploadPath(userId).basePath, '.thumbnails');
         const rel = resolvedPath.relativePath;
-        const outFile = path.join(thumbsDir, `${rel}.video.${targetSize}.jpg`);
+        const outFile = path.join(/*turbopackIgnore: true*/ thumbsDir, `${rel}.video.${targetSize}.jpg`);
         await fs.mkdir(path.dirname(outFile), { recursive: true });
 
         let useCached = false;

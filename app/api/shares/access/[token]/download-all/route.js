@@ -31,8 +31,8 @@ async function getAllFilesInDirectory(dirPath, basePath = "") {
     const entries = await fs.readdir(dirPath, { withFileTypes: true });
 
     for (const entry of entries) {
-        const fullPath = path.join(dirPath, entry.name);
-        const relativePath = path.join(basePath, entry.name);
+        const fullPath = path.join(/*turbopackIgnore: true*/ dirPath, entry.name);
+        const relativePath = path.join(/*turbopackIgnore: true*/ basePath, entry.name);
 
         if (entry.isDirectory()) {
             const nested = await getAllFilesInDirectory(fullPath, relativePath);
@@ -169,14 +169,14 @@ export async function GET(req, { params }) {
                 if (stat.isDirectory()) {
                     const nested = await getAllFilesInDirectory(targetPath, path.basename(targetPath));
                     for (const file of nested) {
-                        const fullPathKey = path.resolve(file.fullPath);
+                        const fullPathKey = path.resolve(/*turbopackIgnore: true*/ file.fullPath);
                         if (seen.has(fullPathKey)) continue;
                         seen.add(fullPathKey);
                         zipFiles.push(file);
                     }
                 } else if (stat.isFile()) {
                     const relativePath = path.basename(resolved.relativePath);
-                    const fullPathKey = path.resolve(targetPath);
+                    const fullPathKey = path.resolve(/*turbopackIgnore: true*/ targetPath);
                     if (!seen.has(fullPathKey)) {
                         seen.add(fullPathKey);
                         zipFiles.push({ fullPath: targetPath, relativePath, mtime: stat.mtime });

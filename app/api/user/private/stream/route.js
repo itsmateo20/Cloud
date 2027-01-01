@@ -16,8 +16,8 @@ export async function GET(req) {
     if (!await isPrivateAccess(session.user.id)) return NextResponse.json({ success: false, code: "private_locked" }, { status: 403 });
 
     const filePath = new URL(req.url).searchParams.get("path") || "";
-    const root = path.join(getUserUploadPath(session.user.id), ".private");
-    const target = path.resolve(root, filePath);
+    const root = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".private");
+    const target = path.resolve(/*turbopackIgnore: true*/ root, filePath);
     const relative = path.relative(root, target);
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
 

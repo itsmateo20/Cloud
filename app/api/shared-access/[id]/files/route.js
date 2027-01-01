@@ -48,14 +48,14 @@ export async function POST(req, context) {
             const extension = path.extname(originalName);
             const baseName = path.basename(originalName, extension);
             const fileName = `${sanitizeFilename(baseName) || "upload"}${sanitizeFilename(extension) || extension}`.slice(0, 255);
-            let finalPath = path.join(target.resolvedPath, fileName);
+            let finalPath = path.join(/*turbopackIgnore: true*/ target.resolvedPath, fileName);
             let counter = 1;
             while (true) {
                 try {
                     await fs.access(finalPath);
                     const ext = path.extname(fileName);
                     const base = path.basename(fileName, ext);
-                    finalPath = path.join(target.resolvedPath, `${base} (${counter})${ext}`);
+                    finalPath = path.join(/*turbopackIgnore: true*/ target.resolvedPath, `${base} (${counter})${ext}`);
                     counter++;
                 } catch {
                     break;
@@ -65,7 +65,7 @@ export async function POST(req, context) {
             await pipeline(Readable.fromWeb(file.stream()), createWriteStream(finalPath));
             const stat = await fs.stat(finalPath);
             const sourceRelative = path.relative(auth.source.resolvedPath, finalPath).replace(/\\/g, "/");
-            const ownerRelative = path.join(auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
+            const ownerRelative = path.join(/*turbopackIgnore: true*/ auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
 
             await prisma.file.upsert({
                 where: { file_ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
@@ -84,7 +84,7 @@ export async function POST(req, context) {
 
         try {
             global.io?.to(`user:${auth.share.ownerId}`).emit("file-updated", { userId: auth.share.ownerId, action: "upload", path: browsePath });
-        } catch {}
+        } catch { }
 
         return NextResponse.json({ success: true, files: uploaded }, { status: 200 });
     }
@@ -99,7 +99,7 @@ export async function POST(req, context) {
         const targetDir = resolvePathWithinBase(auth.source.resolvedPath, browsePath);
         if (!targetDir.isInside) return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
 
-        const targetPath = path.resolve(targetDir.resolvedPath, name);
+        const targetPath = path.resolve(/*turbopackIgnore: true*/ targetDir.resolvedPath, name);
         const relativeToDir = path.relative(targetDir.resolvedPath, targetPath);
         if (relativeToDir.startsWith("..") || path.isAbsolute(relativeToDir)) {
             return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
@@ -107,12 +107,12 @@ export async function POST(req, context) {
         try {
             await fs.access(targetPath);
             return NextResponse.json({ success: false, code: "exists" }, { status: 409 });
-        } catch {}
+        } catch { }
 
         if (body.type === "folder") {
             await fs.mkdir(targetPath);
             const sourceRelative = path.relative(auth.source.resolvedPath, targetPath).replace(/\\/g, "/");
-            const ownerRelative = path.join(auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
+            const ownerRelative = path.join(/*turbopackIgnore: true*/ auth.share.folderPath, sourceRelative).replace(/\\/g, "/");
             await prisma.folder.upsert({
                 where: { folder_ownerId_path: { ownerId: auth.share.ownerId, path: ownerRelative } },
                 update: { name },
@@ -136,18 +136,18 @@ export async function POST(req, context) {
             return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
         }
 
-        const newOwnerPath = path.join(path.dirname(oldOwnerResolution.resolvedPath), newName);
+        const newOwnerPath = path.join(/*turbopackIgnore: true*/ path.dirname(oldOwnerResolution.resolvedPath), newName);
         await fs.rename(oldOwnerResolution.resolvedPath, newOwnerPath);
 
         const newOwnerRelative = path.relative(getUserUploadPath(auth.share.ownerId), newOwnerPath).replace(/\\/g, "/");
         await prisma.file.updateMany({
             where: { ownerId: auth.share.ownerId, path: oldPath },
             data: { path: newOwnerRelative, name: newName }
-        }).catch(() => {});
+        }).catch(() => { });
         await prisma.folder.updateMany({
             where: { ownerId: auth.share.ownerId, path: oldPath },
             data: { path: newOwnerRelative, name: newName }
-        }).catch(() => {});
+        }).catch(() => { });
         return NextResponse.json({ success: true }, { status: 200 });
     }
 
@@ -163,11 +163,11 @@ export async function POST(req, context) {
             if (!stat) continue;
             if (stat.isDirectory()) {
                 await fs.rm(resolution.resolvedPath, { recursive: true, force: true });
-                await prisma.file.deleteMany({ where: { ownerId: auth.share.ownerId, OR: [{ path: resolution.relativePath }, { path: { startsWith: `${resolution.relativePath}/` } }] } }).catch(() => {});
-                await prisma.folder.deleteMany({ where: { ownerId: auth.share.ownerId, OR: [{ path: resolution.relativePath }, { path: { startsWith: `${resolution.relativePath}/` } }] } }).catch(() => {});
+                await prisma.file.deleteMany({ where: { ownerId: auth.share.ownerId, OR: [{ path: resolution.relativePath }, { path: { startsWith: `${resolution.relativePath}/` } }] } }).catch(() => { });
+                await prisma.folder.deleteMany({ where: { ownerId: auth.share.ownerId, OR: [{ path: resolution.relativePath }, { path: { startsWith: `${resolution.relativePath}/` } }] } }).catch(() => { });
             } else {
                 await fs.unlink(resolution.resolvedPath);
-                await prisma.file.deleteMany({ where: { ownerId: auth.share.ownerId, path: resolution.relativePath } }).catch(() => {});
+                await prisma.file.deleteMany({ where: { ownerId: auth.share.ownerId, path: resolution.relativePath } }).catch(() => { });
             }
         }
         return NextResponse.json({ success: true }, { status: 200 });
@@ -184,7 +184,7 @@ export async function POST(req, context) {
         await prisma.file.updateMany({
             where: { ownerId: auth.share.ownerId, path: resolution.relativePath },
             data: { size: BigInt(stat.size), updatedAt: new Date() }
-        }).catch(() => {});
+        }).catch(() => { });
         return NextResponse.json({ success: true, size: stat.size }, { status: 200 });
     }
 

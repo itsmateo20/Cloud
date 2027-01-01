@@ -60,7 +60,7 @@ export async function POST(req) {
             }, { status: 500 });
         }
 
-        const userFolder = path.resolve(getUserStoragePath(id, storage));
+        const userFolder = path.resolve(/*turbopackIgnore: true*/ getUserStoragePath(id, storage));
         const targetFolderResult = resolvePathWithinBase(userFolder, targetPath);
         if (!targetFolderResult.isInside) {
             return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
@@ -91,7 +91,7 @@ export async function POST(req) {
             const safeBaseName = sanitizeFilename(baseName) || 'upload';
             const safeExtension = sanitizeFilename(originalExtension) || originalExtension;
             const fileName = `${safeBaseName}${safeExtension}`.slice(0, 255) || 'upload';
-            const filePathResult = resolvePathWithinBase(userFolder, path.relative(userFolder, path.join(targetFolder, fileName)));
+            const filePathResult = resolvePathWithinBase(userFolder, path.relative(userFolder, path.join(/*turbopackIgnore: true*/ targetFolder, fileName)));
             if (!filePathResult.isInside) return NextResponse.json({ success: false, code: "explorer_invalid_path" }, { status: 400 });
             const filePath = filePathResult.resolvedPath;
 
@@ -102,7 +102,7 @@ export async function POST(req) {
                     await fs.access(finalPath);
                     const ext = path.extname(fileName);
                     const baseName = path.basename(fileName, ext);
-                    finalPath = path.join(targetFolder, `${baseName} (${counter})${ext}`);
+                    finalPath = path.join(/*turbopackIgnore: true*/ targetFolder, `${baseName} (${counter})${ext}`);
                     counter++;
                 } catch {
                     break;

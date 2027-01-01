@@ -26,8 +26,8 @@ export async function GET(req) {
     const sizeParam = (url.searchParams.get("size") || "medium").toLowerCase();
     const sizeMap = { small: 96, medium: 128, large: 256 };
     const targetSize = sizeMap[sizeParam] || sizeMap.medium;
-    const privateRoot = path.join(getUserUploadPath(session.user.id), ".private");
-    const target = path.resolve(privateRoot, filePath);
+    const privateRoot = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".private");
+    const target = path.resolve(/*turbopackIgnore: true*/ privateRoot, filePath);
     const relative = path.relative(privateRoot, target);
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
         return NextResponse.json({ success: false, code: "invalid_path" }, { status: 400 });
@@ -50,8 +50,8 @@ export async function GET(req) {
             return new NextResponse(null, { status: 304, headers: { "ETag": etag } });
         }
 
-        const thumbsDir = path.join(getUserUploadPath(session.user.id), ".thumbnails", "private");
-        const outFile = path.join(thumbsDir, `${relative}.video.${targetSize}.jpg`);
+        const thumbsDir = path.join(/*turbopackIgnore: true*/ getUserUploadPath(session.user.id), ".thumbnails", "private");
+        const outFile = path.join(/*turbopackIgnore: true*/ thumbsDir, `${relative}.video.${targetSize}.jpg`);
         await fs.mkdir(path.dirname(outFile), { recursive: true });
 
         let useCached = false;

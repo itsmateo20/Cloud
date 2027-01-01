@@ -141,8 +141,8 @@ export async function POST(req) {
                         const entries = await fs.readdir(srcPath, { withFileTypes: true });
 
                         for (const entry of entries) {
-                            const entryPath = path.join(srcPath, entry.name);
-                            const archivePath = path.join(arcPath, entry.name);
+                            const entryPath = path.join(/*turbopackIgnore: true*/ srcPath, entry.name);
+                            const archivePath = path.join(/*turbopackIgnore: true*/ arcPath, entry.name);
 
                             if (entry.name === '.thumbnails') continue;
 

@@ -67,8 +67,8 @@ export async function POST(req) {
             return NextResponse.json({ error: "Invalid JPEG thumbnail" }, { status: 400 });
         }
 
-        const thumbnailsDir = path.join(resolveUserUploadPath(userId).basePath, '.thumbnails');
-        const cacheFile = path.join(thumbnailsDir, resolvedPath.relativePath + '.raw.thumb.jpg');
+        const thumbnailsDir = path.join(/*turbopackIgnore: true*/ resolveUserUploadPath(userId).basePath, '.thumbnails');
+        const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, resolvedPath.relativePath + '.raw.thumb.jpg');
         await fs.mkdir(path.dirname(cacheFile), { recursive: true });
         await fs.writeFile(cacheFile, image);
 
@@ -122,10 +122,10 @@ export async function GET(req) {
         const isRawImage = RAW_IMAGE_EXTENSIONS.includes(fileExtension.slice(1));
 
         if (isRawImage) {
-            const thumbnailsDir = path.join(resolveUserUploadPath(userId).basePath, '.thumbnails');
+            const thumbnailsDir = path.join(/*turbopackIgnore: true*/ resolveUserUploadPath(userId).basePath, '.thumbnails');
             const relativeSafe = resolvedPath.relativePath;
-            const sourceThumbnail = path.join(thumbnailsDir, relativeSafe + '.raw.thumb.jpg');
-            const cacheFile = path.join(thumbnailsDir, relativeSafe + `.raw.thumb.${targetSize}.jpg`);
+            const sourceThumbnail = path.join(/*turbopackIgnore: true*/ thumbnailsDir, relativeSafe + '.raw.thumb.jpg');
+            const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, relativeSafe + `.raw.thumb.${targetSize}.jpg`);
             await fs.mkdir(path.dirname(cacheFile), { recursive: true });
 
             try {
@@ -197,9 +197,9 @@ export async function GET(req) {
 
         if (isImage) {
             try {
-                const thumbnailsDir = path.join(resolveUserUploadPath(userId).basePath, '.thumbnails');
+                const thumbnailsDir = path.join(/*turbopackIgnore: true*/ resolveUserUploadPath(userId).basePath, '.thumbnails');
                 const relativeSafe = resolvedPath.relativePath;
-                const cacheFile = path.join(thumbnailsDir, relativeSafe + `.thumb.${targetSize}.jpg`);
+                const cacheFile = path.join(/*turbopackIgnore: true*/ thumbnailsDir, relativeSafe + `.thumb.${targetSize}.jpg`);
                 await fs.mkdir(path.dirname(cacheFile), { recursive: true });
 
                 let useCached = false;

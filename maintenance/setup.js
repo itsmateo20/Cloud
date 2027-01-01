@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
-const projectRoot = path.resolve(__dirname, '..');
-const envPath = path.join(projectRoot, '.env');
-const envExamplePath = path.join(__dirname, '.env.example');
+const projectRoot = path.resolve(/*turbopackIgnore: true*/ __dirname, '..');
+const envPath = path.join(/*turbopackIgnore: true*/ projectRoot, '.env');
+const envExamplePath = path.join(/*turbopackIgnore: true*/ __dirname, '.env.example');
 
 function quoteForCmd(value) {
     const stringValue = String(value);
@@ -26,7 +26,7 @@ function quoteForWindowsArgument(value) {
 function findNativeWindowsCommand(command) {
     if (/\.(?:com|exe)$/i.test(command)) return command;
 
-    const wherePath = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe');
+    const wherePath = path.join(/*turbopackIgnore: true*/ process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe');
     const result = spawnSync(wherePath, [command], {
         cwd: projectRoot,
         encoding: 'utf8',
@@ -83,7 +83,7 @@ function commandIsAvailable(command, args = ['--version']) {
 }
 
 function getPowerShellPath() {
-    return path.join(
+    return path.join(/*turbopackIgnore: true*/
         process.env.SystemRoot || 'C:\\Windows',
         'System32',
         'WindowsPowerShell',
@@ -328,7 +328,7 @@ function prepareStorageDirectories() {
     for (const directory of directories) {
         const resolvedDirectory = path.isAbsolute(directory)
             ? directory
-            : path.resolve(projectRoot, directory);
+            : path.resolve(/*turbopackIgnore: true*/ projectRoot, directory);
         fs.mkdirSync(resolvedDirectory, { recursive: true });
     }
 }
@@ -359,7 +359,7 @@ async function prepareSharpRuntime() {
             throw new Error(`Sharp native runtime check failed and npm is unavailable: ${error.message}`);
         }
 
-        const sharpPackagePath = path.join(projectRoot, 'node_modules', 'sharp', 'package.json');
+        const sharpPackagePath = path.join(/*turbopackIgnore: true*/ projectRoot, 'node_modules', 'sharp', 'package.json');
         const sharpVersion = JSON.parse(fs.readFileSync(sharpPackagePath, 'utf8')).version;
         await run('npm', [
             'install',
@@ -390,7 +390,7 @@ async function main() {
     prepareStorageDirectories();
 
     console.log('Preparing the database and Prisma client...');
-    await run(process.execPath, [path.join('maintenance', 'dbsetup.js')], {
+    await run(process.execPath, [path.join(/*turbopackIgnore: true*/ 'maintenance', 'dbsetup.js')], {
         env: { ...process.env, CLOUD_SETUP_PACKAGE_MANAGER: packageManager },
         shell: false,
     });
