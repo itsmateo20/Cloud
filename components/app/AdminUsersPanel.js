@@ -208,7 +208,6 @@ export default function AdminUsersPanel({ onClose, openToken }) {
         });
     }, []);
 
-    // Start each selected user's editor at the top instead of keeping the previous user's scroll position.
     useEffect(() => {
         if (editorRef.current) editorRef.current.scrollTop = 0;
     }, [selectedUserId]);
