@@ -302,9 +302,9 @@ function prepareEnvironment() {
         console.log('Generated a secure AUTH_SECRET in .env.');
     }
 
-    const configuredRounds = Number(readEnvValue(contents, 'SHARE_PASSCODE_HASH_ROUNDS'));
+    const configuredRounds = readEnvValue(contents, 'SHARE_PASSCODE_HASH_ROUNDS');
     if (!Number.isInteger(configuredRounds) || configuredRounds < 4 || configuredRounds > 15) {
-        contents = setEnvValue(contents, 'SHARE_PASSCODE_HASH_ROUNDS', '12');
+        contents = setEnvValue(contents, 'SHARE_PASSCODE_HASH_ROUNDS', 12);
         console.log('Configured SHARE_PASSCODE_HASH_ROUNDS to 12.');
     }
 

@@ -78,7 +78,7 @@ const chalk = require("chalk");
 const os = require('os');
 
 console.clear();
-console.log(` ${chalk.bold("○")} Booting up ...\n     ${chalk.bold.cyan("Environment:")} ${dev ? "Development" : "Production"}\n     ${chalk.bold.magenta("Turbo mode:")} Yes\n     ${chalk.bold.gray("Process version:")} ${process.version}\n     ${chalk.bold.gray("Platform:")} ${os.platform()} ${os.arch()} ${os.release()}\n     ${chalk.bold.gray("Time:")} ${new Date().toLocaleString()}\n`);
+console.log(` ${chalk.bold.yellow("○")} Booting up\n     ${chalk.bold.cyan("Environment:")} ${dev ? "Development" : "Production"}\n     ${chalk.bold.magenta("Turbo mode:")} Yes\n     ${chalk.bold.gray("Platform:")} ${os.platform()} ${os.arch()} ${os.release()}\n     ${chalk.bold.gray("Time:")} ${new Date().toLocaleString()}\n`);
 
 app.prepare().then(() => {
     const server = createServer((req, res) => {
@@ -127,27 +127,32 @@ app.prepare().then(() => {
     process.on("SIGTERM", () => {
         if (shuttingDown) return;
         shuttingDown = true;
-        console.log("Shutting down Cloud for an automatic update.");
+        console.log(chalk.bold.yellow("⚠️ Shutting down Cloud for an automatic update."));
         const timeout = setTimeout(() => process.exit(1), 60_000);
         timeout.unref();
         io.close(() => process.exit(0));
     });
 
     io.on("connection", (socket) => {
-        console.log(` ⚡ Socket ${chalk.bold.green("connected")}\n     ${chalk.bold.gray("ID:")} ${socket.id}\n     ${chalk.bold.gray("Secure:")} ${socket.handshake.secure}\n     ${chalk.bold.gray("Time:")} ${socket.handshake.time}`);
-
+        if (process.env.DEBUG_SOCKET == "true") {
+            console.log(` ⚡ Socket ${chalk.bold.green("connected")}\n     ${chalk.bold.gray("ID:")} ${socket.id}\n     ${chalk.bold.gray("Secure:")} ${socket.handshake.secure}\n     ${chalk.bold.gray("Time:")} ${socket.handshake.time}`);
+        }
         socket.on('register-user', (payload) => {
             try {
                 const userId = payload && (payload.userId || payload.id);
                 if (userId) {
                     const room = `user:${userId}`;
                     socket.join(room);
-                    console.log(`   → joined room ${room}`);
+                    if (process.env.DEBUG_SOCKET == "true") {
+                        console.log(`   → joined room ${room}`);
+                    }
                 }
             } catch { }
         });
         socket.on('disconnect', () => {
-            console.log(` ⚡ Socket ${chalk.bold.red("disconnected")}\n     ${chalk.bold.gray("ID:")} ${socket.id}\n     ${chalk.bold.gray("Secure:")} ${socket.handshake.secure}\n     ${chalk.bold.gray("Time:")} ${socket.handshake.time}`);
+            if (process.env.DEBUG_SOCKET == "true") {
+                console.log(` ⚡ Socket ${chalk.bold.red("disconnected")}\n     ${chalk.bold.gray("ID:")} ${socket.id}\n     ${chalk.bold.gray("Secure:")} ${socket.handshake.secure}\n     ${chalk.bold.gray("Time:")} ${socket.handshake.time}`);
+            }
         });
     });
 
@@ -167,6 +172,6 @@ app.prepare().then(() => {
         const ipAddress = getIPv4Address();
 
         if (port.toString() !== process.env.PORT.toString()) console.log(` ${chalk.bold.yellow("⚠")} Port ${port} is in use, using available port ${process.env.PORT} instead.`);
-        console.log(` ${chalk.bold.green("✓")} Booted up\n     ${chalk.bold.cyan("Local:")} http://localhost:${port}\n     ${chalk.bold.cyan("Network:")} http://${ipAddress}:${port}\n     ${chalk.bold.cyan("Secure:")} ${dev ? "No" : "Yes"}\n     ${chalk.bold.magenta("Turbo mode:")} Yes\n     ${chalk.bold.gray("Process version:")} ${process.version}\n     ${chalk.bold.gray("Platform:")} ${os.platform()} ${os.arch()} ${os.release()}\n     ${chalk.bold.gray("Time:")} ${new Date().toLocaleString()}\n`);
+        console.log(` ${chalk.bold.green("✓")} Booted up\n     ${chalk.bold.cyan("Local:")} http://localhost:${port}\n     ${chalk.bold.cyan("Network:")} http://${ipAddress}:${port}\n     ${chalk.bold.yellow("Secure:")} ${dev ? "No" : "Yes"}\n     ${chalk.bold.gray("Time:")} ${new Date().toLocaleString()}\n`);
     });
 });
