@@ -25,6 +25,7 @@
 
 .toast {
     --enter: var(--modal-enter-duration, 180ms);
+    --exit: 180ms;
     background: var(--nav-background);
     border: 1px solid var(--border-color);
     border-radius: 10px;
@@ -39,6 +40,11 @@
     animation: toastIn var(--enter) var(--modal-ease) both;
     position: relative;
     overflow: hidden;
+}
+
+.exiting {
+    pointer-events: none;
+    animation: toastOut var(--exit) cubic-bezier(.4, 0, .2, 1) forwards;
 }
 
 @media (max-width: 768px) {
@@ -77,6 +83,37 @@
     background: #2563eb;
 }
 
+.paused .progress {
+    animation-play-state: paused;
+}
+
+.progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--accent, #2563eb);
+    transform-origin: left;
+    animation: toastProgress linear forwards;
+}
+
+.success .progress {
+    background: #059669;
+}
+
+.error .progress {
+    background: #dc2626;
+}
+
+.warning .progress {
+    background: #d97706;
+}
+
+.info .progress {
+    background: #2563eb;
+}
+
 .body {
     flex: 1;
 }
@@ -112,5 +149,22 @@
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes toastProgress {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes toastOut {
+    to {
+        opacity: 0;
+        transform: translateX(16px) scale(.98);
     }
 }

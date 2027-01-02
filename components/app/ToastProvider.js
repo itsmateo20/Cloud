@@ -8,22 +8,43 @@ import styles from './ToastProvider.module.css';
 
 const ToastContext = createContext(null);
 let idCounter = 0;
+const TOAST_EXIT_DURATION = 180;
 
 function ToastItem({ toast, duration, onRemove }) {
     const [isHovered, setIsHovered] = useState(false);
+    const [isExiting, setIsExiting] = useState(false);
     const timerRef = useRef(null);
+    const exitTimerRef = useRef(null);
     const startedAtRef = useRef(null);
     const remainingRef = useRef(duration);
+    const isDismissingRef = useRef(false);
+
+    const dismiss = useCallback(() => {
+        if (isDismissingRef.current) return;
+
+        isDismissingRef.current = true;
+        setIsExiting(true);
+        exitTimerRef.current = setTimeout(() => {
+            exitTimerRef.current = null;
+            onRemove(toast.id);
+        }, TOAST_EXIT_DURATION);
+    }, [onRemove, toast.id]);
 
     useEffect(() => {
         remainingRef.current = duration;
+        if (exitTimerRef.current !== null) {
+            clearTimeout(exitTimerRef.current);
+            exitTimerRef.current = null;
+            isDismissingRef.current = false;
+            setIsExiting(false);
+        }
     }, [duration, toast.revision]);
 
     useEffect(() => {
-        if (toast.type === 'error' || isHovered) return;
+        if (toast.type === 'error' || isHovered || isExiting) return;
 
         startedAtRef.current = Date.now();
-        timerRef.current = setTimeout(() => onRemove(toast.id), remainingRef.current);
+        timerRef.current = setTimeout(dismiss, remainingRef.current);
 
         return () => {
             if (timerRef.current !== null) {
@@ -35,11 +56,15 @@ function ToastItem({ toast, duration, onRemove }) {
                 }
             }
         };
-    }, [toast.id, toast.type, toast.revision, duration, isHovered, onRemove]);
+    }, [toast.id, toast.type, toast.revision, duration, isHovered, isExiting, dismiss]);
+
+    useEffect(() => () => {
+        if (exitTimerRef.current !== null) clearTimeout(exitTimerRef.current);
+    }, []);
 
     return (
         <div
-            className={`${styles.toast} ${styles[toast.type]}`}
+            className={`${styles.toast} ${styles[toast.type]} ${isHovered ? styles.paused : ''} ${isExiting ? styles.exiting : ''}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
@@ -47,8 +72,16 @@ function ToastItem({ toast, duration, onRemove }) {
                 {toast.message}
                 {toast.count > 1 && <span className={styles.count}>x{toast.count}</span>}
             </div>
+            {toast.type !== 'error' && (
+                <div
+                    key={`${toast.revision}-${duration}`}
+                    className={styles.progress}
+                    style={{ animationDuration: `${duration}ms` }}
+                    aria-hidden="true"
+                />
+            )}
             {toast.type === 'error' && (
-                <button className={styles.close} onClick={() => onRemove(toast.id)} aria-label="Close">×</button>
+                <button className={styles.close} onClick={dismiss} aria-label="Close">×</button>
             )}
         </div>
     );
